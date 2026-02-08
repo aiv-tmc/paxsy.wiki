@@ -98,10 +98,10 @@ func start(none) : Void {
 }
 ```
 
-At the end of any program, we must terminate it correctly for each operating system. For this, there is a method defined in the `sys` library:
+At the end of any program, we must terminate it correctly for each operating system. For this, there is a method defined in the `sigf` library:
 
 ```cpp
-sys::exit(0);
+sig::exit(0);
 ```
 
 This function terminates the program's execution, returning control to the environment from which the program was launched.
@@ -125,7 +125,7 @@ A multi-line comment is enclosed between `/* comment text */` symbols. It can sp
  */
  func start(none) : Void {
     io::printL(\"Hello, World!\");
-    sys::exit(0);
+    sig::exit(0);
 }
 ```
 
@@ -137,7 +137,7 @@ A single-line comment is placed on one line after a double slash `// comment tex
 
 func start(none) : Void {           // Define the start function
     io::printL(\"Hello, World!\");  // Print a string to the screen
-    sys::exit(0);                   // Terminate the program
+    sig::exit(0);                   // Terminate the program
 }                                   // End of function
 ```
 
@@ -366,7 +366,7 @@ func start() {
     var y : Int = 10;
     swap(x, y);
     
-    sys::exit(0);
+    sig::exit(0);
     return;
 }
 ```
@@ -385,7 +385,7 @@ func start() {
     var nums[] = {1, 2, 3};
     getElement(nums, 1) = 42;
     
-    sys::exit(0);
+    sig::exit(0);
     return;
 }
 ```
@@ -871,7 +871,7 @@ func start(none) : Void {
         result += i;
     i++;}
     io::printL("result = ", result);  // 25
-    sys::exit(0);
+    sig::exit(0);
 }
 ```
 
@@ -944,7 +944,7 @@ func add(var num1 : Int<1>, var num2 : Int<1>) : Int<1> {
 
 func start(none) : Void {
     io::printL('i', add(1, 2));
-    sys::exit(0);
+    sig::exit(0);
 }
 ```
 
@@ -958,7 +958,7 @@ The compiler must know about the function before it is called. Therefore, the fu
 
 func start(none) : Void {
     io::printL('i', add(1, 2));
-    sys::exit(0);
+    sig::exit(0);
 }
 
 func add(var num1 : Int<1>, var num2 : Int<1>) : Int<1> {
@@ -988,7 +988,7 @@ func add(var num1 : Int<1>, var num2 : Int<1>) : Int;
 
 func start(none) : Void {
     io::printL('i', add(1, 2));
-    sys::exit(0);
+    sig::exit(0);
 }
 
 func add(var num1 : Int<1>, var num2 : Int<1>) : Int<1> {
