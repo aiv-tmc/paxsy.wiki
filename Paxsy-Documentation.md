@@ -1214,44 +1214,6 @@ Code should be understandable to a developer who did not participate in its writ
 
 ### Selecting and Writing Identifiers
 
-#### Semantic Load
-
-All identifiers should be chosen based on readability and maximum semantic load:
-
-```cpp
-#define EPS (0.0001)        // Computation precision
-var sum : Int;              // Sum of values
-var message : @Char;        // Text message
-
-/*
- * Sound signal
- */
- func beep(var hertz : Int, var msec : Int);
-
-/*
- * Check file existence
- */
-func exist_file(var fname : @Char);
-```
-
-Incorrect:
-
-```cpp
-#define uU (0.0001)         // Unclear what uU means
-var uu : Int;               // Meaningless identifier
-var zz : @Char;             // No semantics
-
-/*
- * Russian roots
- */
-func zvuk(var chast : Int, var dlit : Int);
-
-/*
- * Unclear semantics
- */
- func est_file(var Im : @Char)
-```
-
 #### Case and Notation
 
 Identifiers for constants and macro definitions are recommended to be written in uppercase letters:
