@@ -1,1 +1,1 @@
-You can read the documentation for the *paxsy* compiler (here)[https://github.com/aiv-tmc/paxsy/Paxsy-Documentation].
+You can read the documentation for the *paxsy* compiler [here](https://github.com/aiv-tmc/paxsy/wiki/Paxsy-Documentation).
