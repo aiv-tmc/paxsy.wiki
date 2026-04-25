@@ -42,74 +42,74 @@ paxsy -c -o prog main.px util.px  # output: prog, sources: main.px, util.px
 
 ## Basic Flags
 
-| Flag (short) | Flag (long)   | Parameter | Description |
-|--------------|---------------|-----------|-------------|
-| `-h`         | `--help`      | none      | Display help information and exit. |
-| `-v`         | `--version`   | none      | Display compiler version and exit. |
+| Flag | Parameter | Description |
+|---|---|---|
+| `-help`    | - | Display help information and exit. |
+| `-version` | - | Display compiler version and exit. |
 
 ## Compilation Modes
 
-| Flag            | Parameter                          | Default Value | Description |
-|-----------------|------------------------------------|---------------|-------------|
-| `--c=<format>`  | `elf`, `exe`, `app`, `nativ`       | `nativ`       | Specifies the output executable format. If the flag is given without `=`, the value automatically becomes `nativ`. |
-| `-o <file>`     | output file name                   | –             | Sets the name of the output file. If omitted, the first positional argument is used. |
-| `-shared`       | –                                  | –             | Generate a shared library (shared object) instead of an executable. |
+| Flag | Parameter | Default Value | Description |
+|---|---|---|---|
+| `--c=<format>` | `elf`, `exe`, `app`, `nativ` | `nativ` | Specifies the output executable format. If the flag is given without a value (i.e. just `--c`), the format defaults to `nativ`. |
+| `-o <file>`    | output file name             | –       | Sets the name of the output file. If omitted, the first positional argument is used.                                            |
+| `-shared`      | –                            | –       | Generate a shared library (shared object) instead of an executable.                                                             |
 
 ## Including Libraries
 
-| Flag               | Parameter    | Description |
-|--------------------|--------------|-------------|
-| `--incl=<file>`    | file path    | Includes the specified library file in the compilation. |
+| Flag | Parameter | Description |
+|---|--------------|---|
+| `--incl=<file>` | file path | Includes the specified library file in the compilation. |
 
 ## Warnings
 
-| Flag       | Description |
-|------------|-------------|
-| `-Wall`    | Enable all basic warnings. |
-| `-Wextra`  | Enable extended warnings. |
-| `-Werror`  | Treat all warnings as errors (compilation stops on any warning). |
-| `-Wignor`  | Disable all warnings. |
+| Flag | Description |
+|---|---|
+| `-Wall`   | Enable all basic warnings.                                       |
+| `-Wextra` | Enable extended warnings.                                        |
+| `-Werror` | Treat all warnings as errors (compilation stops on any warning). |
+| `-Wignor` | Disable all warnings.                                            |
 
 ## Target Architecture
 
 These flags allow you to specify the characteristics of the target platform for which code is generated. If a flag is provided without an explicit value (e.g., `--tarch`), the default `nativ` (native architecture of the current system) is used.
 
-| Flag               | Allowed Values                                      | Default | Description |
-|--------------------|-----------------------------------------------------|---------|-------------|
-| `--tarch=<arch>`   | `x86`, `x86_64`, `amd64`, `arm`, `nativ`            | `nativ` | Processor architecture. |
-| `--tcore=<core>`   | `UNIX`, `BSD`, `GNUHurd`, `Linux`, `Darwin`, `NT`, `nativ` | `nativ` | Operating system kernel. |
-| `--tbits=<bits>`   | `64`, `32`, `16`, `8`, `nativ`                      | `nativ` | Processor bit width. |
+| Flag | Allowed Values | Default | Description |
+|---|---|---|---|
+| `--tarch=<arch>` | `x86`, `x86_64`, `amd64`, `arm`, `nativ`                   | `nativ` | Processor architecture.  |
+| `--tcore=<core>` | `UNIX`, `BSD`, `GNUHurd`, `Linux`, `Darwin`, `NT`, `nativ` | `nativ` | Operating system kernel. |
+| `--tbits=<bits>` | `64`, `32`, `16`, `8`, `nativ`                             | `nativ` | Processor bit width.     |
 
 ## Debug Output
 
-The `--debug-info` flag controls the generation of debug files or console output. One or more modes can be specified, separated by commas.
+The `--debug-info` flag controls the generation of debug output to stdout. **Debug output is now off by default**; it is only produced when this flag is explicitly given with a valid mode.  
+Each invocation of `--debug-info` accepts exactly **one** mode. To enable multiple outputs, supply the flag multiple times.
 
-| Mode         | Equivalent old flag | Description |
-|--------------|---------------------|-------------|
-| `lexical`    | `-wl`               | Output lexer tokens (result of lexical analysis). |
-| `syntax`     | `-wp`               | Output the abstract syntax tree (AST). |
-| `semantic`   | `-ws`               | Output the results of semantic analysis. |
-| `preprocess` | –                   | Show preprocessor output (future). |
-| `ir`         | –                   | Show intermediate representation (IR). |
-| `optim`      | –                   | Show optimization stages. |
-| `compile`    | –                   | Show code generation details. |
-| `build`      | –                   | Show build process details. |
-| `linker`     | –                   | Show linking information. |
-| `all`        | `-w`                | Enable all available debug outputs. |
-
-If the flag is given without a value (i.e., just `--debug-info`), it defaults to `all`.
+| Mode | Description |
+|---|---|
+| `lexical`    | Output lexer tokens (result of lexical analysis). |
+| `syntax`     | Output the abstract syntax tree (AST).            |
+| `semantic`   | Output the results of semantic analysis.          |
+| `preprocess` | Show preprocessor output (future).                |
+| `ir`         | Show intermediate representation (IR).            |
+| `optim`      | Show optimization stages.                         |
+| `compile`    | Show code generation details.                     |
+| `build`      | Show build process details.                       |
+| `linker`     | Show linking information.                         |
+| `all`        | Enable all available debug outputs.               |
 
 Example:
 ```bash
-paxsy --debug-info=lexical,syntax -c prog main.px
+paxsy --debug-info=lexical --debug-info=syntax -c prog main.px
 ```
 
 ## Miscellaneous Flags
 
 | Flag      | Description |
-|-----------|-------------|
+|---|---|
+| `-safe`   | Enables safe memory mode.              |
 | `-time`   | Output the time taken for compilation. |
-| `-stats`  | Display compilation statistics. |
+| `-stats`  | Display compilation statistics.        |
 
 # Argument Files (`@filename`)
 
@@ -134,7 +134,7 @@ Argument files can be nested (one file may reference another `@file`). There is 
 
 # Value Validation
 
-For flags with a restricted set of allowed values (`--c`, `--tarch`, `--tcore`, `--tbits`, `--debug-info`), the compiler checks that the provided value is among the permitted ones. If not, an error message is displayed along with a suggestion to consult `--help`.
+For flags with a restricted set of allowed values (`--c`, `--tarch`, `--tcore`, `--tbits`, `--debug-info`), the compiler checks that the provided value is among the permitted ones. If not, an error message is displayed along with a suggestion to consult `-help`.
 
 # Processing Order
 
@@ -164,7 +164,7 @@ paxsy --debug-info=lexical main.px
 
 ## Specify Multiple Debug Modes
 ```bash
-paxsy --debug-info=lexical,syntax,semantic main.px
+paxsy --debug-info=lexical --debug-info=syntax --debug-info=semantic main.px
 ```
 
 ## Compile with Warnings as Errors
@@ -176,9 +176,3 @@ paxsy -c -Werror -Wall prog main.px
 ```bash
 paxsy @build_flags.txt prog main.px
 ```
-
-# Notes
-
-- Source file extension is not required to be `.px`, but the compiler will emit a warning.
-- When processing multiple source files, the semantic context is recreated for each file.
-- All string values retained from the command line are duplicated and properly freed upon termination.
