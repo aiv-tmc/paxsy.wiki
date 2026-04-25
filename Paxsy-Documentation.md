@@ -50,7 +50,7 @@ Category **89**: Input Flags Errors
 
 ### **Code: 7A00**
 
-*Description:*
+**Description:**
 
 General syntax error
 
@@ -64,7 +64,7 @@ General syntax error
 
 ### **Code: 7A01**
 
-*Description:*
+**Description:**
 
 Unexpected token
 
@@ -80,7 +80,7 @@ Unexpected token
 
 ### **Code: 7A02**
 
-*Description:*
+**Description:**
 
 Unexpected end of file
 
@@ -95,7 +95,7 @@ Unexpected end of file
 
 ### **Code: 7A03**
 
-*Description:*
+**Description:**
 
 Invalid character
 
@@ -109,7 +109,7 @@ Invalid character
 
 ### **Code: 7A04**
 
-*Description:*
+**Description:**
 
 Missing semicolon
 
@@ -123,7 +123,7 @@ Missing semicolon
 
 ### **Code: 7A05**
 
-*Description:*
+**Description:**
 
 Invalid expression
 
@@ -137,7 +137,7 @@ Invalid expression
 
 ### **Code: 7A06**
 
-*Description:*
+**Description:**
 
 Unclosed quote
 
@@ -151,7 +151,7 @@ Unclosed quote
 
 ### **Code: 7A07**
 
-*Description:*
+**Description:**
 
 Mismatched parentheses/brackets
 
@@ -165,7 +165,7 @@ Mismatched parentheses/brackets
 
 ### **Code: E001**
 
-*Description:*
+**Description:**
 
 Invalid number
 
@@ -183,7 +183,7 @@ Invalid number
 
 ### **Code: E002**
 
-*Description:*
+**Description:**
 
 Invalid escape sequence
 
@@ -197,7 +197,7 @@ Invalid escape sequence
 
 ### **Code: E003**
 
-*Description:*
+**Description:**
 
 Unclosed string
 
@@ -211,7 +211,7 @@ Unclosed string
 
 ### **Code: E004**
 
-*Description:*
+**Description:**
 
 Unknown character
 
@@ -225,7 +225,7 @@ Unknown character
 
 ### **Code: A400**
 
-*Description:*
+**Description:**
 
 Type mismatch
 
@@ -239,7 +239,7 @@ Type mismatch
 
 ### **Code: A401**
 
-*Description:*
+**Description:**
 
 Invalid cast
 
@@ -253,7 +253,7 @@ Invalid cast
 
 ### **Code: A402**
 
-*Description:*
+**Description:**
 
 Undefined variable
 
@@ -267,7 +267,7 @@ Undefined variable
 
 ### **Code: A403**
 
-*Description:*
+**Description:**
 
 Invalid operation
 
@@ -281,7 +281,7 @@ Invalid operation
 
 ### **Code: A404**
 
-*Description:*
+**Description:**
 
 Redeclaration
 
@@ -295,7 +295,7 @@ Redeclaration
 
 ### **Code: A405**
 
-*Description:*
+**Description:**
 
 Undeclared symbol
 
@@ -309,7 +309,7 @@ Undeclared symbol
 
 ### **Code: A406**
 
-*Description:*
+**Description:**
 
 Uninitialized variable
 
@@ -323,7 +323,7 @@ Uninitialized variable
 
 ### **Code: A407**
 
-*Description:*
+**Description:**
 
 Assignment to const
 
@@ -337,7 +337,7 @@ Assignment to const
 
 ### **Code: A408**
 
-*Description:*
+**Description:**
 
 Type error
 
@@ -351,7 +351,7 @@ Type error
 
 ### **Code: A409**
 
-*Description:*
+**Description:**
 
 Unused variable
 
@@ -365,7 +365,7 @@ Unused variable
 
 ### **Code: A40A**
 
-*Description:*
+**Description:**
 
 Function does not end with a return statement
 
@@ -377,9 +377,233 @@ Function does not end with a return statement
 
 ---
 
+### **Code: A40B**
+
+**Description:**
+
+Cannot change type of a constant variable
+
+**Causes and possible consequences:**
+- Attempt to use a type‑switch expression on a variable declared as `const`.
+
+**Resolution:**
+- Declare the variable without `const` if its type needs to be changed at runtime.
+
+---
+
+### **Code: A40C**
+
+**Description:**
+
+Type switch applied to a non‑variable symbol
+
+**Causes and possible consequences:**
+- A type‑switch expression was used on a function, label or compound type.
+
+**Resolution:**
+- Type switching is only available for mutable variables.
+
+---
+
+### **Code: A40D**
+
+**Description:**
+
+`def` variable missing type annotation
+
+**Causes and possible consequences:**
+- A variable declared with `def` does not have an explicit type specified.
+
+**Resolution:**
+- Add a type annotation after the colon, e.g. `def x: Int = 0;`.
+
+---
+
+### **Code: A40E**
+
+**Description:**
+
+`def` variable missing initialiser
+
+**Causes and possible consequences:**
+- A variable declared with `def` does not have an initialiser expression.
+
+**Resolution:**
+- Provide a value to initialise the variable, e.g. `def x: Int = 42;`.
+
+---
+
+### **Code: A40F**
+
+**Description:**
+
+`pro` variable must not have an initialiser
+
+**Causes and possible consequences:**
+- A prototype variable (`pro`) was given an initialiser.
+
+**Resolution:**
+- Remove the `=` and the initialiser; prototypes only declare a name and type.
+
+---
+
+### **Code: A410**
+
+**Description:**
+
+`pro` variable missing type annotation
+
+**Causes and possible consequences:**
+- A prototype variable does not specify a type.
+
+**Resolution:**
+- Add a type annotation, e.g. `pro x: Int;`.
+
+---
+
+### **Code: A411**
+
+**Description:**
+
+`del` applied to an invalid target
+
+**Causes and possible consequences:**
+- `del` was used on a function, label, or constant, which cannot be deleted.
+
+**Resolution:**
+- Use `del` only on mutable variables that were previously declared in the same scope.
+
+---
+
+### **Code: A412**
+
+**Description:**
+
+Prototype function must not have a body
+
+**Causes and possible consequences:**
+- A function declared with `pro` was given a body block or expression.
+
+**Resolution:**
+- Remove the body or change the modifier to `def` if you intend to provide a definition.
+
+---
+
+### **Code: A413**
+
+**Description:**
+
+`def` function missing a body
+
+**Causes and possible consequences:**
+- A function declared with `def` does not have a body.
+
+**Resolution:**
+- Add a body to the function definition, or use `pro` if only a forward declaration is needed.
+
+---
+
+### **Code: A414**
+
+**Description:**
+
+`def` function cannot have a `none` body
+
+**Causes and possible consequences:**
+- A `def` function was given the special `none` stub instead of a real body.
+
+**Resolution:**
+- Provide an actual function body or use `pro` for a forward declaration without implementation.
+
+---
+
+### **Code: A415**
+
+**Description:**
+
+Prototype parameter must not have a default value
+
+**Causes and possible consequences:**
+- A parameter in a `pro` function signature was given a default argument.
+
+**Resolution:**
+- Remove the default value; defaults are only allowed in full definitions.
+
+---
+
+### **Code: A416**
+
+**Description:**
+
+Return type mismatch
+
+**Causes and possible consequences:**
+- The type of the expression in a `return` statement does not match the function's declared return type.
+
+**Resolution:**
+- Change the expression type or add an explicit cast.
+
+---
+
+### **Code: A417**
+
+**Description:**
+
+Duplicate function body
+
+**Causes and possible consequences:**
+- A second body was provided for a function that already has a definition.
+
+**Resolution:**
+- Keep only one `def` with a body; all other declarations must be `pro` or repeats of the prototype.
+
+---
+
+### **Code: A418**
+
+**Description:**
+
+Redeclaration of a symbol as a different kind
+
+**Causes and possible consequences:**
+- An existing name (variable, function, label) is being reused with a different symbol category.
+
+**Resolution:**
+- Choose a unique name for each symbol.
+
+---
+
+### **Code: A419**
+
+**Description:**
+
+Void function must not return a value
+
+**Causes and possible consequences:**
+- A `return` statement inside a function with return type `Void` includes an expression.
+
+**Resolution:**
+- Use `return;` without a value, or remove the expression.
+
+---
+
+### **Code: A41A**
+
+**Description:**
+
+Cast to a constant forbidden
+
+**Causes and possible consequences:**
+- An attempt was made to change the type of a constant through a cast operation.
+
+**Resolution:**
+- Declare the variable as non‑const if runtime type changes are required.
+
+---
+
 ### **Code: 4C00**
 
-*Description:*
+**Description:**
 
 Unknown preprocessor directive
 
@@ -393,7 +617,7 @@ Unknown preprocessor directive
 
 ### **Code: 4C01**
 
-*Description:*
+**Description:**
 
 Preprocessor directive too long
 
@@ -407,7 +631,7 @@ Preprocessor directive too long
 
 ### **Code: 4C02**
 
-*Description:*
+**Description:**
 
 Macro definition error
 
@@ -421,7 +645,7 @@ Macro definition error
 
 ### **Code: 4C03**
 
-*Description:*
+**Description:**
 
 Incorrect preprocessor directive
 
@@ -435,7 +659,7 @@ Incorrect preprocessor directive
 
 ### **Code: 4C04**
 
-*Description:*
+**Description:**
 
 Undefined macro
 
@@ -449,7 +673,7 @@ Undefined macro
 
 ### **Code: 4C05**
 
-*Description:*
+**Description:**
 
 Recursion in macro
 
@@ -463,7 +687,7 @@ Recursion in macro
 
 ### **Code: 4C06**
 
-*Description:*
+**Description:**
 
 Duplicate preprocessor directive
 
@@ -477,7 +701,7 @@ Duplicate preprocessor directive
 
 ### **Code: FF00**
 
-*Description:*
+**Description:**
 
 Error creating compilation file
 
@@ -491,7 +715,7 @@ Error creating compilation file
 
 ### **Code: 6B00**
 
-*Description:*
+**Description:**
 
 Memory allocation error
 
@@ -507,7 +731,7 @@ Memory allocation error
 
 ### **Code: 6B01**
 
-*Description:*
+**Description:**
 
 Memory overflow (buffer overflow)
 
@@ -522,7 +746,7 @@ Memory overflow (buffer overflow)
 
 ### **Code: 6B02**
 
-*Description:*
+**Description:**
 
 Invalid deallocation
 
@@ -538,7 +762,7 @@ Invalid deallocation
 
 ### **Code: 2300**
 
-*Description:*
+**Description:**
 
 Division by zero
 
@@ -552,7 +776,7 @@ Division by zero
 
 ### **Code: 2301**
 
-*Description:*
+**Description:**
 
 Out of bounds access
 
@@ -566,7 +790,7 @@ Out of bounds access
 
 ### **Code: 2302**
 
-*Description:*
+**Description:**
 
 Overflow
 
@@ -581,7 +805,7 @@ Overflow
 
 ### **Code: 8200**
 
-*Description:*
+**Description:**
 
 File not found
 
@@ -595,7 +819,7 @@ File not found
 
 ### **Code: 8201**
 
-*Description:*
+**Description:**
 
 File already open / Attempt to reopen file
 
@@ -609,7 +833,7 @@ File already open / Attempt to reopen file
 
 ### **Code: 8202**
 
-*Description:*
+**Description:**
 
 File access denied
 
@@ -623,7 +847,7 @@ File access denied
 
 ### **Code: 8203**
 
-*Description:*
+**Description:**
 
 File read error
 
@@ -637,7 +861,7 @@ File read error
 
 ### **Code: 8204**
 
-*Description:*
+**Description:**
 
 File write error
 
@@ -651,7 +875,7 @@ File write error
 
 ### **Code: 8900**
 
-*Description:*
+**Description:**
 
 Multiple conflicting modification flags
 
@@ -665,7 +889,7 @@ Multiple conflicting modification flags
 
 ### **Code: 8901**
 
-*Description:*
+**Description:**
 
 Invalid flag
 
@@ -679,7 +903,7 @@ Invalid flag
 
 ### **Code: 8902**
 
-*Description:*
+**Description:**
 
 No source file specified
 
