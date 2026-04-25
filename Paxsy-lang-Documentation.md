@@ -1,64 +1,56 @@
-# Table of Contents
+# Contents
 
-- [General Principles of Compiler Operation](#general-principles-of-compiler-operation)
-- [Compiler Architectural Model](#compiler-architectural-model)
-- [Working with paxsy](#working-with-paxsy)
-- [Paxsy Lang / Program Structure](#paxsy-lang--program-structure)
-- [Paxsy Lang / Data Types](#paxsy-lang--data-types)
-- [Paxsy Lang / Containers](#paxsy-lang--containers)
-- [Paxsy Lang / Conditional Constructs](#paxsy-lang--conditional-constructs)
-- [Paxsy Lang / Functions, Labels, and Loops](#paxsy-lang--functions-labels-and-loops)
-- [Paxsy Lang / Preprocessor](#paxsy-lang--preprocessor)
-- [Paxsy Lang / Coding Standard, Pl26v1](#paxsy-lang--coding-standard-pl26v1)
-- [Compiler Error Codes](#compiler-error-codes)
+- [Program Structure](#program-structure)
+  - [Statements](#statements)
+  - [Preprocessor Directives](#preprocessor-directives)
+  - [Entry Point](#entry-point)
+  - [Comments](#comments)
+  - [Compilation](#compilation)
+- [Data Types](#data-types)
+  - [Modifiers](#modifiers)
+  - [Memory](#memory)
+  - [References](#references)
+  - [Pointers](#pointers)
+  - [Data Type Conversion](#data-type-conversion)
+  - [Type Definition](#type-definition)
+- [Containers](#containers)
+  - [Variables](#variables)
+  - [Arrays](#arrays)
+  - [Structures](#structures)
+  - [Objects](#objects)
+- [Conditional Constructs](#conditional-constructs)
+  - [Conditional Expressions](#conditional-expressions)
+  - [The if / else Construct](#the-if--else-construct)
+  - [Ternary Operator](#ternary-operator)
+  - [match-case](#match-case)
+- [Functions, Labels, and Loops](#functions-labels-and-loops)
+  - [Loops](#loops)
+  - [Functions](#functions)
+  - [Labels](#labels)
+- [Dynamic Memory](#dynamic-memory)
+  - [Program Memory Organization and Segment Structure](#program-memory-organization-and-segment-structure)
+  - [Memory Allocation and Free](#memory-allocation-and-free)
+  - [Dynamic Memory Management](#dynamic-memory-management)
+- [Working with the Processor](#working-with-the-processor)
+  - [Processor Signals](#processor-signals)
+  - [Processor Registers](#processor-registers)
+- [Preprocessor](#preprocessor)
+  - [Basic Principles:](#basic-principles)
+  - [Main Preprocessor Directives](#main-preprocessor-directives)
+- [Coding Standard, Pl26v1](#coding-standard-pl26v1)
+  - [General Principles](#general-principles)
+  - [Choosing and Writing Identifiers](#choosing-and-writing-identifiers)
+  - [Comments](#comments)
+  - [Code Readability Conventions](#code-readability-conventions)
 
----
-
-# General Principles of Compiler Operation
-
-A *compiler* is a specialized program that translates source code into processor instructions (commands).
-
-# Compiler Architectural Model
-
-A modern compiler is traditionally structured as a pipeline of seven main phases, each performing a strictly defined task. Let's examine them in detail.
-
-- *Preprocessor*: Performs preliminary processing of the source text before compilation begins.
-- *Lexical Analysis (Lexer)*: Breaks the input character stream into meaningful units — tokens.
-- *Syntax Analysis (Parser)*: Checks the grammatical correctness of the program and builds an Abstract Syntax Tree (AST).
-- *Semantic Analysis*: Checks the logical (meaning) correctness of the program based on its syntactic structure.
-- *Intermediate Representation (IR) Generation*: Transforms the AST into a low-level but machine-independent representation.
-- *Code Optimization*: Improves program characteristics (speed, size) without changing its semantics.
-- *Machine Code Generation*: Translates the optimized IR into instructions for the target processor.
-
-## Conclusion
-
-A classic compiler is a multi-stage pipeline where each phase handles a specific aspect of translation. Omitting stages (as in Paxsy) simplifies implementation but imposes limitations on optimization and portability. Understanding this architecture is critically important for developing static analysis tools, programming languages, and optimizing compilers.
-
-# Working with paxsy
-
-Some compiler options you can use:
-
-| Project Compilation Flag | |
-|---|---|
-| `--compile` or `-c` | |
-| Ignore warnings during compilation<br>Use only with (`--compile` or `-c`) | `--ignore` or `-i` |
-| Output all actions of each component to the console<br>Use only with (`--compile` or `-c`) | `--write` or `-w` |
-| Create a log file with all actions of each component<br>Use only with (`--compile` or `-c`) | `--log` or `-l` |
-
-To link one or more object files into a single executable file, enter the command:
-
-```bash
-$ paxsy -c output_file file1.o file2.o
-```
-
-# Paxsy Lang / Program Structure
+# Program Structure
 
 ## Statements
 
 A program consists of a set of statements. Each statement performs a specific action. Each statement ends with a semicolon `;`.
 
 ```cpp
-io::printfL("Hello, World!");
+io.println("Hello, World!");
 ```
 
 ## Preprocessor Directives
@@ -69,39 +61,30 @@ In the example above, a string is printed to the console. To use console output,
 #using "inout"      // Include the inout library
 ```
 
-The `using` and `include` directives are preprocessor directives. Each preprocessor directive is placed on a single line. Unlike regular statements which end with a semicolon, the end of a preprocessor directive is indicated by a newline. Furthermore, a directive must start with a hash sign `#`. The `inclib` (likely a typo for `using` or `include`) directive specifies which libraries to include at that point in the code, while the `include` directive specifies the inclusion of external files.
+The `using` and `import` directives are preprocessor directives. Each preprocessor directive is placed on a single line. Unlike regular statements which end with a semicolon, the end of a preprocessor directive is indicated by a newline. Furthermore, a directive must start with a hash sign `#`. The `using` directive specifies which libraries to include at that point in the code, while the `import` directive specifies the inclusion of external files.
 
-For a more detailed study of the preprocessor, refer to the chapter *Paxsy Lang / Preprocessor*.
+For a more detailed study of the preprocessor, refer to the chapter [Preprocessor](#preprocessor).
 
 ## Entry Point
 
-Every program starts its execution at the entry point — a label specified in the `go` preprocessor directive:
+Every program starts its execution at the entry point — a label specified in the `entry` preprocessor directive:
 
 ```cpp
-#go .start
+#entry start
 
 start:
-    // Code
+    /* code ... */
 ```
 
-Functions and labels in the Paxsy language are considered the same thing, so we can use a function instead of a label:
+To exit the program correctly, use the "signal(0x60) 0x80" instruction.
 
 ```cpp
-#go start()
-func start(none) : Void {
-    // Code
-}
+signal(0x60) 0x80;
 ```
 
-At the end of any program, we must terminate it correctly for each operating system. There is a method for this defined in the `simac` library:
+For a more detailed study of the signals, refer to the chapter [Working with the Processor](#working-with-the-processor).
 
-```cpp
-exit(0);
-```
-
-This function terminates program execution, returning control to the environment from which the program was launched.
-
-The number `0` after the `exit` function indicates that the program executed successfully, without errors.
+This statement terminates the execution of the program by returning control to the environment from which the program was started.
 
 ## Comments
 
@@ -112,14 +95,15 @@ A multi-line comment is enclosed between the symbols `/* comment text */`. It ca
 
 ```cpp
 #using "inout"
-#go start()
+#entry @start
 /*
  * Definition of the start function
  * Prints the message "Hello, World!" to the screen
  */
- func start(none) : Void {
-    io::printL("Hello, World!");
-    exit(0);
+def start(Null): Null {
+    io.println("Hello, World!");
+    signal(0x60) 0x80;
+    return Null;
 }
 ```
 
@@ -127,11 +111,12 @@ A single-line comment is placed on one line after a double slash `// comment tex
 
 ```cpp
 #using "inout"                      // Include the inout library
-#go start()                         // Initialize the start entry point
+#entry @start                       // Initialize the start entry point
 
-func start(none) : Void {           // Define the start function
-    io::printL("Hello, World!");    // Print a string to the screen
-    exit(0);                        // Terminate the program
+def start(Void): Void {             // Define the start function
+    io.println("Hello, World!");    // Print a string to the screen
+    signal(0x60) 0x80;              // Terminate the program
+    return Null;                    // Any function must end with the 'return' area
 }                                   // End of function
 ```
 
@@ -141,7 +126,7 @@ Creating an executable file from source code consists of two global stages:
 - The preprocessor processes all preprocessor directives.
 - The compiler processes each source code file and creates an object file from it, which contains machine code. For example, code might be spread across multiple source files, and a separate object file is created for each.
 
-# Paxsy Lang / Data Types
+# Data Types
 
 Typing in paxsy-lang is a fundamental concept that determines how the program works with data types. The language uses static, nominative, and predominantly strong typing.
 
@@ -150,7 +135,7 @@ Typing in paxsy-lang is a fundamental concept that determines how the program wo
 Stores whole numbers.
 
 ```cpp
-var apples : Int = 10;
+def apples: Int = 10;
 ```
 
 - `Real` — Floating-point number.
@@ -158,8 +143,8 @@ var apples : Int = 10;
 Uses the *IEEE 754* format. Stores *approximate* values.
 
 ```cpp
-var pi : Real = 3.14159;
-var speed : Real = 120.5;
+def pi: Real = 3.14;
+def speed: Real = 120.5;
 ```
 
 - `Char` — Character.
@@ -167,8 +152,17 @@ var speed : Real = 120.5;
 Stores a single character from the ASCII character set.
 
 ```cpp
-var letter : Char = 'A';
-var newline : Char = '\n';
+def letter: Char = 'A';
+def newline: Char = '\n';
+```
+
+- `Auto` - automatically adjusts to the data type of the incoming value
+
+Stores any type of data
+
+```cpp
+def var: Auto = 5;  // var: Int
+var = 'C';      // var: Char
 ```
 
 - `Void` — Absence of type.
@@ -176,10 +170,10 @@ var newline : Char = '\n';
 Indicates that a value does not convert to a specific data type.
 
 ```cpp
-var value : Void = 4; // Note: Assigning a value to Void might be illogical
+def value: Void = 4; // Note: Assigning a value to Void might be illogical
 
-func Function() : Void {
-    // return 0; // Usually, Void functions shouldn't return a value
+def function(Null): Null {
+    return /*0*/;   // Usually, Null functions shouldn't return a value
 }
 ```
 
@@ -187,44 +181,32 @@ func Function() : Void {
 
 Stores logical values `true` or `false`.
 
-\* _Note: Included via the standard `bool` library_
-
 ```cpp
-#using "bool"
-
-var isReady : Bool = true;
-var isEmpty : Bool = false;
-var x : Int = isReady;  // x = 1 (implicit conversion)
+def isReady: Bool = true;
+def isEmpty: Bool = false;
+defx: Int = isReady;       // x = 1 (implicit conversion)
 ```
 
 - `Str` — String.
 
 Stores a string, a sequence of characters.
 
-\* _Note: Included via the standard `string` library_
-
 ```cpp
-#using "string"
-
-var msg : Str = "Hello, World!";
+def msg: Str = "Hello, World!";
 ```
 
-- `Nil` — Empty type.
+- `Null` — Empty type.
 
 Cannot store any data; the type occupies no memory.
 
-\* _Note: Included via the standard `type` library_
-
 ```cpp
-#using "type"
-
-func write(var msg : Str) : Nil {
-    io::print("Hello, World!");
+def write(def msg: Str=none): Null {
+    io.print("Hello, World!");
+    return Null;
 }
 
-func pow(var num) : Nil {
-    return num * num;   // ERROR: Cannot use return with Nil type
-}
+def pow(def num: Int=none): Null ->
+    return num * num;   // Error: Cannot use return with Null type
 ```
 
 ## Modifiers
@@ -233,66 +215,50 @@ func pow(var num) : Nil {
 
 Understanding modifiers is critical for writing correct, safe, and efficient code. They are the foundation of principles like encapsulation, polymorphism, and resource management.
 
+### unsigned & signed
+
+Control the interpretation of an integer value. unsigned specifies unsigned representation (positive values only), while signed specifies signed representation (the default for `Int` and `Real`). Modifiers apply only to numeric types.
+
+```cpp
+pro distance: unsigned Int;
+pro delta: signed Int;
+```
+
+### volatile
+
+Informs the compiler that the variable's value can be changed outside the current thread of execution (by hardware, from an interrupt handler, or another thread). All reads and writes are performed strictly according to the code, without optimizations or register caching.
+
+```cpp
+pro status_register: volatile Int;
+```
+
 ### const
 
 The value cannot be changed after initialization.
 
 ```cpp
-var MAX_SIZE : const Int = 100;
-// MAX_SIZE = 200; // ERROR
+def MAX_SIZE: const Int = 100;
+// MAX_SIZE = 200;      // Error
 ```
+
+Value cannot be changed, and after translating in assembler, the constant is placed in the.rodata sector.
 
 ### fixed
 
-Indicates that the value of a variable or function *must be computable at compile time*. Allows their use where the compiler requires a constant (array size, templates).
+Replaces references to the constant with its actual value directly in the code during compilation.
 
 ```cpp
-func square(var x : Int) : fixed Int => return x * x;
-var SIZE : fixed Int = square(5);   // 25 Computed at compile time
+def const MAX_SIZE: Int = 100;
+// MAX_SIZE = 200           // Error
 
-var matrix[SIZE] : Int;           // Array of 25 elements
-// int arr[SIZE]; // Array of 25 elements
+def num: Int = MAX_SIZE;    // num: Int = 100;
 ```
 
-### static
+### close
+TODO:   There's nothing here yet :(
 
-A variable retains its value between function calls. Created once.
-
-```cpp
-func counter() {
-    static int count = 0;   // Initialized once!
-    count++;
-    // std::cout << count << " "; // Assuming standard output
-    io::print(count, " ");
-}
-
-counter();                  // 1
-counter();                  // 2
-counter();                  // 3
-```
-
-At file scope (global variable): makes a variable or function visible *only within the current compilation module*. Removes external linkage.
-
-```cpp
-// File.px
-static int localHelper = 5; // Not visible in other files
-```
-
-Inside a class, a variable becomes common to all objects of the class (a single instance).
-
-```cpp
-class MyClass {
-    var sharedCounter : public static Int = 0;
-    
-    func printCounter() : public static Void =>
-        io::print(sharedCounter);
-    
-    obj a : MyClass;
-    a::sharedCounter = 5;
-    io::print(a::sharedCounter);
-    MyClass::printCounter();
-}
-```
+### open
+TODO:   There's nothing here yet :(
 
 ### extern
 
@@ -300,125 +266,146 @@ Declares a variable or function but *does not define* it.
 
 ```cpp
 // File.hp
-var globalCounter : extern Int; // Declaration
+pro extern globalCounter: Int;  // Declaration
 // File.px
-var globalCounter : Int = 10;   // Definition
+def globalCounter: Int = 10;    // Definition
 ```
 
-## Access Modifiers
+### static
 
-Access modifiers determine which members of a class are accessible to other classes and functions.
+A variable retains its value between function calls. Created once.
 
-Paxsy lang has three main access modifiers that regulate the visibility of classes, structures, and methods. They ensure encapsulation and code safety by defining where elements can be accessed from.
+```cpp
+def counter(Null): Null {
+    def static count: Int = 0;  // Initialized once!
+    count++;
+    io.println("%", count);      // Assuming standard output
+    return Null;
+}
 
-### Public
-Elements with the `public` modifier are accessible from anywhere in the program, regardless of package or class.
-This is the maximum access level, suitable for public methods.
+counter();                      // 1
+counter();                      // 2
+counter();                      // 3
+```
 
-### Protected
-`Protected` allows access within the same package and in subclasses (even from other packages).
-Useful for inheritance when a base class provides methods to descendants.
+### regis
 
-### Private
-`Private` restricts access solely to within the declaring class.
-Used to hide internal implementation and protect data.
+Requests the placement of a variable in the processor's register file. The address of such a variable cannot be obtained. Ignored for structures and arrays.
+c
+
+```
+def regis counter: Int = 0;
+```
+
+### inline
+
+Encourages the compiler to inline the function body at the call site, eliminating the call overhead. Valid only for functions. Actual inlining is left to the optimizer's discretion.
+
+```cpp
+def inline max(def a: Int, def b: Int): Int ->
+    return a > b ? a : b;
+```
 
 ## Memory
 
 We can specify the size of memory allocated for a data type. To do this, specify the number of bytes to allocate in angle brackets to the right of the type:
 
 ```cpp
-var num : Int<1>; // Can store values from 0 to 255 (if unsigned) or -128 to 127 (if signed)
+def num: Int<1>;    // Can store values from 0 to 255 (if unsigned) or -128 to 127 (if signed)
 ```
 
 By default, memory for a type is allocated according to the table:
 
 | Type | Size (bytes) |
 |---|---|
-| Int | 2 |
-| Real| 4 |
-| Char| 1 |
-| Void| 1 |
-| Bool| 1 |
-| Str | 1 (likely a pointer or handle) |
-| Nil | 0 |
+| Int  | 2 |
+| Real | 4 |
+| Char | 1 |
+| Auto | 2 |
+| Void | 1 |
+| Bool | 1 |
+| Str  | 1 |
+| Null | 0 |
 
 The size specifier can be a variable:
 
 ```cpp
-var size : Int<1> = 10;
-var num : Real<size>; // Declares a Real requiring 'size' bytes? This might be implementation-defined.
+def size: Int<1> = 10;
+def num: Real<size>;    // Declares a Real requiring 'size' bytes? This might be implementation-defined.
 ```
 
 ## References
 
 A *reference* is an alternative name for an already existing variable. It is not a separate object in memory, but merely another way to access the same memory location.
 
-A reference must be initialized upon declaration and cannot be changed later to refer to something else, nor can it be null.
+A reference must be initialized upon declaration and cannot be changed later to refer to something else, nor can it be zero.
 
 ```cpp
-func start(none) {
-    var original : Int = 93;
-    var ref : &Int = original;  // ref is a reference to original
+def start(Null): Null {
+    original: Int = 93;
+    ref: &Int = original;   // ref is a reference to original
     
-    ref = 100;                  // original = 100
+    ref = 100;              // original = 100
     
-    var ref2 : &Int;            // ERROR: Reference must be initialized
+    ref2: &Int;             // Error: Reference must be initialized
+
+    signal(0x60) 0x80;
+    return Null;
 }
 ```
 
 References can refer to temporary objects (rvalues) and prevent modification of the value.
 
 ```cpp
-var ref1 : const &Int = 10; // OK, const reference binds to temporary
-var x : Int = 5;
-var ref2 : const &Int = x;
-// ref2 = 20;       // ERROR: Cannot modify through const reference
+def const ref1: &Int = 10;      // Ok, const reference binds to temporary
+x: Int = 5;
+def const ref2: &Int = x;
+// ref2 = 20;               // Error: Cannot modify through const reference
 ```
 
 Intended for implementing move semantics (rvalue references).
 
 ```cpp
-var rref : &&Int = 10;   // OK for rvalue reference
-rref = 20;               // Can modify
+def rref: &&Int = 10;          // Ok for rvalue reference
+rref = 20;                  // Can modify
 ```
 
 Passing parameters by reference in functions avoids copying and allows modifying the original objects.
 
 ```cpp
-func swap(var a : &Int, var b : &Int) {
+def swap(def a: &Int, def b: &Int): Null {
     // Assuming tuple assignment syntax: {a, b} = {b, a};
-    var temp = a;
+    def temp: Int = a;
     a = b;
     b = temp;
+    return Null
 }
 
-func start() {
-    var x : Int = 5;
-    var y : Int = 10;
-    swap(x, y);
+def start(Null): Null {
+    x: Int = 5;
+    y: Int = 10;
+    swap(&x, &y);
     
-    exit(0);
-    return;
+    signal(0x60) 0x80;
+    return Null;
 }
 ```
 
 Returning by reference avoids copying on return, but care must be taken with the lifetime of the object.
 
 ```cpp
-func getElement
-    ( var arr[] : &Int // Array reference? Or reference to Int?
-    , var index : Int // Assuming Size is Int
-) : &Int {
-    return arr[index];
-};
+def getElement
+    ( def arr[]: &Int       // Array reference? Or reference to Int?
+    , def index: Int        // Assuming Size is Int
+): &Int ->
+    return &arr[index];
 
-func start() {
-    var nums[] = {1, 2, 3};
-    getElement(nums, 1) = 42;
+def start(Null): Null {
+    def nums[] = {1, 2, 3};
+    getElement(@nums, 1) = 42;
     
-    exit(0);
-    return;
+    signal(0x60) 0x80;
+    return Null;
 }
 ```
 
@@ -429,24 +416,23 @@ A *pointer* is a variable that stores the *memory address* of another variable (
 To indicate that a variable is a pointer, we can specify the `@` symbol before the type.
 
 ```cpp
-var value : Int = 42;       // Ordinary variable
-var ptr : @Int = &value;    // ptr — pointer to Int, stores the address of value
+def value: Int = 42;        // Ordinary variable
+def ptr: @Int = @value;     // ptr — pointer to Int, stores the address of value
 ```
 
-A pointer can point to nothing (like a "null reference"). Use `null` for this.
+A pointer can point to nothing (like a "zero reference"). Use `zero` for this.
 
 ```cpp
-var ptr : @Int = null;
-if (ptr != null) =>
-    @ptr = 5;   // Safe check before dereferencing
-// @ptr = 5;    // ERROR: Dereferencing null - undefined behavior
+def ptr: @Int = zero;
+if (ptr != zero) ->
+    @ptr = 5;               // Safe check before dereferencing
 ```
 
 Pointers can be incremented/decremented. The change is by the *size of the type* in bytes.
 
 ```cpp
-var arr[3] : Int<1> = { 10, 20, 30 };
-var ptr : @Int = arr;   // ptr points to arr[0] = 10
+def arr[3]: Int<1> = { 10, 20, 30 };
+def ptr: @Int = arr;    // ptr points to arr[0] = 10
 
 ptr++;                  // Advance pointer by 1 byte (size of Int<1>), now points to 20
 ptr += 2;               // Advance pointer by 2 bytes (2 * size of Int<1>), now points to 30 + ??? potentially out of bounds
@@ -455,131 +441,272 @@ ptr += 2;               // Advance pointer by 2 bytes (2 * size of Int<1>), now 
 In most contexts, the name of an array is implicitly converted to a pointer to its first element.
 
 ```cpp
-var arr[5] : Int = { 1, 2, 3, 4, 5 };
-var ptr : @Int = arr;       // Equivalent to int* p = &arr[0];
+def arr[5]: Int = { 1, 2, 3, 4, 5 };
+def ptr: @Int = arr;            // Equivalent to @p: Int = @arr[0];
 
-var i : Int<1> = 0;
-while (i < 5) {
-    io::printL( @(arr + i) ); // Works via pointer arithmetic (dereference after addition)
+def i: Int<1> = 0;
+do (i < 5) {
+    io.println("%", @(arr+i));  // Works via pointer arithmetic (dereference after addition)
     i++;
 }
+del @i;
 ```
 
 You can create pointers that point to other pointers.
 
 ```cpp
-var value : Int<1> = 42;
-var ptr : @Int = &value;
-var ptr_to_ptr : @@Int = &ptr; // Pointer to pointer to Int, value = 42
+def value: Int<1> = 42;
+def ptr: @Int = @value;
+def ptr_to_ptr: @@Int = @ptr;   // Pointer to pointer to Int, value = 42
 ```
 
 Passing by pointer:
 
 ```cpp
-func increment(var ptr : @Int) {
-    (@ptr)++;       // Modify the value of the variable "outside"
+def increment(def ptr: @Int): Null {
+    (@ptr)++;                   // Modify the value of the variable "outside"
+    return Null;
 }
 
-func start() {
-    var a : Int = 5;
-    increment(&a);  // Pass the address
+def start(Null): Null {
+    def a: Int = 5;
+    increment(@a);              // Pass the address
+
+    signal(0x60) 0x80;
+    return Null;
 }
 ```
 
 A function receives a pointer to the first element.
 
 ```cpp
-func printArray(var arr : const @Int, var size : Int) {
-    var i : Int = 0;
-    while (i < size) {
-        io::printL(arr[i]); // arr[i] is equivalent to *(arr + i)
+def printArray(def arr: const @Int, def size: Int): Null {
+    def i: Int = 0;
+    do (i < size) {
+        io.println("%", arr[i]);    // arr[i] is equivalent to @(arr + i)
         i++;
     }
+    return Null;
 }
 ```
 
 There are several variants, it's important to distinguish them:
 
 ```cpp
-var a : Int = 10;
-var b : Int = 20;
-var ptr1 : const @Int = &a; // Pointer to const Int. Cannot change the value via pointer, can change address.
-// @ptr1 = 30;  // ERROR
-ptr1 = &b;      // OK
+def a: Int = 10;
+def b: Int = 20;
+def ptr1: const @Int = @a;// Pointer to const Int. Cannot change the value via pointer, can change address.
+// @ptr1 = 30;          // Error, We can't change the ptr1 value
+ptr1 = b;               // Ok, a = b
+ptr1 = @b;              // Ok, a = @b
 
-var ptr2 : @Int = &a; // Mutable pointer to mutable Int. Can change both address and value.
-@ptr2 = 30;                 // OK
-ptr2 = &b;                 // OK
-
-var ptr3 : const @Int = &a; // Actually, this is a mutable pointer to const Int. Let's clarify:
-// const @Int -> pointer to const Int (can change pointer, cannot change value via pointer)
-// @const Int -> const pointer to Int (cannot change pointer, can change value via pointer)
-// const @const Int -> const pointer to const Int (cannot change either)
-
-// Standard interpretation often uses placement relative to * or @.
-// Based on the text, it seems `const @Int` means the pointer itself is const? Let's reinterpret based on common C++ analogy and the provided examples:
-
-// var ptr1 : const @Int = &a;  // Equivalent to int* const? Or const int*?
-// The text says: "Адрес менять нельзя, значение — можно." -> "Address cannot be changed, value can." -> This is a const pointer to non-const. So `const @Int` likely means the pointer (address) is const.
-// var ptr2 : @const Int? Not shown.
-
-// Let's define based on likely interpretation (using @ as the pointer modifier):
-
-var a : Int = 10;
-var b : Int = 20;
-
-// 1. Pointer to const data (cannot change data via pointer, can change pointer)
-var ptr_to_const : @const Int = &a;
-// *ptr_to_const = 30; // ERROR
-ptr_to_const = &b;      // OK
-
-// 2. Const pointer to mutable data (cannot change pointer, can change data)
-var const_ptr : const @Int = &a;
-*const_ptr = 30;        // OK
-// const_ptr = &b;      // ERROR
-
-// 3. Const pointer to const data (cannot change either)
-var const_ptr_to_const : const @const Int = &a;
-// *const_ptr_to_const = 30; // ERROR
-// const_ptr_to_const = &b;   // ERROR
-
-// The examples in the original text seem confused. This interpretation aligns with standard practice.
+def ptr2: @Int = @a;    // Mutable pointer to mutable Int. Can change both address and value.
+ptr2 = @b;              // Ok, a = @b
+@ptr2 = 30;             // Ok, @ptr2 = 30;
 ```
 
-# Paxsy Lang / Containers
+```cpp
+def 1_ptr1: @Int;                   // Variable stores a memory address
+def 1_ptr2: const @Int;             // Variable stores a constant memory address (compiler forbids changes)
+def const 1_ptr3: @Int = @num;      // Address value is substituted at compile time
+def const 1_ptr4: const @Int = @num;// Constant address value that cannot be changed is substituted at compile time
+
+def @2_ptr1: Int = num;             // On access, redirects the value to n
+def @2_ptr2: const Int = num;       // On access, redirects the value to n and indicates that variable n cannot be changed through it (compiler forbids changes)
+def const @2_ptr3: Int = num;       // Access at compile time is replaced with direct access to n
+def const @2_ptr4: const Int = num; // Access at compile time is replaced with direct access to n, but compiler forbids changing the variable
+
+def @3_ptr1: @Int = @num;           // On access, redirects the value to pointer n
+def @3_ptr1: const @Int = @num;     // On access, redirects the value to pointer n and indicates that address n cannot be changed through it (compiler forbids changes)
+def const @3_ptr3: @Int = @num;     // Access at compile time is replaced with access via address n
+def const @3_ptr4: const @Int = @num;// Access at compile time is replaced with access via address n, but compiler forbids changing the variable
+```
+
+# Data Type Conversion
+
+Data conversion is the process of converting values from one type to another. C provides built-in casting mechanisms and standard library functions for working with numbers, strings, and characters.
+
+## Explicit Casting
+
+**Explicit casting** is used to convert between compatible types.
+
+```cpp
+def a: Int = 10;
+def b: Real = a:Real;   // Int -> Real
+def c: Real<4> = 3.14159;
+def d: Int = c:Int;     // Real<4> -> Int (fractional part is truncated)
+```
+
+## Automatic Casting
+
+**Automatic casting** occurs during arithmetic operations:
+
+```cpp
+def x: Int = 5;
+def y: Real = 2.5;
+def result: Real = x + y;// Int is automatically cast to Real
+```
+
+# Type Definition
+
+The type statement is used to determine the data `typeof`.
+
+The `typeof` is a statement that allows you to obtain the type of an expression or object and use it in declarations, type casts, `sizeof`, and similar places.
+This is useful when you need to write generic code, macros, or declarations that depend on an existing value.
+
+## Syntax
+
+```c
+typeof(<expression>)
+```
+
+This statement can be used as a data type, for example:
+
+```c
+def x: Int = 10;
+def y: typeof(x) = 20;
+```
+
+In this example, `y` is assigned the same type as `x`:
+
+## Useful Uses
+
+- In generic macros and functions where you need to preserve the argument type.
+- When creating declarations that depend on existing variables.
+- To reduce type duplication in complex code.
+
+## Conclusion
+
+`typeof` in C is a convenient extension for obtaining the type of an expression at compile time.
+
+# Containers
 
 Any data is stored in containers. Each container type has different methods of data storage.
 
+Any named value—whether a simple variable, a complex data structure, or a function—is considered a container. A container associates a unique name with a memory location and a set of operations on it. Three statements are provided to manage the lifecycle and visibility of containers: `def`, `del`, and `pro`. These statements allow you to create new containers, declare their signatures in advance, and gracefully release allocated resources.
+
+- The `def` statement is used to declare and define any named containers: variables, constants, functions, methods, and composite types. It introduces a name and associates it with a value or body.
+
+```cpp
+def num: Int;           // integer variable
+
+def function(): Int ->  // parameterless function returning an Int
+    return 2;
+```
+
+- The `del` statement destroys a previously created object and frees the memory associated with it. The @ operator (taking a reference to the container) is used to pass the object. After executing del, the name becomes invalid.
+
+```cpp
+def var: Int = 5;
+del @var;               // delete var, free the memory
+```
+
+- The `pro` statement introduces a prototype (forward declaration) for a function or method. A prototype contains only the signature—name, parameters, and return type—but no body. This allows the name to be used before it is actually defined, which is necessary for mutual recursion or separate compilation.
+
+A function definition using def must exactly match the previously declared prototype.
+
+```cpp
+pro calc(Int, Int): Int;// prototype of the calc function
+
+// definition implementing the prototype
+def calc(def num1: Int, def num2: Int): Int ->
+    return num1 + num2;
+```
+
+The `def`, `del`, and `pro` statement form a set for working with containers. def universally creates named entities, pro allows for the separation of declaration and implementation, which is especially valuable for cyclic dependencies and modular design, and del ensures explicit and safe memory deallocation. Together, they give the developer complete control over the lifetime and visibility of objects.
+
 ## Variables
 
-A *variable* is a memory area that can be allocated either on the stack or on the heap. Variables allow storing and manipulating data during program execution.
+A **variable** is a memory area that can be allocated either on the stack or on the heap. Variables allow storing and manipulating data during program execution.
 
 ### Working with Variables
 
-To declare a variable, one of the keywords is used:
+Before using any variable, it must be defined. The syntax for defining a variable is as follow:
 
-- `var` — variable is placed on the stack;
-- `let` — variable is placed on the heap.
-
-The keyword is followed by the variable name:
+Any variable must be defined before it can be used. The syntax for defining a variable is as follows:
 
 ```cpp
-var number1;
-let number2;
+def <variable_name>: <data_type>;
 ```
 
-After declaration, the variable is called by its name:
+For example, the simplest definition of a variable is:
 
 ```cpp
-var number;     // init var
-number;         // call var (accessing its value, likely a no-op here)
+def age: Int;
 ```
 
-To assign a value to a variable, use the equals sign (`=`) followed by the desired value:
+Here, the variable age is defined, which is of type int. Since the variable definition is a statement, it is followed by a semicolon.
+
+It's also worth keeping in mind that C++ is a case-sensitive language, meaning that the case of characters is important. Therefore, the following code defines two different variables:
 
 ```cpp
-var number = 0;
-number = 10;
+def age: Int;
+def Age: Int;
+```
+
+Therefore, the variable Age will not represent the same thing as the variable age.
+
+You also cannot declare more than one variable with the same name, for example:
+
+```cpp
+def age: Int;
+def age: Int;   // Error
+```
+
+Such a definition will cause a compile-time error.
+
+A variable name is a sequence of alphanumeric characters and the underscore `_`. A variable name must begin with an alphabetic character or an underscore.
+
+Furthermore, keywords such as `do` or `if` cannot be used as variable names.
+
+### Initialization of variables
+
+Once a variable is defined, it can be assigned a value. Assigning an initial value to a variable is called *initialization*.
+
+The essence of assignment is that we pass a value to a variable using the assignment operator (the equal sign or `=`):
+
+```cpp
+def age: Int;
+age = 20;
+```
+
+Here, the number 20 is assigned to the variable. Constant values of any type, such as numbers, symbols, and strings, such as 20, 123.456 (a fractional number), "A", or "hello", are called literals. So, in this case, the integer literal 20 is assigned to the variable.
+
+For example, let's define a variable in the program and print its value to the console:
+
+```cpp
+#using "inout"
+#entry @start
+
+def start(Null): Null {
+    def age: Int;
+    age = 28;
+    io.println("Age = %", age);
+
+    signal(0x60) 0x80
+    return Null;
+}
+```
+
+After compiling and running the compiled program, the number 28 will be printed to the console.
+
+```cpp
+Age = 28
+```
+
+You can assign an initial value to the variable when defining it:
+
+```cpp
+#using "inout"
+#entry @start
+
+def start(Null): Null {
+    def age: Int = 28;
+    io.println("Age = %", age);
+
+    signal(0x60) 0x80
+    return Null;
+}
 ```
 
 Variables can be used in any mathematical operations:
@@ -591,147 +718,624 @@ number = 10 * 5;
 For convenience, shorthand operations allow assigning the result of a computation involving the variable itself:
 
 ```cpp
-number += 5;    // number = number + 5;
+number += 5;            // number = number + 5;
 ```
 
 When declaring a variable, its data type can be explicitly specified. In this case, the variable will only store values in the given format:
 
 ```cpp
-var number : Char = 100;    // 'd' (ASCII code 100)
-number += 2;                // 'f' (ASCII code 102)
+def number: Char = 100; // 'd' (ASCII code 100)
+number += 2;            // 'f' (ASCII code 102)
 ```
 
-## Arrays and Lists
+### Machine garbage
 
-*Arrays* are an ordered set of variables stored sequentially in memory (on the stack). All elements of an array have the same type and are accessed by index.
-
-*Singly Linked List* is a data structure where elements are distributed in dynamic memory (on the heap). Each element contains a value and a pointer to the next (right) element of the list.
-
-*Doubly Linked List* extends the singly linked list: each element additionally contains a pointer to the previous (left) element, allowing traversal in both directions.
-
-### Working with Arrays / Lists
-
-To declare an array/list, use square brackets after the variable name.
-
-Use the keyword `let` for a list (heap-allocated).
-Use the keyword `var` for an array (stack-allocated).
-
-Square brackets `[]` must be specified after the structure name:
+If a variable isn't initialized, the compiler places it in the .bss section (for uninitialized data) during compilation. You can't access such a variable— the compiler blocks it for safety to prevent using uninitialized variables.
 
 ```cpp
-var numbers1[] : unsigned Int<2>?; // Syntax unclear: perhaps `var numbers1[10] : Int<2>;`
-let numbers2[] : unsigned Int<2>?; // The original "unsigned 10Int<2>" seems malformed.
+def num: Int;
+io.println("%", num);   // Error: uninitialized variable
 ```
 
-In the square brackets, an arbitrary integer number / variable can be specified to indicate the number of elements:
+In this uninitialized state, memory is allocated for the variable, but no value is assigned. It will hold "machine garbage"—leftover data from previous programs.
+
+However, sometimes programmers need to work with this garbage data. You can pre-initialize the variable with `none`, which carries no actual data and doesn't alter the contents. This moves the variable to the .data segment, allowing access:
 
 ```cpp
-var numbers[10]; // Array of 10 Ints (default size?)
+def num: Int = none;    // 011101011101... (machine garbage)
+io.println("%", num);   // Works now
 ```
 
-If the size is not specified in brackets, it is determined by the number of elements in the curly braces during initialization.
+## Arrays
 
-When accessing an array/list without square brackets, a pointer to the first element is returned (in most contexts).
+**Arrays** are an ordered set of variables stored sequentially in memory (on the stack). All elements of an array have the same type and are accessed by index.
 
-Element values can be specified in curly braces:
+### Working with Arrays
+
+An array represents a set of data of the same type. The formal definition of an array is as follows:
 
 ```cpp
-var numbers[8] = { 1, 2, 3, 4, 5, 6, 7 }; // Last element (index 7) is uninitialized? Size 8, only 7 values provided.
+def <array_name>[<array_length>]: <data_type>;
 ```
 
-\* _Note: The number of initializing values must not exceed the declared size._
-
-## Structures and Classes
-
-*Structures* serve to group related data. All fields of a structure are stored inside curly braces.
-
-*Classes*, in addition to storing data, support encapsulation, inheritance, and methods. When defining class fields, access modifiers must be specified — otherwise, `public` is applied by default.
-
-### Working with Structures / Classes
-
-Keywords used for declaration:
-- `struct` — denotes a structure container
-- `class` — denotes a class container
-
-To create a structure/class, specify the keyword `struct` or `class`.
+The variable type is followed by the name of the array, followed by the size of the array in square brackets. For example, let's define an array of 4 numbers:
 
 ```cpp
-struct MyStruct;
-class  MyClass(); // Parentheses might be optional or for base classes
+def numbers[4]: Int;
 ```
 
-All container arguments (fields/methods) are stored inside curly braces. For a class, it's important to specify access modifiers for arguments; otherwise, `public` is used by default.
+The number of elements of an array can also be determined by a constant:
 
 ```cpp
-struct MyStruct {
-    var arg1 : Int;
-    var arg2 : Int;
+def n: Int = 4;
+def numbers[n]: Int;
+```
+
+This array has four numbers, but all of these numbers have an undefined value. To set the values of the array elements, you specify curly braces (initializer), inside which the values for the array elements are listed:
+
+```cpp
+def numbers[]: Int<2> = {1, 2, 3, 4};
+```
+
+In this case, a certain area of four cells of 4 bytes each (int type) is allocated in memory, where each cell contains a certain element of the array:
+
+| numbers[0] | numbers[1] | numbers[2] | numbers[3] |
+|------------|------------|------------|------------|
+|     1      |     2      |     3      |     4      |
+
+If there are fewer values in the initializer than there are elements in the array, then the values are passed to the first elements:
+
+```cpp
+def numbers[4]: Int = {1, 2};   // {1, 2, /*.bss*/, /*.bss*/}
+```
+
+If there are more values in the initializer than there are elements in the array, then an error will occur during compilation:
+
+```cpp
+def numbers[4] : Int = {1, 2, 3, 4, 5, 6};  // Error
+```
+
+Here, the array has a size of 4, but 6 values are passed to it.
+If the size of the array is not specified explicitly, it is inferred from the number of values passed:
+
+```cpp
+def numbers[] : Int = {1, 2, 3, 4, 5, 6};
+```
+
+In this case, there are 6 elements in the array.
+At the same time, it is not allowed to assign to one array another array:
+
+```cpp
+def num1[]: Int = {1, 2, 3, 4};
+def num2[]: Int = num1;                     // Error
+```
+
+### Length of the array
+
+The length of the array is not always known. However, you may need to get one. There are several ways to do this. The first method, which came from the C language, is the use of the sizeof operator:
+
+```cpp
+#using "inout"
+#entry @start
+
+def start(Null): Null {
+    def numbers[]: Int = {11, 12, 13, 14};
+    io.println("Length: %", sizeof(numbers) / sizeof(numbers[0]));
+
+    signal(0x60) 0x80;
+    return Null;
+}
+```
+
+The length of the array is equal to the total length of its elements. All elements are of the same type and occupy the same size in memory. Therefore, with the help of the sizeof(numbers) expression, we find the length of the entire array in bytes, and with the help of the sizeof(numbers) expression, we find the length of one element in bytes. By dividing the two values, you can get the number of elements in the array.
+
+## Structures
+
+A *structure* is a composite data type composed of other components. Unlike an array, these components can represent different data types.
+
+### Declaring and Defining a Structure
+
+Before using a structure, it must be declared. To convert a structure, use the `Struct` data type.
+
+```
+def MyStructure: Struct;
+```
+
+The *structure name* represents an arbitrary identifier to which the same rules apply as for naming variables.
+
+After the structure name, the structure components—the objects that make up the structure—are placed in curly braces. It's worth noting that, unlike a function, when defining a structure, a semicolon follows the closing curly brace.
+
+For example, let's define a simple structure:
+
+```cpp
+def Person: Struct {
+    name: Str<8>;
+    age: Int<2>;
+};
+```
+
+This defines a structure called person, which has two elements: age (representing an int) and name (representing a pointer to a char).
+
+All structure elements are declared as regular variables. However, unlike variables, no memory is allocated for structure elements when they are defined, and they cannot be initialized. Essentially, we're simply defining a new data type.
+
+### Using a Structure
+
+After defining a structure, we can use it. First, we can define a structure object—essentially a regular variable that will represent the type created above:
+
+```cpp
+#entry @start
+
+// Definition of the person structure
+def Person: Struct {
+    name: Str<8>;
+    age: Int<2>;
 };
 
-class MyClass() { // Possibly base class list
-    var arg1 : Int;             // public (default)
-    var arg2 : public   Int;    // public (explicit)
-    var arg3 : private  Int;    // private
-    var arg4 : protected Int;   // protected
-    
-    func setter(var _arg2) : private Void { // Private method
-        arg2 = _arg2;
-    }
+def start(Null): Null {
+    // Definition of a variable that represents the person structure
+    def tom: Person;
+
+    signal(0x60) 0x80;
+    return Null;
+}
+```
+
+Here, the variable tom is defined, which represents the person structure. Each time a variable of the structure type is defined, it will be allocated the memory needed to store its elements.
+Initializing a Structure
+
+When defining a structure variable, it can be initialized immediately by assigning it a value. Initializing structures is similar to initializing arrays: the values for the structure elements are passed in curly braces. There are two ways to initialize a structure.
+
+- By position: values are passed to structure elements in the order they appear in the structure:
+
+```cpp
+def tom: Person = {"Tom", 23};
+```
+
+Since the first field defined in the person structure is name, which represents a pointer to a char or string, the string comes first. The second field is age, which represents an int (number), so the number in curly brackets follows the string and is passed to the age element. And so on for all structure elements in order.
+
+- By name: values are passed to structure elements by name, regardless of order:
+
+```cpp
+def tom: Person = {.name="Tom", .age=23};
+```
+
+In this case, a period precedes the element name, for example, `.name`.
+
+### Accessing Structure Elements
+
+After creating a structure variable, you can also access its elements—retrieve their values or assign them new values. To access structure elements, use the dot operator:
+1
+
+```cpp
+structure_variable_name.element_name
+```
+
+Now let's put everything together in a program:
+
+```cpp
+#using "inout"
+#entry @start
+
+def Person: Struct {
+    name: Str<8>;
+    age: Int<2>;
+};
+
+def start(Null): Null {
+    def tom: Person = {"Tom", 23};
+    io.println("Age: % \t Name: %", tom.age, tom.name);
+
+    signal(0x60) 0x80;
+    return Null;
+}
+```
+
+Program console output:
+
+```
+Age: 23 Name: Tom
+```
+
+You can initialize the structure elements individually:
+
+```cpp
+#using "inout"
+#entry @start
+
+def Person: Struct {
+    name: Str<8>;
+    age: Int<2>;
+};
+  
+def start(Null): Null {
+    def tom: Person = {"Tom", 23};
+    tom.name = "Tom";
+    tom.age = 22;
+    io.println("Age: % \t Name: %", tom.age, tom.name);
+
+    signal(0x60) 0x80;
+    return Null;
+}
+```
+
+### Declaration, Definition, and Usage
+
+It's worth noting that we can only fully use a structure (access its fields) after it's defined. In this case, it's important to note how the structure's definition affects its usage. For example:
+
+```cpp
+#using "inout"
+#entry @start
+
+pro Person: Struct; // The structure is declared but NOT defined, it still represents an incomplete type
+
+// The structure is defined, we can use it fully
+def Person: Struct {
+    name: Str<8>;
+    age: uInt<1>;
+};
+ 
+def start(Null): Null {
+ 
+    struct person tom = {"Tom", 22};
+    io.println("Age: % \t Name: %", tom.age, tom.name);
+
+    signal(0x60) 0x80
+    return Null;
+}
+```
+
+Here we first declare a structure without defining it:
+
+```cpp
+pro Person: Struct;
+```
+
+And only then we determine:
+
+```cpp
+def Person: Struct {
+    name: Str<8>;
+    age: uInt<1>;
 };
 ```
 
-Modifiers determine where class fields and methods can be accessed from:
-- `public` — allows working with the argument from any point in the code.
-- `private` — allows working with the argument only within the class itself.
-- `protected` — allows working with the argument only within the class or from derived classes.
-
-To access an argument from a structure/class, specify their name, followed by `->` for a structure, or `::` for a class, and then the argument name:
+After this, in the main function, we can create its variables and access its fields.
 
 ```cpp
-MyStruct->arg1 = 5; // Assuming 'obj' instance named MyStruct? Or type name used as instance? Unclear.
-
-MyClass::arg1 = 5; // Accessing static member? Or via object? Syntax ambiguous.
-MyClass::setter(5);     // arg2 = 5
+def tom: Person = {"Tom", 22};
+io.println("Age: % \t Name: %", tom.age, tom.name);
 ```
 
-Structures and classes can have all their parameters set at once using curly braces (likely aggregate initialization):
+But let's consider another situation:
 
 ```cpp
-MyClass obj = { 5, 7, 10, "Hello" }; // Assuming appropriate fields exist
+#using "inout"
+#entry @start
+
+pro Person: Struct;     // The structure is declared, but NOT defined; it currently represents an incomplete type.
+  
+def start(Null): Null {
+    /*
+     * At this point, the person structure is declared, but NOT defined. We cannot define its variables or access its fields.
+     * Error: variable 'tom' has initializer but incomplete type.
+     * def tom: Person = {"Tom", 22};
+     * io.println("Age: % \t Name: %", tom.age, tom.name);
+     */
+
+    signal(0x60) 0x80
+    return Null;
+}
+
+// The structure is defined, we can use it fully
+def Person: Struct {
+    name: Str<8>;
+    age: uInt<1>;
+};
 ```
 
-Classes can inherit fields and methods from other classes. To specify the parent class, its name is indicated in parentheses after the child class name.
+Here, the person structure is defined after the main function, and before it is defined, it represents an incomplete type—the compiler doesn't know its size or any of its fields, so we can't use it fully. The only use case for an incomplete type (including an undefined structure) is defining a pointer to this type:
 
 ```cpp
-class MainClass() {
-    var arg : protected Void; // Field of type Void? Unusual.
+#using "inout"
+#entry @start
+
+pro Person: Struct; // The structure is declared, but NOT defined; it currently represents an incomplete type.
+  
+def start(Null): Null {
+    def tom: @Person;   // pointer to the person structure
+
+    signal(0x60) 0x80
+    return Null;
+}
+
+// The structure is defined, we can use it fully
+def Person: Struct {
+    name: Str<8>;
+    age: uInt<1>;
+};
+```
+
+Here, the variable tom represents a pointer to the person structure. We'll look at pointers to structures in more detail later, but in any case, this is the only way to use an incomplete type, since a pointer is a complete type—its size is known to the compiler and is 8 bytes on 64-bit systems.
+
+### Structure Scope
+
+Like functions and variables, structures have a scope and are visible only within the scope in which they are declared. If a structure is declared outside of functions at the file level, it is visible from the point where it is declared to the end of the file.
+
+```cpp
+#using "inout"
+#entry @start
+
+def Person: Struct {
+    name: Str<8>;
+    age: uInt<1>;
 };
 
-class Children(MainClass); // Children inherits from MainClass
+def print_person(Null): Null {
+    def bob: Person = {"Bob", 33};
+    io.println("Age: % \t Name: %", bob.age, bob.name);
+    return Null;
+}
 
-// Children::arg = 5; // Accessing inherited protected member? Scope depends on context.
+def start(Null): Null {
+    def tom: Person = {"Tom", 22};
+    io.println("Age: % \t Name: %", tom.age, tom.name);
+    print_person(Null);
+
+    signal(0x60) 0x80;
+    return Null;
+}
+```
+
+In this case, the Person structure is declared outside of any function and is visible anywhere in the file after its declaration. For the sake of demonstration in the example above, we can use it in the startup function and the `print_person` function (and any other function that follows the structure declaration).
+
+If a structure is declared in a code block, it is visible until the end of that block. 1
+
+```cpp
+#using "inout"
+#entry @start
+
+// The person structure cannot be used here because it is defined in the main function
+def print_person(Null): Null {
+    /*
+     * pro Person: Struct;
+     * def bob = {"Bob", 33};
+     * io.println("Name: % Age: %", bob.name, bob.age);
+     */
+    return Null;
+}
+
+// The person structure is visible only in the startup function from the moment it is defined
+def start(Null): Null {
+    def Person: Struct {
+        name: Str<8>;
+        age: uInt<1>;
+    };
+    def tom: Perosn = {"Tom", 22};
+    io.println("Age: % \t Name: %", tom.age, tom.name);
+
+    signal(0x60) 0x80;
+    return Null;
+}
+```
+
+Moreover, any code block, not just a function, can serve as a scope. For example, an anonymous code block:
+
+```cpp
+#using "inout"
+#entry @start
+
+def start(Null): Null {
+
+    // The person structure is not visible outside this code block
+    def Person: Struct {
+        name: Str<8>;
+        age: uInt<1>;
+    };
+    def tom: Person = {"Tom", 22};
+    io.println("Age: % \t Name: %", tom.age, tom.name);
+    // The person structure is no longer visible here
+    // bob: Person = {"Bob", 33};
+    // io.println("Age: % \t Name: %", bob.age, bob.name);
+
+    signal(0x60) 0x80;
+    return Null;
+}
+```
+
+Here, the person structure is declared within a code block, so we can't use it outside this block.
+
+### Copying Structures
+
+One structure can be assigned to another structure of the same type. When copied, the structure members receive copies of their values:
+
+```cpp
+#using "inout"
+#entry @start
+
+def Person: Struct {
+    name: Str<8>;
+    age: uInt<1>;
+};
+
+def start(Null): Null {
+    def tom: Person = {"Tom", 38};
+    // Copy values from the tom structure to the bob structure
+    def bob: Person = tom;
+    def bob.name = "Bob";
+    io.println("Age: % \t Name: %", bob.age, bob.name);
+    io.println("Age: % \t Name: %", tom.age, tom.name);
+
+    signal(0x60) 0x80;
+    return Null;
+}
+```
+
+Here, the data from the tom structure is copied to the bob variable. Next, we change the value of the name field for the bob structure. As a result, we get the following console output:
+
+```
+Name: Bob Age: 38
+Name: Tom Age: 38
 ```
 
 ## Objects
 
-An *object* is an instance of a class/structure.
+An **object** is an instance of a structure.
 
-To declare an object, use the keyword `obj`.
-
-After declaration, you can work with the elements of the class/structure on which the object was based:
+To declare an object, you specify an object name, which represents an arbitrary identifier. The same rules apply to naming functions as to naming variables.
 
 ```cpp
-obj children1 : Human;
-children1::age = 7;
-children1::name = "Adam";
-
-obj children2 : Human;
-children2 = {12, "Tom"}; // Aggregate initialization
+def <object_name>: <struct_name>
 ```
 
-# Paxsy Lang / Conditional Constructs
+For example, the simplest definition of a object is:
+
+```cpp
+def obj: MyStruct;
+```
+
+After declaration, you can work with the elements of the structure on which the object was based:
+
+```cpp
+def children1: Human;
+children1.age = 7;
+children1.name = "Adam";
+
+def children2: Human;
+children2 = {12, "Tom"};    // Aggregate initialization
+```
+
+# Conditional Constructs
 
 Conditional constructs allow executing different blocks of code depending on the truth value of certain conditions.
+
+## Conditional Expressions
+
+Conditional operators allow you to test the truth of a condition and operate with the concepts of `true` and `false`. `true` (the condition is true) corresponds to the value 1, and `false` (the condition is false) corresponds to the value 0. Conditional operators include comparison operators and logical operators. Both of these types of operations are applied to arithmetic operands, that is, numbers.
+
+### Comparison Operators
+
+Comparison operators (also known as relational operators) allow you to compare two values and return 1 if the expression is true and 0 if the expression is false. The language includes the following comparison operators:
+
+`==`
+
+The "equal to" operator. Returns 1 if both operands are equal, and 0 if they are not:
+
+```cpp
+#using "inout"
+#entry @start
+
+def start(Null): Null {
+    def a: Int<2> = 10;
+    def b: Int<2> = 4;
+    def c: Int<2> = a == b;     // 0 - the numbers are NOT equal
+    io.println("c = %", c);     // c = 0
+
+    def num: Int<2> = 5;
+    def result: Int<2> = num == 2 + 3;  // 1 - the numbers are equal
+    io.println("result = %", result);   // result = 1
+
+    signal(0x60) 0x80;
+    return Null;
+}
+```
+
+In the first case, the variable c stores the result of the expression a == b. Since a and b are not equal, this expression will return 0. Therefore, the variable c will be equal to 0.
+
+In the second case, the variable result stores the result of the expression num == 2 + 3;, where the second operand is the result of the operation 2 + 3. Since the variable num is equal to 5, this expression will return 1. Therefore, the variable result will be equal to 1.
+
+`!=`
+
+The "not equal" operator. Returns 1 if the first operand is not equal to the second, and 0 if both operands are equal:
+
+```cpp
+def c: Int<2> = 10 != 4;    // 1
+def d: Int<2> = 4 != 4;     // 0
+```
+
+`>`
+
+The "greater than" operator. Returns 1 if the first operand is greater than the second, and 0 if the first operand is less than or equal to the second:
+
+```
+def a: Int<2> = 10;
+def b: Int<2> = 4;
+def c: Int<2> = a > b;      // 1
+```
+
+`<`
+
+The "less than" operator. Returns 1 if the first operand is less than the second, and 0 if the first operand is greater than or equal to the second:
+1
+
+def c: Int<2> = 10 < 4;     // 0
+
+`<=`
+
+The "less than or equal" operator. Returns 1 if the first operand is less than or equal to the second, and 0 if the first operand is greater than the second:
+1
+
+def c: Int<2> = 10 <= 4;    // 0
+
+`>=`
+
+The "greater than or equal" operator. Returns 1 if the first operand is greater than or equal to the second, and 0 if the first operand is less than the second:
+1
+
+def c: Int<2> = 10 >= 4;    // 1
+
+Relational operators are typically used in conditional constructs like if...else, which we'll discuss next.
+
+### Logical Operators
+
+Logical operators are typically applied to relations and combine several relational operators. The following are logical operators:
+
+`!` (negation operator):
+
+If the operand is 0, it returns 1; otherwise, it returns 0.
+
+```cpp
+def c: Int<2> = !2;         // 0
+def d: Int<2> = !0;         // 1
+```
+
+`and`:
+
+Returns 1 if both operands are not 0. Returns 0 if at least one operand is 0.
+
+```
+def c: Int<2> = -2 and 5;   // 1
+def d: Int<2> = 0 and 7;    // 0
+```
+
+`or`:
+
+Returns 1 if at least one operand is not 0. Returns 0 if both operands are 0.
+
+```cpp
+def c: Int<2> = -2 or 5;    // 1
+def d: Int<2> = 0 or 7;     // 1
+def e: Int<2> = 0 or 0;     // 0
+```
+
+Using multiple logical and comparison operators simultaneously:
+
+```cpp
+def a: Int<2> = -2 > 5;         // 0
+def b: Int<2> = 0 < 7;          // 1
+def c: Int<2> = 0 == 0;         // 1
+def d: Int<2> = a and b or c;   // 1
+
+io.println("a = %", a);
+io.println("b = %", b);
+io.println("c = %", c);
+io.println("d = %", d);
+```
+
+Comparison operators have higher precedence than logical operators, so we could substitute the comparison operators directly:
+
+```ccp
+d: Int = (-2 > 5 and 0 < 7 or 0 == 0);    // 1
+```
 
 ## The if / else Construct
 
@@ -749,10 +1353,10 @@ if (<condition>) {
 
 - `if` — starts checking the first condition.
 - `else` — executes code if none of the previous conditions were true.
-- `elif` — a macro defined in the `basetools` library; the macro is `else if`.
+- `elif` — a macro defined in the `basetools` library; the macro is `else->if`.
 
 ```cpp
-var n : Int = zero; // Assuming 'zero' is defined
+def n: Int<2> = zero;       // Assuming 'zero' is defined
 // ...
 if (num > 10) {
     num = 10;
@@ -761,41 +1365,88 @@ if (num > 10) {
 }
 ```
 
-If only one statement needs to be executed in a block, the symbol `=>` can be used instead of curly braces `{}`.
+If only one statement needs to be executed in a block, the symbol `->` can be used instead of curly braces `{}`.
 
 ```cpp
-var n : Int = zero;
+def num: Int<2> = 0;
 // ...
-if (num > 10) => num = 10;
-else if (num < 0) => num = 0;
-else => io::printL("A number from 1 to 10");
+if (num > 10) -> num = 10;
+elif (num < 0) -> num = 0;
+else -> io.println("A number from 1 to 10");
 ```
 
-## Logical Operators
+## Ternary Operator
 
-Conditions can include logical operators:
-- `and` — logical AND;
-
-| A | B | A and B |
-|---|---|---|
-| 0 | 0 | 0 |
-| 0 | **1** | 0 |
-| **1** | 0 | 0 |
-| **1** | **1** | **1** |
-
-- `or` — logical OR;
-
-| A | B | A or B |
-|---|---|---|
-| 0 | 0 | 0 |
-| 0 | **1** | **1** |
-| **1** | 0 | **1** |
-| **1** | **1** | **1** |
+The **ternary operator** is somewhat similar to the if-else construct. It takes three operands in the following form:
 
 ```cpp
-if (num > 0 and num <= 10) =>
-    io::printL("A number from 1 to 10");
+operand1 ? { operand2 } : { operand3 }
 ```
+
+The first operand represents the condition. If this condition is true, then the second operand, which is placed after the `?` symbol, is selected/executed. If the condition is false, then the third operand, which is placed after the colon, is selected/executed.
+
+For example, consider the following if-else construct:
+
+```cpp
+#using "inout"
+#entry @start
+
+def start(Null): Null {
+    def a: Int<2> = 5;
+    def b: Int<2> = 8;
+    def c: Int<2> = 0;
+
+    if (a > b) ->
+        c = a - b;
+    else ->
+        c = a + b;
+
+    io.println("c = %", c); // c = 13
+
+    signal(0x60) 0x80
+    return Null;
+}
+```
+
+Here, if a is greater than b, then c = a - b, otherwise c = a + b. Let's rewrite it using the ternary operator.
+
+```cpp
+#using "inout"
+#entry @start
+
+def start(Null): Null {
+    def a: Int<2> = 5;
+    def b: Int<2> = 8;
+    def c: Int<2> = (a > b) ? {a - b} : {a + b};
+
+    io.println("c = %", c); // c = 13
+
+    signal(0x60) 0x80;
+    return;
+}
+```
+
+Here, the first operand of the ternary operator is the condition a > b. If this condition is true, the second operand—the result of the expression a - b—is returned. If the condition is false, the third operand—a + b—is returned. The returned operand is assigned to the variable c.
+
+The ternary operator doesn't necessarily have to return a value; it can simply perform certain actions. For example:
+
+```cpp
+#using "inout"
+#entry @start
+
+def start(Null): Null {
+    def a: Int<2> = 5;
+    def b: Int<2> = 8;
+    def c: Int<2> = a > b ? {a - b} : {a + b};
+
+    io.println("%", a > b ? {a - b} : {a + b});
+
+    signal(0x60) 0x80;
+    return Null;
+}
+```
+
+Here, the first operand is the same condition. If it's true, the second operand is executed `io.println("%", a-b;` if it's false, the third operand `io.println("%", a+b);`.
 
 ## match-case
 
@@ -812,31 +1463,31 @@ match(num) {
         <statements>
     }
     // ...
-    def {
+    else {
         <statements>
     }
 }
 ```
 
 `case(<value>)` — a block executed if the expression equals the specified value.
-`def` — a block executed if none of the `case` blocks matched.
+`else` — a block executed if none of the `case` blocks matched.
 
 ```cpp
-var num : Int = 3;
+def num: Int = 3;
 
 match(num) {
-    case(1) => io::printL("Monday");
-    case(2) => io::printL("Tuesday");
-    case(3) => io::printL("Wednesday");
-    case(4) => io::printL("Thursday");
-    case(5) => io::printL("Friday");
-    case(6) => io::printL("Saturday");
-    case(7) => io::printL("Sunday");
-    def => io::printL("Incorrect day of the week");
+    case(1) { io.println("Monday"); break; }
+    case(2) { io.println("Tuesday"); break; }
+    case(3) { io.println("Wednesday"); break; }
+    case(4) { io.println("Thursday"); break; }
+    case(5) { io.println("Friday"); break; }
+    case(6) { io.println("Saturday"); break; }
+    case(7) { io.println("Sunday"); break; }
+    else -> io.println("Incorrect day of the week");
 }
 ```
 
-# Paxsy Lang / Functions, Labels, and Loops
+# Functions, Labels, and Loops
 
 The structuring of executable code is based on functions, labels, and loops — three interrelated mechanisms that implement flow control through jumps and repetitions.
 
@@ -844,14 +1495,12 @@ The structuring of executable code is based on functions, labels, and loops — 
 
 *Loops* allow executing a set of statements multiple times as long as a certain condition holds true.
 
-\* _Note: Loops are only available in the `cyclic` library_
+### do
 
-### while
-
-The `while` loop has the following definition:
+The `do` loop has the following definition:
 
 ```cpp
-while (<condition>) {
+do (<condition>) {
     <statements>
 }
 ```
@@ -859,133 +1508,87 @@ while (<condition>) {
 The loop checks the condition at the beginning. If it's true, it executes the statements inside.
 
 ```cpp
-#using "_zero" // Likely defines 'zero'
 #using "inout"
-#using "cyclic"
-#go start()
+#entry @start
 
-func start(none) : Void {
-    var i : Int<1> = zero;
-    
-    while (i < 10) {
-        io::printL(i);
+def start(Null): Null {
+    def i: Int<1> = 0;
+    do (i < 10) {
+        io.println("%", i);
         i++;
     }
+
+    signal(0x60) 0x80;
+    return Null;
 }
 ```
-
-### do..while
-
-In the `do..while` loop, the loop code is executed first, and then the condition is checked in the `while` statement. As long as this condition is true (non-zero), the loop repeats.
-
-```cpp
-do {
-    <statements>
-} while(<condition>);
-```
-
-Example:
-
-```cpp
-#using "inout"
-#using "cyclic"
-#go start()
-
-func start(none) : Void {
-    var i : Int<1> = 6;
-    do {
-        io::printL(i);
-        i--;
-    } while (i > 0);
-}
-```
-
-The `do` loop guarantees at least one execution of the statements, even if the condition in the `while` statement is false before the first execution.
 
 ### Loop Control Statements
 
 The `break` statement forcibly terminates the loop and exits it:
 
 ```cpp
-while(1) {
-    io::printL(i, " * ", i, " = ",  i * i);
+def i: Int<1> = 0;
+do(1) {
+    io.println("% * % = %", (i), (i), (i*i));
     i++;
-    if (i > 5) => break;
+    if (i > 5) -> break;
 }
+del @i;
 ```
 
 The `continue` statement jumps to the next iteration:
 
 ```cpp
-#using "_zero"
 #using "inout"
-#using "cyclic"
-#go start()
+#entry @start
 
-func start(none) : Void {
-    var result : Int = zero;
+def start(Null): Null {
+    def result: Int<1> = zero;
     
-    var i : Int = zero;
-    while (i < 10) {
-        if (i % 2 == 0) => {
+    def i: Int<1. = 0;
+    do (i < 10) {
+        if (i % 2 == 0) {
             i++; // Important: increment before continue to avoid infinite loop
             continue;
         }
         result += i;
         i++;
     }
-    io::printL("result = ", result);  // 25 (1+3+5+7+9)
-    exit(0);
+    io.println("result = %", result);   // 25 (1+3+5+7+9)
+
+    signal(0x60) 0x80;
+    return Null;
 }
 ```
 
 ## Functions
 
-A *function* is an independent, named block of code with parameters and a return value, designed for multiple calls.
+A **function** defines the actions a program performs. Functions allow you to extract a set of instructions and assign it a name. They can then be called repeatedly by the assigned name in different parts of the program. Essentially, a function is a named block of code.
+
+The formal definition of a function is as follows:
 
 ```cpp
-func <function_name>(<parameters>) : <return_type> {
-    <function_body>
+def <function_name>(<parameter_list>): <type> {
+    <statements>
+    return <value>;
 }
 ```
 
-Example usage:
+The first line is the function header. It begins with the function name, which is an arbitrary identifier. The same rules apply to naming functions as to naming variables.
+
+Following the function name, in parentheses, comes a list of parameters. The function may have no parameters; in this case, empty parentheses are used.
+
+Next, the function's return type is specified. If the function does not return a value, the Void type is used, or the type may not be specified at all.
+
+Following the function header, in curly braces, comes the function body, which contains the instructions to be executed.
+
+Any function, regardless of type, must end with the `return` statement. If a function has a return type other than void, it must return a value.
 
 ```cpp
-var i : Int = 0;
-
-.label:
-if (i < 10) {
-    io::printL("Hello, World!");
-    i++;
-    jump .label;
-}
-```
-
-The example above shows a simple loop created using labels.
-
-We can repeat the same action by replacing the label-based condition with a loop, but in fact, a loop is also based on labels:
-
-```cpp
-var i : Int = 0;
-
-while (i < 10) {
-    io::printL("Hello, World!");
-    i++;
-}
-```
-
-Labels are the foundation of any looping code and serve as the basis for functions and loops.
-
-A function starts with the keyword `func`, followed by the *function name* for calling it.
-
-After the function name, parameters are listed in parentheses. A function may have no parameters, in which case empty parentheses are specified.
-
-At the end, the function's return type is specified. If the function does not return any value, the type may be omitted (defaulting to `Void`?).
-
-```cpp
-func hello() { // Implicitly returns Void
-    io::printL("Hello, World!");
+def hello(Null): Null {             // Implicitly returns Void
+    io.println("Hello, World!");
+    return Null;
 }
 ```
 
@@ -1001,15 +1604,16 @@ After the function name, parentheses are specified, listing the arguments — va
 
 ```cpp
 #using "inout"
-#go start()
+#entry @start
 
-func add(var num1 : Int<1>, var num2 : Int<1>) : Int<1> {
+def add(def num1: Int<1>, def num2: Int<1>): Int<2> ->
     return num1 + num2;
-}
 
-func start(none) : Void {
-    io::printL( add(1, 2) ); // Corrected: removed 'i', likely a typo
-    exit(0);
+def start(Null): Null {
+    io.println("%", add(1, 2));     // Corrected: removed 'i', likely a typo
+
+    signal(0x60) 0x80;
+    return Null;
 }
 ```
 
@@ -1019,57 +1623,61 @@ The compiler must know about a function before it is called. Therefore, a functi
 
 ```cpp
 #using "inout"
-#go start()
+#entry @start
 
-func start(none) : Void {
-    io::printL( add(1, 2) ); // ERROR: add not declared yet
-    exit(0);
+def start(Null): Null {
+    io.println("%", add(1, 2));   // Error: add not declared yet
+
+    signal(0x60) 0x80;
+    return Null;
 }
 
-func add(var num1 : Int<1>, var num2 : Int<1>) : Int<1> {
+def add(num1: Int<1>, num2: Int<1>): Int<2> ->
     return num1 + num2;
-}
 ```
 
 A function description is also called a prototype. The formal definition of a prototype looks like this:
 
 ```cpp
-func <function_name>(<parameters>) : <return_type>;
+pro <function_name>(<parameter_list>): <type>;
 ```
 
 This is essentially the function header. That is, for the `add` function, the prototype would look like this:
 
 ```cpp
-func add(var num1 : Int<1>, var num2 : Int<1>) : Int; // Return type Int (size unspecified)
+pro add(Int<1>, Int<1>): Int<2>;            // Return type Int (size unspecified)
 ```
 
 Applying the function prototype:
 
 ```cpp
 #using "inout"
-#go start()
+#entry @start
 
-func add(var num1 : Int<1>, var num2 : Int<1>) : Int; // Prototype
+pro add(Int<1>, Int<1>): Int<2>;            // Prototype
 
-func start(none) : Void {
-    io::printL( add(1, 2) ); // OK, now the compiler knows about add
-    exit(0);
+def start(Null): Null {
+    io.println("%", add(1, 2));             // Ok, now the compiler knows about add
+    signal(0x60) 0x80;
+    return Null;
 }
 
-func add(var num1 : Int<1>, var num2 : Int<1>) : Int<1> { // Definition
+def add                                     // Definition
+    ( def num1: Int<1>=zero
+    , def num2: Int<1>=zero
+): Int<1> ->
     return num1 + num2;
-}
 ```
 
 ## Labels
 
 A *label* is an identifier that marks a specific place in the code.
 
-A label is declared using a dot `.` and placed on a separate line before a statement. Label definition syntax:
+A label is declared using a at `@` and placed on a separate line before a statement. Label definition syntax:
 
 ```cpp
-.<label_name>:
-<statements>
+@<label_name>:
+/* code ... */
 ```
 
 ### The jump Statement
@@ -1079,29 +1687,31 @@ The `jump` statement performs an unconditional transfer of control to the specif
 Below is an example of a simple loop created using labels:
 
 ```cpp
-var i : Int = 0;
+def i: Int = 0;
 
-.label:
+@label:
 if (i < 10) {
-    io::printL("Hello, World!");
+    io.println("Hello, World!");
     i++;
-    jump .label;
+    jump @label;
 }
+
+del @i;
 ```
 
 In this example:
-- `.label` — the label marking the return point;
-- `jump .label` — the statement that returns execution to the `.label` label as long as the condition `i < 10` is true.
+- `@label` — the label marking the return point;
+- `jump @label` — the statement that returns execution to the `@label` label as long as the condition `i < 10` is true.
 
 We can repeat the same action by replacing the label-based condition with a loop, but in fact, a loop is also implemented using labels internally:
 
 ```cpp
-var i : Int = 0;
-
-while (i < 10) {
-    io::printL("Hello, World!");
+def i: Int<1> = 0;
+do (i < 10) {
+    io.println("Hello, World!");
     i++;
 }
+del @i;
 ```
 
 Besides jumping by label name, the `jump` statement can use a pointer (memory address) to return to a certain point in the code:
@@ -1116,16 +1726,191 @@ Here, `@ptr` is a pointer containing the address where program execution should 
 
 Functions fundamentally work with labels, and we can refer to any function as if it were a label.
 
-In the `go` preprocessor directive, we set the label to which the jump is made as the first action of the program:
+In the `entry` preprocessor directive, we set the label to which the jump is made as the first action of the program:
 
 ```cpp
-#go .label
+#entry @label
 
-.label:
-// code
+@label:
+/* code ... */
 ```
 
-# Paxsy Lang / Preprocessor
+# Dynamic Memory
+
+When creating a fixed-size array, a specific amount of memory is allocated for it. For example, suppose we have an array with five elements:
+
+```cpp
+def numbers[5]: Real<4> = {1.0, 2.0, 3.0, 4.0, 5.0};
+```
+
+This array allocates 5 \* 8 (the size of a Real) = 20 bytes of memory. This way, we know exactly how many elements are in the array and how much memory it takes up. However, this isn't always convenient. Sometimes it's necessary for the number of elements and, consequently, the size of the allocated memory for the array to be determined dynamically based on certain conditions. For example, the user might enter the array size. In this case, we can use dynamic memory allocation to create the array.
+
+## Program Memory Organization and Segment Structure
+TODO:   There's nothing here yet :(
+
+## Memory Allocation and Free
+TODO:   There's nothing here yet :(
+
+## Dynamic Memory Management
+
+Previous topics covered the allocation and deallocation of dynamic memory for arrays. When allocating memory using `alloc()`/`calloc()`/`realloc()`, we receive a pointer to the allocated memory block. We can use this allocated memory block anywhere the pointer is accessible.
+
+A pointer has essentially the same scope as regular variables. However, the scope determines not only the context in which we can use the pointer, but also when the allocated dynamic memory must be deallocated. Depending on the pointer's scope, there are three possible scenarios:
+
+- The pointer is defined within a code block. In this case, the pointer will only be accessible within that code block. Accordingly, the memory must be deallocated when exiting that block.
+
+- The pointer is defined as a static object. In this case, the dynamic memory is allocated once and is accessible through the pointer each time the block is re-entered. In this case, the memory must be deallocated only after its use is complete.
+
+- The pointer is a global object relative to the block. In this case, dynamic memory is available in all blocks where the pointer is available, and the memory only needs to be freed after its use is complete.
+
+### Pointer as a local object
+
+The first option, if the pointer is defined in a function:
+
+```cpp
+#using "inout"
+#entry @start
+
+def createPointer(Null): Null {
+    def p: @Int<2> = alloc(16);
+    if (!p) return Null;// if memory allocation was unsuccessful, exit the function
+
+    @p = 1;
+    io.println("%", @p);
+    free(p);            // end of block - free memory
+    return Null;
+}
+
+def start(Null): Null {
+    createPointer(Null);
+    createPointer(Null);
+    createPointer(Null);
+
+    signal(0x60) 0x80;
+    return Null;
+}
+```
+
+For demonstration purposes, the pointer p points to a 4-byte block of allocated dynamic memory, meaning it can hold a single int element. The pointer variable is defined in automatic memory as a local variable of the createPointer function, so the allocated dynamic memory is only accessible within this createPointer function. Accordingly, at the end of this function's execution, the memory must be freed by calling `free()`.
+
+Each new call to createPointer in main will re-allocate the dynamic memory.
+
+The same applies to nested blocks, for example:
+
+```cpp
+#using "inout"
+#entry @start
+
+def createPointer(Null): Int<1> {
+    io.println("Code block starts");
+    
+    def p: @Int<2> = alloc(16);
+    if (!p) return -1;    // if memory allocation was unsuccessful, exit the function
+    @p = 1;
+    io.println("%", @p);
+    free(p);                // end of block - free memory    
+
+    io.println("Code block ends");
+    return 0;
+}
+
+def start(Null): Null {
+    createPointer(Null);
+
+    signal(0x60) 0x80;
+    return Null;
+}
+```
+
+Here, the pointer is defined in a nested unnamed block, and the memory must be freed before the end of this block.
+
+### Pointer as a static object
+
+Now let's consider the second option - the pointer is defined as a static object:
+
+```cpp
+#using "inout"
+#entry @start
+
+def createPointer(Null): @Int<1> {
+    def static p: @Int<1> = zero;
+
+    if (p == zero) {
+        p = alloc(16);
+        @p = 1;
+    }
+    io.println("%", @p);
+    @p++;
+
+    return p;
+}
+
+start(Void) {
+    @ptr: Int<2>;
+    ptr = createPointer();
+    ptr = createPointer();
+    ptr = createPointer();
+
+    free(ptr);
+    signal(0x60) 0x80;
+    return;
+}
+```
+
+Since the allocated dynamic memory is preserved after the createPointer function returns, there's no point in allocating it again. For this reason, the `p` pointer is initially `zero`, and by checking for this value, we can decide whether to allocate memory.
+
+Since a static pointer is no longer needed at the end of the program, when we call the createPointer function, we receive a pointer in the ptr variable. At the end of the start function, we free the allocated memory using the free function.
+
+Console output:
+
+```bash
+1
+2
+3
+```
+
+### A pointer as a global object
+
+The third case, when a pointer is a global object:
+
+```cpp
+#using "inout"
+#entry @start
+
+def p: @Int<2> = zero;  // global object
+
+def createPointer(Null): Null {
+    io.println("%", @p);
+    @p++;
+    return Null;
+}
+
+def start(Null): Null {
+    p = alloc(16);
+    @p = 1;
+
+    createPointer(Null);
+    createPointer(Null);
+    createPointer(Null);
+
+    free(p);
+    signal(0x60) 0x80;
+    return Null;
+}
+```
+
+The pointer is defined as a global object, so the dynamic memory must be freed when it is no longer needed. Therefore, the free() function is called near the end of the function.
+
+# Working with the Processor
+TODO:   There's nothing here yet :(
+
+## Processor Signals
+TODO:   There's nothing here yet :(
+
+## Processor Registers
+TODO:   There's nothing here yet :(
+
+# Preprocessor
 
 The preprocessor is a stage of source code processing that occurs *before compilation*. It works with the program's text, performing substitutions, file inclusions, and conditional compilation according to its *directives*.
 
@@ -1136,16 +1921,16 @@ The preprocessor is a stage of source code processing that occurs *before compil
 
 ## Main Preprocessor Directives
 
-### File Inclusion \#include
+### File Inclusion \#import and \#using
 
 Replaces the directive line with the contents of the specified file. This is the foundation of modularity.
 
 ```cpp
-#using "inout"      // includes the file inout.hp from the library path (/usr/lib/paxsy/lncl/inout.hp typically)
-#include "file.hp"  // includes the file file.hp from the relative path ./file.hp
+#using "inout"      // includes the file inout.hp from the library path (/usr/lib/paxsy/x86_64-gnu_linux/lncl/inout typically)
+#import "file.hp"   // includes the file file.hp from the relative path ./file.hp
 ```
 
-The `using` directive differs from `include` in that the former includes a file relative to the library directory (which varies by OS), while `include` includes it relative to the current file's path.
+The `using` directive differs from `import` in that the former includes a file relative to the library directory (which varies by OS), while `import` includes it relative to the current file's path.
 
 ### Defining Macros \#define
 
@@ -1158,17 +1943,16 @@ The directive allows defining a macro — a piece of text with a given name. Whe
 Example:
 
 ```cpp
-#define PI 3.14159
+#define PI (3.14159:Real<4>)
 
-var num : Real = PI; // Becomes: var num : Real = 3.14159;
+def num: Real<4> = PI;  // Becomes: num: Real = (3.14159);
 ```
 
 We can define arguments for a macro, written in parentheses after the *macro name*:
 
 ```cpp
 #define MAX(num1, num2) \
-    if ((num1) > (num2)) => (num1); \
-    else => (num2); \
+    (num1 > num2) ? {num1} : {num2}
 ```
 
 ### Undefining a Macro \#undef
@@ -1180,45 +1964,37 @@ Removes a previously defined macro.
 // Now PI is not defined
 ```
 
-### Conditional Compilation (\#ifdef, \#ifndef, \#if, \#elif, \#else, \#endif)
+### Conditional Compilation (\#if, \#elif, \#else, \#endif)
 
 Allows compiling code based on conditions. *Extremely important* for:
 - Header include guards:
 
 ```cpp
 // my_header.h
-#ifndef MY_HEADER_H
+#if !defined(MY_HEADER_H)
 #define MY_HEADER_H
 // Header content...
-#endif // MY_HEADER_H
-```
-
-- Debug code:
-
-```cpp
-#ifdef DEBUG
-    io::printL("Value X: ", x);
-#endif
+#endif /* MY_HEADER_H */
 ```
 
 - Cross-platform code:
 
 ```cpp
-#if defined(__WIN__)
+#if defined(__win__)
     // Code for Windows
-#elif defined(__LINUX__)
+#elif defined(__Linux__)
     // Code for Linux
 #endif
 ```
 
-### Entry Point \#go
+### Entry Point \#entry
 
-The program starts processing code from the `#go` directive. At program startup, it performs a jump to the specified label.
+The program starts processing code from the `entry` directive. At program startup, it performs a jump to the specified label.
 
-`#go` is the program's *entry point*. If the directive is not set in the code, the program will not start execution.
+`entry` is the program's *entry point*. If the directive is not set in the code, the program will not start execution.
 
 ```cpp
-#go start_function() // Jumps to the function start_function
+#entry @start_function  // Jumps to the function start_function
 ```
 
 ### Generating Compilation Errors \#error
@@ -1226,18 +2002,9 @@ The program starts processing code from the `#go` directive. At program startup,
 Forcibly stops compilation with an error message.
 
 ```cpp
-#if !defined(__unix__)
+#if !defined(__UNIX__)
     #error "This program only supports Unix-like systems"
 #endif
-```
-
-### Changing Line Number and Filename \#line
-
-Changes the information the compiler passes to error messages. Rarely used, mainly by code generators.
-
-```cpp
-#line 100 "my_file.px"
-// The next line will be considered line 100 of file "my_file.px"
 ```
 
 ### Predefined Macros
@@ -1245,28 +2012,32 @@ Changes the information the compiler passes to error messages. Rarely used, main
 The preprocessor itself defines useful macros:
 
 ```cpp
-__unix__                // Unix-like OS is defined (includes __BSD__, __LINUX__, __GNU__)
-__linux__               // Linux OS is defined
-__bsd__                 // BSD OS is defined - Berkeley Software Distribution
+__UNIX__                // Unix-like OS is defined (includes __BSD__, __Linux__, __macOS__, ...)
+__Linux__               // Linux OS is defined
+__BSD__                 // BSD OS is defined - Berkeley Software Distribution
+__freeBSD__             // ...
+__openBSD__             // ...
+__netBSD__              // ...
+__solaris__             // ...
 __win__                 // Windows OS is defined
-__dos__                 // DOS OS is defined (msDOS, pcDOS, ...)
-__apple__               // Apple OS is defined (macOS, iOS, iPadOS, TVOS, VisionOS, ...)
-__gnu__                 // GNU OS is defined (Gnu Not Unix)
+__DOS__                 // DOS OS is defined (msDOS, pcDOS, ...)
+__macOS__               // macOS is defined
 
 __file__                // Contains the current filename
 __time__                // Contains compilation time
 __date__                // Contains compilation date
 
 __bits__                // Processor bitness (e.g., 32, 64)
-__cpu__                 // Processor series (8086, 80386, ...)
 
-__arch_x86__            // Intel x86 processor architecture
-__arch_x86_64__         // Intel x86-64 processor architecture
-__arch_amd64__          // AMD64 processor architecture
-__arch_arm__            // ARM processor architecture
+__8086__                // Intel 8086, i386, i486, i586, i686, ... processor architecture
+__x86__                 // Intel x86 processor architecture
+__x86_64__              // Intel x86-64 processor architecture
+__amd64__               // AMD64 processor architecture
+__arm__                 // ARM processor architecture
+__aarch64__             // ...
 ```
 
-# Paxsy Lang / Coding Standard, Pl26v1
+# Coding Standard, Pl26v1
 
 ## General Principles
 
@@ -1282,10 +2053,10 @@ Code should be understandable to a developer who did not participate in its writ
 Identifiers for constants and macro definitions are recommended to be written in uppercase letters:
 
 ```cpp
-#define PI (3.14)
+#define PI (3.14:Real)
 
-var NUMBER : const Int = 5;
-var compile_data[] : Int = (Int)__COMPILE_DATA__; // Casting __COMPILE_DATA__? Unclear.
+def const NUMBER: Int<2> = 5;
+def compile_data: Str = __date__;
 ```
 
 ### Naming Styles
@@ -1295,37 +2066,33 @@ Three variants for writing multi-word identifiers are allowed. The chosen style 
 1. All letters in the identifier are lowercase; the underscore `_` is used to separate words.
 
 ```cpp
-#using "arg" // Unclear library
-var cnt_node : Int;         // Node count
+def cnt_node: Int<2> = zero;    // Node count
 
 /* Delete node with number i from the node list */
-func delete_node(var node : @VLS, var i : Int);
+pro delete_node(def node: @Int<2>, def i: Int<1>): Null;
 ```
 
 2. In identifiers, each constituent word starts with a capital letter; the rest are lowercase (PascalCase).
 
 ```cpp
-#using "arg"
-var CntNode : Int;          // Node count
+def CntNode: Int<2> = zero;     // Node count
 
 /* Delete node with number i from the node list */
-func DeleteNode(var Node : @VLS, var I : Int);
+pro DeleteNode(def Node: @Int<2>, def I: Int<1>): Null;
 ```
 
 3. Similar to *2*, except the first letter of the identifier is lowercase (camelCase).
 
 ```cpp
-#using "arg"
-var cntNode : Int;          // Node count
+def cntNode: Int<2> = zero;     // Node count
 
 /* Delete node with number i from the node list */
-func deleteNode(var node : @VLS, var i : Int);
+pro deleteNode(def node: @Int<2>, def i: Int<1>): Null;
 ```
 
 ## Comments
 
-### Language and Content
-- Comments are written in English or a language understandable to the entire team.
+### Content
 - The content should explain the essence of the operation, not be a literal translation of the code.
 - Avoid redundancy: a comment should not state the obvious.
 
@@ -1340,11 +2107,11 @@ There are 2 types of comments: single-line and multi-line. The first type is use
  *   - output descriptor (1)
  *   - string length (13)
  */
- var i : Int = zero;
- while (i < 5) {
-    signal(1, 1, "Hello, World!", 13); // Print string to screen
+def i: Int<1> = 0;
+do (i < 5) {
+    io.println("Hello, World");     // Print string to screen
     i++;
- }
+}
 ```
 
 ### Function and Prototype Specification
@@ -1363,7 +2130,7 @@ Examples:
 /*
  * Returns 1 if the year is a leap year
  */
- func is_leap_year(var year : Int) : Int
+pro is_leap_year(def year: Int<2>=none): Int<2>;
 ```
 
 6. Semantics of parameters are obvious, semantics of the return value are not obvious:
@@ -1374,7 +2141,11 @@ Examples:
  * year `y` must be in the range `1984...4902`
  * result: SUN = 0, MON = 1, TUE = 2, ..., SAT = 6
  */
-func day_of_week(var d : Int, var m : Int, var y : Int) : Int
+pro day_of_week
+    ( def d: Int<2>=none
+    , def m: Int<2>=none
+    , def y: Int<2>=none
+): Int<2>;
 ```
 
 7. Semantics of parameters and return value are not obvious:
@@ -1403,40 +2174,43 @@ func day_of_week(var d : Int, var m : Int, var y : Int) : Int
  * bfor_reverse -- column of constant terms obtained from b during
  *                 the forward elimination phase of the Gaussian algorithm.
  */
-func gauss
-    ( var a[MAXN * 2] : Real<1> // Size might be MAXN*2? Confusing
-    , var b[MAXN] : Real<1>
-    , var eps : Real<1>
-    , var x[MAXN] : Real<1>
-    , var has_solution : @Int<1>
-    , var num_of_roots : @Int<1>
-    , var det : @Real<2>
-    , var afor_reverse[MAXN] : @Real<1> // Passing arrays by pointer?
-    , var bfor_reverse[MAXN * 2] : @Real<2>
-) : Real<2> // Returns something? Maybe determinant or status?
+pro gauss
+    ( def a[MAXN * 2]: Real<1>=none         // Size might be MAXN*2? Confusing
+    , def b[MAXN]: Real<1>=none
+    , def eps: Real<1>=none
+    , def x[MAXN]: Real<1>=none
+    , def has_solution: @Int<1>=none
+    , def num_of_roots: @Int<1>=none
+    , def det: @Real<2>=none
+    , def afor_reverse[MAXN]: @Real<1>=none // Passing arrays by pointer?
+    , def bfor_reverse[MAXN * 2]: @Real<2>=none
+): Real<2>;     // Returns something? Maybe determinant or status?
 ```
 
-\* _Note:
-If a function implements a computational method (e.g., finding area using the trapezoidal rule, finding function minimum using Newton's method, etc.), it is recommended to place a comment in the function body with a brief description of the method, or a reference to the source describing the method._
+\* *Note:
+If a function implements a computational method (e.g., finding area using the trapezoidal rule, finding function minimum using Newton's method, etc.), it is recommended to place a comment in the function body with a brief description of the method, or a reference to the source describing the method.*
 
 ### Program File Specification
 
 A program file should begin with a specification in the form of a comment containing the following information:
-- File identification (name);
-- Author's surname and copyright or legal name of the organization;
-- File creation date;
-- Programming language version and notes on compiling the program file in other language versions (if required);
-- Purpose of the program file;
+- Name of the program and a brief description.
+- Author, contacts, year.
+- License (e.g., GPL-3.0, MIT, "Proprietary").
+- Version (if any).
+- In brief – how to launch / use.
 
 Example:
 
 ```cpp
-/* ***************************
- * Author: Artem I.D.
- * Date:      20/11/2025
- * Lang:      Paxsy lang, Pl26v1
- * Purpose:   [Describe the purpose here]
- * ***************************/
+/*
+ * mytool - command‑line utility for processing XYZ files.
+ *
+ * Copyright (C) 2026 John Doe <jouh-doe@example.com>
+ * Distributed under the MIT License (see LICENSE file).
+ *
+ * Version: 0.1
+ * Usage: mytool [operations] <input>
+ */
 ```
 
 ## Code Readability Conventions
@@ -1450,22 +2224,23 @@ Indentation should reflect the structural nesting of language constructs. An ind
 ```cpp
 if (<condition>) {
     <statements>
-} else if (<condition>) {
+} elif (<condition>) {
     <statements>
 } else {
     <statements>
 }
 
-if (<condition>) => <statement>
-else if (<condition>) => <statement>
-else => <statement>
+if (<condition>) -> <statement>
+elif (<condition>) -> <statement>
+else -> <statement>
 ```
 
 2. Function Definition
 
 ```cpp
-func <function_name>(<parameter_list>) : <type> {
+<function_name>(<parameter_list>): <type> {
     <statements>
+    return <value>;
 }
 ```
 
@@ -1474,728 +2249,36 @@ func <function_name>(<parameter_list>) : <type> {
 Program line length should not exceed the screen width (80 characters). Statements longer than 80 characters should be broken into logical parts, which are always significantly shorter than the original line, and placed with an indent to the right. The same applies to function headers with long argument lists and long string constants. For example:
 
 ```cpp
-#using "math"
-#using "locale"
+#using "mathf"
 #using "inout"
 
-locale::globalset("ru_RU.UTF-8", "UTF-8"); // Setting locale
-
-func function
-    ( var param1 : Real
-    , var param2 : Real
-    , var param3 : Real
-    , var param4 : Real
-) : Real {
-    var result : Real;
+def func
+    ( def param1: Real<4>=none
+    , def param2: Real<4>=none
+    , def param3: Real<4>=none
+    , def param4: Real<4>=none
+): Real<4> {
+    def result: Real = zero;
 
     result
         = param1
-        + mth::sqrt(param2)
+        + mth.sqrt(param2)
         - param3
-        + mth::pow(param3, param4)
-        * mth::cos(param4);
-    io::print
-        ( "Attention! This is a long output with 5 parameters: "
-        , "1st parameter = "
+        + mth.pow(param3, param4)
+        * mth.cos(param4);
+
+    io.print
+        ( "Attention! This is a long output with 5 parameters: \n"
+          "1st parameter = %\n"
+          "2nd parameter = %\n"
+          "3rd parameter = %\n"
+          "4th parameter = %\n"
+          "result: %\n"
         , param1
-        , '\n'
-
-        , "2nd parameter = "
         , param2
-        , '\n'
-
-        , "3rd parameter = "
         , param3
-        , '\n'
-
-        , "4th parameter = "
         , param4
-        , '\n'
-        , "result: "
         , result
-        , '\n'
     );
 }
 ```
-
-It is recommended to put one space `" "` after a comma `","` when listing identifiers. For example:
-
-```cpp
-var a : Real<8> = (Real)2; // Casting literal 2 to Real
-var b : Real<8> = (Real)2;
-
-io::print
-    ( "Sum: "
-    , a + b
-    , ". "
-    , "Difference: ", a - b
-);
-```
-
-# Compiler Error Codes
-
-Error codes consist of 4 hexadecimal digits: **XXYY**, where:
-
-- **XX** - error category
-- **YY** - error identifier within the category
-
-Category **7A**: Syntax Errors
-
-Category **E0**: Lexer Errors
-
-Category **A4**: Semantic Errors
-
-Category **4C**: Preprocessor Errors
-
-Category **FF**: Compilation Errors (General)
-
-Category **6B**: Memory Errors
-
-Category **23**: Runtime Errors
-
-Category **82**: I/O Errors
-
-Category **89**: Input Flags Errors
-
----
-
-### **Code: 7A00**
-
-*Description:*
-
-General syntax error
-
-**Causes and possible consequences:**
-- An undefined syntax error, used as a general code
-
-**Resolution:**
-- Check the syntax of the construct according to the paxsy-lang specification
-
----
-
-### **Code: 7A01**
-
-*Description:*
-
-Unexpected token
-
-**Causes and possible consequences:**
-- A token was encountered that does not match the current grammatical context
-
-**Resolution:**
-- Check the correct placement of operators
-- Ensure keywords are correct
-- Check for matching opening and closing symbols
-
----
-
-### **Code: 7A02**
-
-*Description:*
-
-Unexpected end of file
-
-**Causes and possible consequences:**
-- The file ended in the middle of a construct
-
-**Resolution:**
-- Check for closing brackets, quotes
-- Ensure all expressions are complete
-
----
-
-### **Code: 7A03**
-
-*Description:*
-
-Invalid character
-
-**Causes and possible consequences:**
-- A character not allowed in the current context was encountered
-
-**Resolution:**
-- Remove or escape the invalid character
-
----
-
-### **Code: 7A04**
-
-*Description:*
-
-Missing semicolon
-
-**Causes and possible consequences:**
-- A terminating semicolon is missing, causing ambiguity in statement boundaries
-
-**Resolution:**
-- Add `;` at the end of the statement
-
----
-
-### **Code: 7A05**
-
-*Description:*
-
-Invalid expression
-
-**Causes and possible consequences:**
-- The construct does not match the language grammar
-
-**Resolution:**
-- Rewrite the expression according to the syntax
-
----
-
-### **Code: 7A06**
-
-*Description:*
-
-Unclosed quote
-
-**Causes and possible consequences:**
-- Missing closing quote for a string literal
-
-**Resolution:**
-- Add a closing quote
-
----
-
-### **Code: 7A07**
-
-*Description:*
-
-Mismatched parentheses/brackets
-
-**Causes and possible consequences:**
-- The number of opening and closing parentheses/brackets does not match
-
-**Resolution:**
-- Check the balance of parentheses/brackets
-
----
-
-### **Code: E001**
-
-*Description:*
-
-Invalid number
-
-**Causes and possible consequences:**
-- Incorrect format of a numeric literal
-- Exceeds the allowed range
-- Invalid characters in the number
-
-**Resolution:**
-- Check the number format (integer/real)
-- Ensure only allowed characters are used
-- Check the number's size/range
-
----
-
-### **Code: E002**
-
-*Description:*
-
-Invalid escape sequence
-
-**Causes and possible consequences:**
-- An incorrect or unknown escape sequence in a string
-
-**Resolution:**
-- Correct the escape sequence according to the specification
-
----
-
-### **Code: E003**
-
-*Description:*
-
-Unclosed string
-
-**Causes and possible consequences:**
-- A string literal continues to the end of the line/file without a closing quote
-
-**Resolution:**
-- Close the string with a quote
-
----
-
-### **Code: E004**
-
-*Description:*
-
-Unknown character
-
-**Causes and possible consequences:**
-- The character does not match any token category of the language
-
-**Resolution:**
-- Remove or replace the character, or add its support to the lexer
-
----
-
-### **Code: A400**
-
-*Description:*
-
-Type mismatch
-
-**Causes and possible consequences:**
-- An operation is applied to operands of incompatible types
-
-**Resolution:**
-- Cast types to compatible ones or change the operation
-
----
-
-### **Code: A401**
-
-*Description:*
-
-Invalid cast
-
-**Causes and possible consequences:**
-- Attempt to cast between different (incompatible) types
-
-**Resolution:**
-- Use explicit casting or change the types
-
----
-
-### **Code: A402**
-
-*Description:*
-
-Undefined variable
-
-**Causes and possible consequences:**
-- Using a variable without prior declaration
-
-**Resolution:**
-- Declare the variable before use
-
----
-
-### **Code: A403**
-
-*Description:*
-
-Invalid operation
-
-**Causes and possible consequences:**
-- Operation not supported for the given type
-
-**Resolution:**
-- Use operations supported by the type
-
----
-
-### **Code: A404**
-
-*Description:*
-
-Redeclaration
-
-**Causes and possible consequences:**
-- A variable/function is declared more than once in the same scope
-
-**Resolution:**
-- Remove the duplicate declaration or rename
-
----
-
-### **Code: A405**
-
-*Description:*
-
-Undeclared symbol
-
-**Causes and possible consequences:**
-- Reference to a non-existent symbol
-
-**Resolution:**
-- Declare the symbol or correct the name
-
----
-
-### **Code: A406**
-
-*Description:*
-
-Uninitialized variable
-
-**Causes and possible consequences:**
-- Using a variable without prior initialization
-
-**Resolution:**
-- Initialize the variable before use
-
----
-
-### **Code: A407**
-
-*Description:*
-
-Assignment to const
-
-**Causes and possible consequences:**
-- Attempt to change the value of a constant variable
-
-**Resolution:**
-- Use a non-const variable or remove the assignment
-
----
-
-### **Code: A408**
-
-*Description:*
-
-Type error
-
-**Causes and possible consequences:**
-- General error related to the type system
-
-**Resolution:**
-- Check the types of expressions and convert if necessary
-
----
-
-### **Code: A409**
-
-*Description:*
-
-Unused variable
-
-**Causes and possible consequences:**
-- A declared variable is never used
-
-**Resolution:**
-- Remove the declaration or use the variable
-
----
-
-### **Code: A40A**
-
-*Description:*
-
-Function does not end with a return statement
-
-**Causes and possible consequences:**
-- In the body of a function with a return type, a return command is missing
-
-**Resolution:**
-- Add a `return` statement to the function
-
----
-
-### **Code: 4C00**
-
-*Description:*
-
-Unknown preprocessor directive
-
-**Causes and possible consequences:**
-- The preprocessor encountered a directive it does not recognize
-
-**Resolution:**
-- Check the spelling and ensure the used directive is supported
-
----
-
-### **Code: 4C01**
-
-*Description:*
-
-Preprocessor directive too long
-
-**Causes and possible consequences:**
-- The length of the directive exceeds the allowed limit
-
-**Resolution:**
-- Shorten the directive or break it into multiple lines
-
----
-
-### **Code: 4C02**
-
-*Description:*
-
-Macro definition error
-
-**Causes and possible consequences:**
-- Failed to define a macro (e.g., due to incorrect syntax or overflow)
-
-**Resolution:**
-- Check the correctness of the macro definition
-
----
-
-### **Code: 4C03**
-
-*Description:*
-
-Incorrect preprocessor directive
-
-**Causes and possible consequences:**
-- The directive contains a syntax error or invalid arguments
-
-**Resolution:**
-- Ensure correct usage of the directive according to the documentation
-
----
-
-### **Code: 4C04**
-
-*Description:*
-
-Undefined macro
-
-**Causes and possible consequences:**
-- A macro or identifier was used that was not defined
-
-**Resolution:**
-- Define it before use or check conditional compilation logic
-
----
-
-### **Code: 4C05**
-
-*Description:*
-
-Recursion in macro
-
-**Causes and possible consequences:**
-- Direct or indirect recursion detected during macro expansion
-
-**Resolution:**
-- Modify the macro definition to avoid self-reference
-
----
-
-### **Code: 4C06**
-
-*Description:*
-
-Duplicate preprocessor directive
-
-**Causes and possible consequences:**
-- A duplicate directive was encountered
-
-**Resolution:**
-- Use protective mechanisms (#ifndef) for definitions
-
----
-
-### **Code: FF00**
-
-*Description:*
-
-Error creating compilation file
-
-**Causes and possible consequences:**
-- The compiler cannot create the output file
-
-**Resolution:**
-- Check write permissions for the output directory and available disk space
-
----
-
-### **Code: 6B00**
-
-*Description:*
-
-Memory allocation error
-
-**Causes and possible consequences:**
-- Insufficient memory or heap corruption. Unable to allocate memory, potential crash
-
-**Resolution:**
-- Free unused memory
-- Check for memory leaks
-- Increase available memory
-
----
-
-### **Code: 6B01**
-
-*Description:*
-
-Memory overflow (buffer overflow)
-
-**Causes and possible consequences:**
-- Exceeded allocated buffer or stack. Memory corruption, undefined behavior
-
-**Resolution:**
-- Check array bounds
-- Use dynamic allocation appropriately
-
----
-
-### **Code: 6B02**
-
-*Description:*
-
-Invalid deallocation
-
-**Causes and possible consequences:**
-- Attempt to free already freed memory
-- Freeing memory not allocated via standard mechanisms (like malloc)
-
-**Resolution:**
-- Ensure paired allocation/deallocation
-- Use memory debugging tools
-
----
-
-### **Code: 2300**
-
-*Description:*
-
-Division by zero
-
-**Causes and possible consequences:**
-- The denominator in a division operation is zero
-
-**Resolution:**
-- Check the denominator's value before division
-
----
-
-### **Code: 2301**
-
-*Description:*
-
-Out of bounds access
-
-**Causes and possible consequences:**
-- Array index is outside the valid range
-
-**Resolution:**
-- Check array bounds before index access
-
----
-
-### **Code: 2302**
-
-*Description:*
-
-Overflow
-
-**Causes and possible consequences:**
-- The result of an arithmetic operation exceeds the maximum value for the type
-
-**Resolution:**
-- Use types with larger capacity
-- Check boundaries before operations
-
----
-
-### **Code: 8200**
-
-*Description:*
-
-File not found
-
-**Causes and possible consequences:**
-- The specified file does not exist or is inaccessible. Unable to open file for reading/writing
-
-**Resolution:**
-- Check the file path and its existence
-
----
-
-### **Code: 8201**
-
-*Description:*
-
-File already open / Attempt to reopen file
-
-**Causes and possible consequences:**
-- Attempt to reopen an already opened file without closing it in between
-
-**Resolution:**
-- Ensure the file is correctly closed before reopening
-
----
-
-### **Code: 8202**
-
-*Description:*
-
-File access denied
-
-**Causes and possible consequences:**
-- Insufficient permissions to read or write the file
-
-**Resolution:**
-- Check file and directory permissions
-
----
-
-### **Code: 8203**
-
-*Description:*
-
-File read error
-
-**Causes and possible consequences:**
-- An error occurred while reading data from the file
-
-**Resolution:**
-- Check file integrity and media availability
-
----
-
-### **Code: 8204**
-
-*Description:*
-
-File write error
-
-**Causes and possible consequences:**
-- Failed to write data to the file
-
-**Resolution:**
-- Free up disk space or check write permissions
-
----
-
-### **Code: 8900**
-
-*Description:*
-
-Multiple conflicting modification flags
-
-**Causes and possible consequences:**
-- Several modification flags were specified that conflict with each other
-
-**Resolution:**
-- Specify only one modification flag
-
----
-
-### **Code: 8901**
-
-*Description:*
-
-Invalid flag
-
-**Causes and possible consequences:**
-- A flag was specified that is not supported by the compiler
-
-**Resolution:**
-- Check the list of supported flags and use only those
-
----
-
-### **Code: 8902**
-
-*Description:*
-
-No source file specified
-
-**Causes and possible consequences:**
-- The compiler was not provided with a source file to compile
-
-**Resolution:**
-- Specify the path to the source file in the command line arguments
