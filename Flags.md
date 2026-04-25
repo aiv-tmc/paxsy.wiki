@@ -14,7 +14,6 @@
 - [Value Validation](#value-validation)
 - [Processing Order](#processing-order)
 - [Usage Examples](#usage-examples)
-- [Notes](#notes)
 
 # Overview
 
