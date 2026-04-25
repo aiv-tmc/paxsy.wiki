@@ -27,7 +27,7 @@ paxsy [operations] <output_file> <source_file>...
 ```
 
 - **operations** – optional flags that control the compilation process.
-- **output_file** – name of the file to be created (executable, object, or shared library). It can be specified either explicitly with the `-o <file>` flag, or as the first positional argument.
+- **output_file** – name of the file to be created (executable, object, or shared library).
 - **source_file** – one or more source code files (`.px` extension is recommended but not required).
 
 If the `-o` flag is omitted, the **first argument that does not start with a hyphen and is not a flag parameter** is taken as the output file name. All subsequent such arguments are interpreted as source files.
@@ -51,14 +51,14 @@ paxsy -c -o prog main.px util.px  # output: prog, sources: main.px, util.px
 
 | Flag | Parameter | Default Value | Description |
 |---|---|---|---|
-| `--c=<format>` | `elf`, `exe`, `app`, `nativ` | `nativ` | Specifies the output executable format. If the flag is given without a value (i.e. just `--c`), the format defaults to `nativ`. |
-| `-o <file>`    | output file name             | –       | Sets the name of the output file. If omitted, the first positional argument is used.                                            |
-| `-shared`      | –                            | –       | Generate a shared library (shared object) instead of an executable.                                                             |
+| `--c=<format>` | `elf`, `exe`, `app`, `nativ` | `nativ` | Compiles an executable file with the format specified in the parameters. |
+| `-o`           | -                    | –     | Compiles a binary file.                                                  |
+| `-shared`      | –                    | –     | Create a shared library (shared object).                                 |
 
 ## Including Libraries
 
 | Flag | Parameter | Description |
-|---|--------------|---|
+|---|---|---|
 | `--incl=<file>` | file path | Includes the specified library file in the compilation. |
 
 ## Warnings
@@ -77,7 +77,7 @@ These flags allow you to specify the characteristics of the target platform for 
 | Flag | Allowed Values | Default | Description |
 |---|---|---|---|
 | `--tarch=<arch>` | `x86`, `x86_64`, `amd64`, `arm`, `nativ`                   | `nativ` | Processor architecture.  |
-| `--tcore=<core>` | `UNIX`, `BSD`, `GNUHurd`, `Linux`, `Darwin`, `NT`, `nativ` | `nativ` | Operating system kernel. |
+| `--tcore=<core>` | `UNIX`, `BSD`, `GNUHurd`, `Linux`, `Darwin`, `NT`, `nativ`     | `nativ` | Operating system kernel. |
 | `--tbits=<bits>` | `64`, `32`, `16`, `8`, `nativ`                             | `nativ` | Processor bit width.     |
 
 ## Debug Output
@@ -107,9 +107,9 @@ paxsy --debug-info=lexical --debug-info=syntax -c prog main.px
 
 | Flag      | Description |
 |---|---|
-| `-safe`   | Enables safe memory mode.              |
-| `-time`   | Output the time taken for compilation. |
-| `-stats`  | Display compilation statistics.        |
+| `-safe`  | Enables safe memory mode.              |
+| `-time`  | Output the time taken for compilation. |
+| `-stats` | Display compilation statistics.        |
 
 # Argument Files (`@filename`)
 
@@ -140,7 +140,7 @@ For flags with a restricted set of allowed values (`--c`, `--tarch`, `--tcore`, 
 
 1. All `@filename` expansions are performed first (recursively).
 2. Flags and positional arguments are then processed in the order they appear.
-3. If the `-o` flag is not given, the first positional argument becomes the output file name.
+3. After which the name of the output file is placed.
 4. The remaining positional arguments are treated as source files.
 5. Compilation of each source file proceeds in the given order.
 
