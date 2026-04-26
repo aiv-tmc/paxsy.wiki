@@ -699,6 +699,25 @@ Duplicate preprocessor directive
 
 ---
 
+### **Code: 4C07**
+
+**Description:**
+
+User-defined compilation error triggered by the #error directive.
+
+**Causes and possible consequences:**
+- The preprocessor encountered a #error directive.
+- Used to intentionally stop compilation and output a custom diagnostic message.
+- Commonly employed to guard against unsupported target platforms, invalid configuration macros, or missing prerequisites.
+- Compilation is halted and the specified message is emitted as a fatal error.
+
+**Resolution:**
+- Examine the condition that leads to the #error directive.
+- Modify the code or compilation settings so that the directive is not activated, or provide the required environment/macro definitions.
+- If the error is deliberate, update the build configuration to meet the expectations of the code.
+
+---
+
 ### **Code: FF00**
 
 **Description:**
