@@ -29,12 +29,12 @@ paxsy [operations] <output_file> <source_file>...
 - **output_file** – name of the file to be created (executable, object, or shared library).
 - **source_file** – one or more source code files (`.px` extension is recommended but not required).
 
-If the `-o` flag is omitted, the **first argument that does not start with a hyphen and is not a flag parameter** is taken as the output file name. All subsequent such arguments are interpreted as source files.
+**If the first argument that does not start with a hyphen and is not a flag parameter** is taken as the output file name. All subsequent such arguments are interpreted as source files.
 
 Examples:
 ```bash
-paxsy -c program main.px          # output file: program, source: main.px
-paxsy -c -o prog main.px util.px  # output: prog, sources: main.px, util.px
+paxsy -o program main.px          # output file: program, source: main.px
+paxsy -o program main.px util.px  # output file: program, source: main.px, util.px
 ```
 
 # Command-Line Flags
@@ -43,8 +43,8 @@ paxsy -c -o prog main.px util.px  # output: prog, sources: main.px, util.px
 
 | Flag | Parameter | Description |
 |---|---|---|
-| `-help`    | - | Display help information and exit. |
-| `-version` | - | Display compiler version and exit. |
+| `-help`    | - | Display help information. |
+| `-version` | - | Display compiler version. |
 
 ## Compilation Modes
 
