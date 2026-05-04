@@ -33,7 +33,6 @@
   - [Dynamic Memory Management](#dynamic-memory-management)
 - [Working with the Processor](#working-with-the-processor)
   - [Processor Signals](#processor-signals)
-  - [Processor Registers](#processor-registers)
 - [Preprocessor](#preprocessor)
   - [Basic Principles:](#basic-principles)
   - [Main Preprocessor Directives](#main-preprocessor-directives)
@@ -67,19 +66,34 @@ For a more detailed study of the preprocessor, refer to the chapter [Preprocesso
 
 ## Entry Point
 
-Every program starts its execution at the entry point — a label specified in the `entry` preprocessor directive:
+The entry point to any program is the `main` label. This is where code execution begins. Its name is fixed for all programs and is always the same.
 
 ```cpp
-#entry start
+#using "inout"
 
-start:
+main:
     /* code ... */
+    signal 93 << 64;
 ```
 
-To exit the program correctly, use the "signal(0x60) 0x80" instruction.
+You can also use the `main` function as a label:
 
 ```cpp
-signal(0x60) 0x80;
+#using "inout"
+
+def main(Void): Void {
+    io.println("Hello, World!");
+
+exit:
+    signal 93 << 64;
+    return Void;
+}
+```
+
+To exit the program correctly, use the "signal 93 << 64" instruction.
+
+```cpp
+signal 93 << 64;
 ```
 
 For a more detailed study of the signals, refer to the chapter [Working with the Processor](#working-with-the-processor).
@@ -95,15 +109,14 @@ A multi-line comment is enclosed between the symbols `/* comment text */`. It ca
 
 ```cpp
 #using "inout"
-#entry @start
 /*
- * Definition of the start function
+ * Definition of the main function
  * Prints the message "Hello, World!" to the screen
  */
-def start(Null): Null {
+def main(Void): Void {
     io.println("Hello, World!");
-    signal(0x60) 0x80;
-    return Null;
+    signal 93 << 64;
+    return Void;
 }
 ```
 
@@ -111,12 +124,11 @@ A single-line comment is placed on one line after a double slash `// comment tex
 
 ```cpp
 #using "inout"                      // Include the inout library
-#entry @start                       // Initialize the start entry point
 
-def start(Void): Void {             // Define the start function
+def main(Void): Void {              // Define the main function
     io.println("Hello, World!");    // Print a string to the screen
-    signal(0x60) 0x80;              // Terminate the program
-    return Null;                    // Any function must end with the 'return' area
+    signal 93 << 64;                // Terminate the program
+    return Void;                    // Any function must end with the 'return' area
 }                                   // End of function
 ```
 
@@ -172,8 +184,8 @@ Indicates that a value does not convert to a specific data type.
 ```cpp
 def value: Void = 4; // Note: Assigning a value to Void might be illogical
 
-def function(Null): Null {
-    return /*0*/;   // Usually, Null functions shouldn't return a value
+def function(Void): Void {
+    return /*0*/;   // Usually, Void functions shouldn't return a value
 }
 ```
 
@@ -193,20 +205,6 @@ Stores a string, a sequence of characters.
 
 ```cpp
 def msg: Str = "Hello, World!";
-```
-
-- `Null` — Empty type.
-
-Cannot store any data; the type occupies no memory.
-
-```cpp
-def write(def msg: Str=none): Null {
-    io.print("Hello, World!");
-    return Null;
-}
-
-def pow(def num: Int=none): Null ->
-    return num * num;   // Error: Cannot use return with Null type
 ```
 
 ## Modifiers
@@ -255,9 +253,11 @@ def num: Int = MAX_SIZE;    // num: Int = 100;
 ```
 
 ### close
+
 TODO:   There's nothing here yet :(
 
 ### open
+
 TODO:   There's nothing here yet :(
 
 ### extern
@@ -276,11 +276,11 @@ def globalCounter: Int = 10;    // Definition
 A variable retains its value between function calls. Created once.
 
 ```cpp
-def counter(Null): Null {
+def counter(Void): Void {
     def static count: Int = 0;  // Initialized once!
     count++;
     io.println("%", count);      // Assuming standard output
-    return Null;
+    return Void;
 }
 
 counter();                      // 1
@@ -325,7 +325,6 @@ By default, memory for a type is allocated according to the table:
 | Void | 1 |
 | Bool | 1 |
 | Str  | 1 |
-| Null | 0 |
 
 The size specifier can be a variable:
 
@@ -341,7 +340,7 @@ A *reference* is an alternative name for an already existing variable. It is not
 A reference must be initialized upon declaration and cannot be changed later to refer to something else, nor can it be zero.
 
 ```cpp
-def start(Null): Null {
+def main(Void): Void {
     original: Int = 93;
     ref: &Int = original;   // ref is a reference to original
     
@@ -349,8 +348,8 @@ def start(Null): Null {
     
     ref2: &Int;             // Error: Reference must be initialized
 
-    signal(0x60) 0x80;
-    return Null;
+    signal 93 << 64;
+    return Void;
 }
 ```
 
@@ -373,21 +372,21 @@ rref = 20;                  // Can modify
 Passing parameters by reference in functions avoids copying and allows modifying the original objects.
 
 ```cpp
-def swap(def a: &Int, def b: &Int): Null {
+def swap(def a: &Int, def b: &Int): Void {
     // Assuming tuple assignment syntax: {a, b} = {b, a};
     def temp: Int = a;
     a = b;
     b = temp;
-    return Null
+    return Void
 }
 
-def start(Null): Null {
+def main(Void): Void {
     x: Int = 5;
     y: Int = 10;
     swap(&x, &y);
     
-    signal(0x60) 0x80;
-    return Null;
+    signal 93 << 64;
+    return Void;
 }
 ```
 
@@ -400,12 +399,12 @@ def getElement
 ): &Int ->
     return &arr[index];
 
-def start(Null): Null {
+def main(Void): Void {
     def nums[] = {1, 2, 3};
     getElement(@nums, 1) = 42;
     
-    signal(0x60) 0x80;
-    return Null;
+    signal 93 << 64;
+    return Void;
 }
 ```
 
@@ -463,30 +462,30 @@ def ptr_to_ptr: @@Int = @ptr;   // Pointer to pointer to Int, value = 42
 Passing by pointer:
 
 ```cpp
-def increment(def ptr: @Int): Null {
+def increment(def ptr: @Int): Void {
     (@ptr)++;                   // Modify the value of the variable "outside"
-    return Null;
+    return Void;
 }
 
-def start(Null): Null {
+def main(Void): Void {
     def a: Int = 5;
     increment(@a);              // Pass the address
 
-    signal(0x60) 0x80;
-    return Null;
+    signal 93 << 64;
+    return Void;
 }
 ```
 
 A function receives a pointer to the first element.
 
 ```cpp
-def printArray(def arr: const @Int, def size: Int): Null {
+def printArray(def arr: const @Int, def size: Int): Void {
     def i: Int = 0;
     do (i < size) {
         io.println("%", arr[i]);    // arr[i] is equivalent to @(arr + i)
         i++;
     }
-    return Null;
+    return Void;
 }
 ```
 
@@ -676,15 +675,14 @@ For example, let's define a variable in the program and print its value to the c
 
 ```cpp
 #using "inout"
-#entry @start
 
-def start(Null): Null {
+def main(Void): Void {
     def age: Int;
     age = 28;
     io.println("Age = %", age);
 
-    signal(0x60) 0x80
-    return Null;
+    signal 93 << 64
+    return Void;
 }
 ```
 
@@ -698,14 +696,13 @@ You can assign an initial value to the variable when defining it:
 
 ```cpp
 #using "inout"
-#entry @start
 
-def start(Null): Null {
+def main(Void): Void {
     def age: Int = 28;
     io.println("Age = %", age);
 
-    signal(0x60) 0x80
-    return Null;
+    signal 93 << 64
+    return Void;
 }
 ```
 
@@ -816,14 +813,13 @@ The length of the array is not always known. However, you may need to get one. T
 
 ```cpp
 #using "inout"
-#entry @start
 
-def start(Null): Null {
+def main(Void): Void {
     def numbers[]: Int = {11, 12, 13, 14};
     io.println("Length: %", sizeof(numbers) / sizeof(numbers[0]));
 
-    signal(0x60) 0x80;
-    return Null;
+    signal 93 << 64;
+    return Void;
 }
 ```
 
@@ -863,20 +859,18 @@ All structure elements are declared as regular variables. However, unlike variab
 After defining a structure, we can use it. First, we can define a structure object—essentially a regular variable that will represent the type created above:
 
 ```cpp
-#entry @start
-
 // Definition of the person structure
 def Person: Struct {
     name: Str<8>;
     age: Int<2>;
 };
 
-def start(Null): Null {
+def main(Void): Void {
     // Definition of a variable that represents the person structure
     def tom: Person;
 
-    signal(0x60) 0x80;
-    return Null;
+    signal 93 << 64;
+    return Void;
 }
 ```
 
@@ -914,19 +908,18 @@ Now let's put everything together in a program:
 
 ```cpp
 #using "inout"
-#entry @start
 
 def Person: Struct {
     name: Str<8>;
     age: Int<2>;
 };
 
-def start(Null): Null {
+def main(Void): Void {
     def tom: Person = {"Tom", 23};
     io.println("Age: % \t Name: %", tom.age, tom.name);
 
-    signal(0x60) 0x80;
-    return Null;
+    signal 93 << 64;
+    return Void;
 }
 ```
 
@@ -940,21 +933,20 @@ You can initialize the structure elements individually:
 
 ```cpp
 #using "inout"
-#entry @start
 
 def Person: Struct {
     name: Str<8>;
     age: Int<2>;
 };
   
-def start(Null): Null {
+def main(Void): Void {
     def tom: Person = {"Tom", 23};
     tom.name = "Tom";
     tom.age = 22;
     io.println("Age: % \t Name: %", tom.age, tom.name);
 
-    signal(0x60) 0x80;
-    return Null;
+    signal 93 << 64;
+    return Void;
 }
 ```
 
@@ -964,7 +956,6 @@ It's worth noting that we can only fully use a structure (access its fields) aft
 
 ```cpp
 #using "inout"
-#entry @start
 
 pro Person: Struct; // The structure is declared but NOT defined, it still represents an incomplete type
 
@@ -974,13 +965,13 @@ def Person: Struct {
     age: uInt<1>;
 };
  
-def start(Null): Null {
+def main(Void): Void {
  
     struct person tom = {"Tom", 22};
     io.println("Age: % \t Name: %", tom.age, tom.name);
 
-    signal(0x60) 0x80
-    return Null;
+    signal 93 << 64
+    return Void;
 }
 ```
 
@@ -1010,11 +1001,10 @@ But let's consider another situation:
 
 ```cpp
 #using "inout"
-#entry @start
 
 pro Person: Struct;     // The structure is declared, but NOT defined; it currently represents an incomplete type.
   
-def start(Null): Null {
+def main(Void): Void {
     /*
      * At this point, the person structure is declared, but NOT defined. We cannot define its variables or access its fields.
      * Error: variable 'tom' has initializer but incomplete type.
@@ -1022,8 +1012,8 @@ def start(Null): Null {
      * io.println("Age: % \t Name: %", tom.age, tom.name);
      */
 
-    signal(0x60) 0x80
-    return Null;
+    signal 93 << 64
+    return Void;
 }
 
 // The structure is defined, we can use it fully
@@ -1037,15 +1027,14 @@ Here, the person structure is defined after the main function, and before it is 
 
 ```cpp
 #using "inout"
-#entry @start
 
 pro Person: Struct; // The structure is declared, but NOT defined; it currently represents an incomplete type.
   
-def start(Null): Null {
+def main(Void): Void {
     def tom: @Person;   // pointer to the person structure
 
-    signal(0x60) 0x80
-    return Null;
+    signal 93 << 64
+    return Void;
 }
 
 // The structure is defined, we can use it fully
@@ -1063,26 +1052,25 @@ Like functions and variables, structures have a scope and are visible only withi
 
 ```cpp
 #using "inout"
-#entry @start
 
 def Person: Struct {
     name: Str<8>;
     age: uInt<1>;
 };
 
-def print_person(Null): Null {
+def print_person(Void): Void {
     def bob: Person = {"Bob", 33};
     io.println("Age: % \t Name: %", bob.age, bob.name);
-    return Null;
+    return Void;
 }
 
-def start(Null): Null {
+def main(Void): Void {
     def tom: Person = {"Tom", 22};
     io.println("Age: % \t Name: %", tom.age, tom.name);
-    print_person(Null);
+    print_person(Void);
 
-    signal(0x60) 0x80;
-    return Null;
+    signal 93 << 64;
+    return Void;
 }
 ```
 
@@ -1092,20 +1080,19 @@ If a structure is declared in a code block, it is visible until the end of that 
 
 ```cpp
 #using "inout"
-#entry @start
 
 // The person structure cannot be used here because it is defined in the main function
-def print_person(Null): Null {
+def print_person(Void): Void {
     /*
      * pro Person: Struct;
      * def bob = {"Bob", 33};
      * io.println("Name: % Age: %", bob.name, bob.age);
      */
-    return Null;
+    return Void;
 }
 
 // The person structure is visible only in the startup function from the moment it is defined
-def start(Null): Null {
+def main(Void): Void {
     def Person: Struct {
         name: Str<8>;
         age: uInt<1>;
@@ -1113,8 +1100,8 @@ def start(Null): Null {
     def tom: Perosn = {"Tom", 22};
     io.println("Age: % \t Name: %", tom.age, tom.name);
 
-    signal(0x60) 0x80;
-    return Null;
+    signal 93 << 64;
+    return Void;
 }
 ```
 
@@ -1122,9 +1109,8 @@ Moreover, any code block, not just a function, can serve as a scope. For example
 
 ```cpp
 #using "inout"
-#entry @start
 
-def start(Null): Null {
+def main(Void): Void {
 
     // The person structure is not visible outside this code block
     def Person: Struct {
@@ -1137,8 +1123,8 @@ def start(Null): Null {
     // bob: Person = {"Bob", 33};
     // io.println("Age: % \t Name: %", bob.age, bob.name);
 
-    signal(0x60) 0x80;
-    return Null;
+    signal 93 << 64;
+    return Void;
 }
 ```
 
@@ -1150,14 +1136,13 @@ One structure can be assigned to another structure of the same type. When copied
 
 ```cpp
 #using "inout"
-#entry @start
 
 def Person: Struct {
     name: Str<8>;
     age: uInt<1>;
 };
 
-def start(Null): Null {
+def main(Void): Void {
     def tom: Person = {"Tom", 38};
     // Copy values from the tom structure to the bob structure
     def bob: Person = tom;
@@ -1165,8 +1150,8 @@ def start(Null): Null {
     io.println("Age: % \t Name: %", bob.age, bob.name);
     io.println("Age: % \t Name: %", tom.age, tom.name);
 
-    signal(0x60) 0x80;
-    return Null;
+    signal 93 << 64;
+    return Void;
 }
 ```
 
@@ -1222,9 +1207,8 @@ The "equal to" operator. Returns 1 if both operands are equal, and 0 if they are
 
 ```cpp
 #using "inout"
-#entry @start
 
-def start(Null): Null {
+def main(Void): Void {
     def a: Int<2> = 10;
     def b: Int<2> = 4;
     def c: Int<2> = a == b;     // 0 - the numbers are NOT equal
@@ -1234,8 +1218,8 @@ def start(Null): Null {
     def result: Int<2> = num == 2 + 3;  // 1 - the numbers are equal
     io.println("result = %", result);   // result = 1
 
-    signal(0x60) 0x80;
-    return Null;
+    signal 93 << 64;
+    return Void;
 }
 ```
 
@@ -1389,9 +1373,8 @@ For example, consider the following if-else construct:
 
 ```cpp
 #using "inout"
-#entry @start
 
-def start(Null): Null {
+def main(Void): Void {
     def a: Int<2> = 5;
     def b: Int<2> = 8;
     def c: Int<2> = 0;
@@ -1403,8 +1386,8 @@ def start(Null): Null {
 
     io.println("c = %", c); // c = 13
 
-    signal(0x60) 0x80
-    return Null;
+    signal 93 << 64
+    return Void;
 }
 ```
 
@@ -1412,16 +1395,15 @@ Here, if a is greater than b, then c = a - b, otherwise c = a + b. Let's rewrite
 
 ```cpp
 #using "inout"
-#entry @start
 
-def start(Null): Null {
+def main(Void): Void {
     def a: Int<2> = 5;
     def b: Int<2> = 8;
     def c: Int<2> = (a > b) ? {a - b} : {a + b};
 
     io.println("c = %", c); // c = 13
 
-    signal(0x60) 0x80;
+    signal 93 << 64;
     return;
 }
 ```
@@ -1432,17 +1414,16 @@ The ternary operator doesn't necessarily have to return a value; it can simply p
 
 ```cpp
 #using "inout"
-#entry @start
 
-def start(Null): Null {
+def main(Void): Void {
     def a: Int<2> = 5;
     def b: Int<2> = 8;
     def c: Int<2> = a > b ? {a - b} : {a + b};
 
     io.println("%", a > b ? {a - b} : {a + b});
 
-    signal(0x60) 0x80;
-    return Null;
+    signal 93 << 64;
+    return Void;
 }
 ```
 
@@ -1509,17 +1490,16 @@ The loop checks the condition at the beginning. If it's true, it executes the st
 
 ```cpp
 #using "inout"
-#entry @start
 
-def start(Null): Null {
+def main(Void): Void {
     def i: Int<1> = 0;
     do (i < 10) {
         io.println("%", i);
         i++;
     }
 
-    signal(0x60) 0x80;
-    return Null;
+    signal 93 << 64;
+    return Void;
 }
 ```
 
@@ -1541,9 +1521,8 @@ The `continue` statement jumps to the next iteration:
 
 ```cpp
 #using "inout"
-#entry @start
 
-def start(Null): Null {
+def main(Void): Void {
     def result: Int<1> = zero;
     
     def i: Int<1. = 0;
@@ -1557,8 +1536,8 @@ def start(Null): Null {
     }
     io.println("result = %", result);   // 25 (1+3+5+7+9)
 
-    signal(0x60) 0x80;
-    return Null;
+    signal 93 << 64;
+    return Void;
 }
 ```
 
@@ -1586,9 +1565,9 @@ Following the function header, in curly braces, comes the function body, which c
 Any function, regardless of type, must end with the `return` statement. If a function has a return type other than void, it must return a value.
 
 ```cpp
-def hello(Null): Null {             // Implicitly returns Void
+def hello(Void): Void {             // Implicitly returns Void
     io.println("Hello, World!");
-    return Null;
+    return Void;
 }
 ```
 
@@ -1604,16 +1583,15 @@ After the function name, parentheses are specified, listing the arguments — va
 
 ```cpp
 #using "inout"
-#entry @start
 
 def add(def num1: Int<1>, def num2: Int<1>): Int<2> ->
     return num1 + num2;
 
-def start(Null): Null {
+def main(Void): Void {
     io.println("%", add(1, 2));     // Corrected: removed 'i', likely a typo
 
-    signal(0x60) 0x80;
-    return Null;
+    signal 93 << 64;
+    return Void;
 }
 ```
 
@@ -1623,13 +1601,12 @@ The compiler must know about a function before it is called. Therefore, a functi
 
 ```cpp
 #using "inout"
-#entry @start
 
-def start(Null): Null {
+def main(Void): Void {
     io.println("%", add(1, 2));   // Error: add not declared yet
 
-    signal(0x60) 0x80;
-    return Null;
+    signal 93 << 64;
+    return Void;
 }
 
 def add(num1: Int<1>, num2: Int<1>): Int<2> ->
@@ -1652,14 +1629,13 @@ Applying the function prototype:
 
 ```cpp
 #using "inout"
-#entry @start
 
 pro add(Int<1>, Int<1>): Int<2>;            // Prototype
 
-def start(Null): Null {
+def main(Void): Void {
     io.println("%", add(1, 2));             // Ok, now the compiler knows about add
-    signal(0x60) 0x80;
-    return Null;
+    signal 93 << 64;
+    return Void;
 }
 
 def add                                     // Definition
@@ -1722,19 +1698,6 @@ jump @ptr;
 
 Here, `@ptr` is a pointer containing the address where program execution should continue.
 
-### Entry Point
-
-Functions fundamentally work with labels, and we can refer to any function as if it were a label.
-
-In the `entry` preprocessor directive, we set the label to which the jump is made as the first action of the program:
-
-```cpp
-#entry @label
-
-@label:
-/* code ... */
-```
-
 # Dynamic Memory
 
 When creating a fixed-size array, a specific amount of memory is allocated for it. For example, suppose we have an array with five elements:
@@ -1746,9 +1709,11 @@ def numbers[5]: Real<4> = {1.0, 2.0, 3.0, 4.0, 5.0};
 This array allocates 5 \* 8 (the size of a Real) = 20 bytes of memory. This way, we know exactly how many elements are in the array and how much memory it takes up. However, this isn't always convenient. Sometimes it's necessary for the number of elements and, consequently, the size of the allocated memory for the array to be determined dynamically based on certain conditions. For example, the user might enter the array size. In this case, we can use dynamic memory allocation to create the array.
 
 ## Program Memory Organization and Segment Structure
+
 TODO:   There's nothing here yet :(
 
 ## Memory Allocation and Free
+
 TODO:   There's nothing here yet :(
 
 ## Dynamic Memory Management
@@ -1769,25 +1734,24 @@ The first option, if the pointer is defined in a function:
 
 ```cpp
 #using "inout"
-#entry @start
 
-def createPointer(Null): Null {
+def createPointer(Void): Void {
     def p: @Int<2> = alloc(16);
-    if (!p) return Null;// if memory allocation was unsuccessful, exit the function
+    if (!p) return Void;// if memory allocation was unsuccessful, exit the function
 
     @p = 1;
     io.println("%", @p);
     free(p);            // end of block - free memory
-    return Null;
+    return Void;
 }
 
-def start(Null): Null {
-    createPointer(Null);
-    createPointer(Null);
-    createPointer(Null);
+def main(Void): Void {
+    createPointer(Void);
+    createPointer(Void);
+    createPointer(Void);
 
-    signal(0x60) 0x80;
-    return Null;
+    signal 93 << 64;
+    return Void;
 }
 ```
 
@@ -1799,9 +1763,8 @@ The same applies to nested blocks, for example:
 
 ```cpp
 #using "inout"
-#entry @start
 
-def createPointer(Null): Int<1> {
+def createPointer(Void): Int<1> {
     io.println("Code block starts");
     
     def p: @Int<2> = alloc(16);
@@ -1814,11 +1777,11 @@ def createPointer(Null): Int<1> {
     return 0;
 }
 
-def start(Null): Null {
-    createPointer(Null);
+def main(Void): Void {
+    createPointer(Void);
 
-    signal(0x60) 0x80;
-    return Null;
+    signal 93 << 64;
+    return Void;
 }
 ```
 
@@ -1830,9 +1793,8 @@ Now let's consider the second option - the pointer is defined as a static object
 
 ```cpp
 #using "inout"
-#entry @start
 
-def createPointer(Null): @Int<1> {
+def createPointer(Void): @Int<1> {
     def static p: @Int<1> = zero;
 
     if (p == zero) {
@@ -1852,7 +1814,7 @@ start(Void) {
     ptr = createPointer();
 
     free(ptr);
-    signal(0x60) 0x80;
+    signal 93 << 64;
     return;
 }
 ```
@@ -1875,39 +1837,37 @@ The third case, when a pointer is a global object:
 
 ```cpp
 #using "inout"
-#entry @start
 
 def p: @Int<2> = zero;  // global object
 
-def createPointer(Null): Null {
+def createPointer(Void): Void {
     io.println("%", @p);
     @p++;
-    return Null;
+    return Void;
 }
 
-def start(Null): Null {
+def main(Void): Void {
     p = alloc(16);
     @p = 1;
 
-    createPointer(Null);
-    createPointer(Null);
-    createPointer(Null);
+    createPointer(Void);
+    createPointer(Void);
+    createPointer(Void);
 
     free(p);
-    signal(0x60) 0x80;
-    return Null;
+    signal 93 << 64;
+    return Void;
 }
 ```
 
 The pointer is defined as a global object, so the dynamic memory must be freed when it is no longer needed. Therefore, the free() function is called near the end of the function.
 
 # Working with the Processor
+
 TODO:   There's nothing here yet :(
 
 ## Processor Signals
-TODO:   There's nothing here yet :(
 
-## Processor Registers
 TODO:   There's nothing here yet :(
 
 # Preprocessor
@@ -1926,7 +1886,7 @@ The preprocessor is a stage of source code processing that occurs *before compil
 Replaces the directive line with the contents of the specified file. This is the foundation of modularity.
 
 ```cpp
-#using "inout"      // includes the file inout.hp from the library path (/usr/lib/paxsy/x86_64-gnu_linux/lncl/inout typically)
+#using "inout"      // includes the file inout.hp from the library path (/usr/lib/paxsy/lnclude/inout typically)
 #import "file.hp"   // includes the file file.hp from the relative path ./file.hp
 ```
 
@@ -1985,16 +1945,6 @@ Allows compiling code based on conditions. *Extremely important* for:
 #elif defined(__Linux__)
     // Code for Linux
 #endif
-```
-
-### Entry Point \#entry
-
-The program starts processing code from the `entry` directive. At program startup, it performs a jump to the specified label.
-
-`entry` is the program's *entry point*. If the directive is not set in the code, the program will not start execution.
-
-```cpp
-#entry @start_function  // Jumps to the function start_function
 ```
 
 ### Generating Compilation Errors \#error
@@ -2069,7 +2019,7 @@ Three variants for writing multi-word identifiers are allowed. The chosen style 
 def cnt_node: Int<2> = zero;    // Node count
 
 /* Delete node with number i from the node list */
-pro delete_node(def node: @Int<2>, def i: Int<1>): Null;
+pro delete_node(def node: @Int<2>, def i: Int<1>): Void;
 ```
 
 2. In identifiers, each constituent word starts with a capital letter; the rest are lowercase (PascalCase).
@@ -2078,7 +2028,7 @@ pro delete_node(def node: @Int<2>, def i: Int<1>): Null;
 def CntNode: Int<2> = zero;     // Node count
 
 /* Delete node with number i from the node list */
-pro DeleteNode(def Node: @Int<2>, def I: Int<1>): Null;
+pro DeleteNode(def Node: @Int<2>, def I: Int<1>): Void;
 ```
 
 3. Similar to *2*, except the first letter of the identifier is lowercase (camelCase).
@@ -2087,7 +2037,7 @@ pro DeleteNode(def Node: @Int<2>, def I: Int<1>): Null;
 def cntNode: Int<2> = zero;     // Node count
 
 /* Delete node with number i from the node list */
-pro deleteNode(def node: @Int<2>, def i: Int<1>): Null;
+pro deleteNode(def node: @Int<2>, def i: Int<1>): Void;
 ```
 
 ## Comments
