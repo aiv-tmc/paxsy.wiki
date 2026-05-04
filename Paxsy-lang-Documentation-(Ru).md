@@ -33,7 +33,6 @@
   - [Управление динамической памятью](#управление-динамической-памятью)
 - [Работа с процессором](#работа-с-процессором)
   - [Сигналы процессора](#сигналы-процессора)
-  - [Регистры процессора](#регистры-процессора)
 - [Препроцессор](#препроцессор)
   - [Основные принципы](#основные-принципы)
   - [Главные директивы препроцессора](#главные-директивы-препроцессора)
@@ -67,19 +66,34 @@ io.println("Hello, World!");
 
 ## Точка входа
 
-Выполнение любой программы начинается с точки входа — метки, указанной в директиве препроцессора `entry`:
+Точкой входа в любую программу является метка `main`. Именно с него начинается выполнение кода. Её имя фиксировано и для всех программ и всегда одинаково.
 
 ```cpp
-#entry start
+#using "inout"
 
-start:
-    /* код ... */
+main:
+    /* code ... */
+    signal 93 << 64;
 ```
 
-Для корректного завершения программы используется инструкция "signal(0x60) 0x80".
+Так же в качестве метки можно использовать функцию `main`:
 
 ```cpp
-signal(0x60) 0x80;
+#using "inout"
+
+def main(Void): Void {
+    io.println("Hello, World!");
+
+exit:
+    signal 93 << 64;
+	return Void;
+}
+```
+
+Для корректного завершения программы используется инструкция "signal 93 << 64".
+
+```cpp
+signal 93 << 64;
 ```
 
 Более подробно сигналы рассматривается в главе [Работа с процессором](#работа-с-процессором)
@@ -95,15 +109,14 @@ signal(0x60) 0x80;
 
 ```cpp
 #using "inout"
-#entry @start
 /*
- * Определение функции start
+ * Определение функции main
  * Выводит на экран сообщение "Hello, World!"
  */
-def start(Null): Null {
+def main(Void): Void {
     io.println("Hello, World!");
-    signal(0x60) 0x80;
-    return Null;
+    signal 93 << 64;
+    return Void;
 }
 ```
 
@@ -111,12 +124,11 @@ def start(Null): Null {
 
 ```cpp
 #using "inout"                      // Подключаем библиотеку inout
-#entry @start                       // Инициализируем точку входа start
 
-def start(Void): Void {             // Определяем функцию start
+def main(Void): Void {              // Определяем функцию main
     io.println("Hello, World!");    // Выводим строку на экран
-    signal(0x60) 0x80;              // Завершаем программу
-    return Null;                    // Любая функция должна заканчиваться областью 'return'
+    signal 93 << 64;                // Завершаем программу
+    return Void;                    // Любая функция должна заканчиваться областью 'return'
 }                                   // Конец функции
 ```
 
@@ -172,8 +184,8 @@ var = 'C';      // var: Char
 ```cpp
 def value: Void = 4; // Примечание: присваивание значения Void может быть нелогичным
 
-def function(Null): Null {
-    return /*0*/;   // Обычно функции с возвращаемым типом Null не должны возвращать значение
+def function(Void): Void {
+    return /*0*/;   // Обычно функции с возвращаемым типом Void не должны возвращать значение
 }
 ```
 
@@ -193,20 +205,6 @@ defx: Int = isReady;       // x = 1 (неявное преобразование
 
 ```cpp
 def msg: Str = "Hello, World!";
-```
-
-- `Null` — Пустой тип.
-
-Не может хранить данные; тип не занимает память.
-
-```cpp
-def write(def msg: Str=none): Null {
-    io.print("Hello, World!");
-    return Null;
-}
-
-def pow(def num: Int=none): Null ->
-    return num * num;   // Ошибка: нельзя использовать return с типом Null
 ```
 
 ## Модификаторы
@@ -255,9 +253,11 @@ def num: Int = MAX_SIZE;    // num: Int = 100;
 ```
 
 ### close
+
 TODO:   Здесь пока ничего нет :(
 
 ### open
+
 TODO:   Здесь пока ничего нет :(
 
 ### extern
@@ -276,11 +276,11 @@ def globalCounter: Int = 10;    // Определение
 Переменная сохраняет своё значение между вызовами функции. Создаётся один раз.
 
 ```cpp
-def counter(Null): Null {
+def counter(Void): Void {
     def static count: Int = 0;  // Инициализируется один раз!
     count++;
     io.println("%", count);      // Предполагается стандартный вывод
-    return Null;
+    return Void;
 }
 
 counter();                      // 1
@@ -324,7 +324,6 @@ def num: Int<1>;    // Может хранить значения от 0 до 25
 | Void  | 1 |
 | Bool  | 1 |
 | Str   | 1 |
-| Null  | 0 |
 
 Спецификатор размера может быть переменной:
 
@@ -340,7 +339,7 @@ def num: Real<size>;    // Объявляет Real, требующий 'size' б
 Ссылка должна быть инициализирована при объявлении и не может быть впоследствии изменена для ссылки на другой объект, а также не может быть нулевой.
 
 ```cpp
-def start(Null): Null {
+def main(Void): Void {
     original: Int = 93;
     ref: &Int = original;   // ref — ссылка на original
     
@@ -348,8 +347,8 @@ def start(Null): Null {
     
     ref2: &Int;             // Ошибка: ссылка должна быть инициализирована
 
-    signal(0x60) 0x80;
-    return Null;
+    signal 93 << 64;
+    return Void;
 }
 ```
 
@@ -372,21 +371,21 @@ rref = 20;                  // Можно изменять
 Передача параметров по ссылке в функциях позволяет избежать копирования и изменять исходные объекты.
 
 ```cpp
-def swap(def a: &Int, def b: &Int): Null {
+def swap(def a: &Int, def b: &Int): Void {
     // Предполагается синтаксис кортежного присваивания: {a, b} = {b, a};
     def temp: Int = a;
     a = b;
     b = temp;
-    return Null
+    return Void
 }
 
-def start(Null): Null {
+def main(Void): Void {
     x: Int = 5;
     y: Int = 10;
     swap(&x, &y);
     
-    signal(0x60) 0x80;
-    return Null;
+    signal 93 << 64;
+    return Void;
 }
 ```
 
@@ -399,12 +398,12 @@ def getElement
 ): &Int ->
     return &arr[index];
 
-def start(Null): Null {
+def main(Void): Void {
     def nums[] = {1, 2, 3};
     getElement(@nums, 1) = 42;
     
-    signal(0x60) 0x80;
-    return Null;
+    signal 93 << 64;
+    return Void;
 }
 ```
 
@@ -462,30 +461,30 @@ def ptr_to_ptr: @@Int = @ptr;   // Указатель на указатель н
 Передача по указателю:
 
 ```cpp
-def increment(def ptr: @Int): Null {
+def increment(def ptr: @Int): Void {
     (@ptr)++;                   // Изменяем значение переменной "снаружи"
-    return Null;
+    return Void;
 }
 
-def start(Null): Null {
+def main(Void): Void {
     def a: Int = 5;
     increment(@a);              // Передаём адрес
 
-    signal(0x60) 0x80;
-    return Null;
+    signal 93 << 64;
+    return Void;
 }
 ```
 
 Функция получает указатель на первый элемент.
 
 ```cpp
-def printArray(def arr: const @Int, def size: Int): Null {
+def printArray(def arr: const @Int, def size: Int): Void {
     def i: Int = 0;
     do (i < size) {
         io.println("%", arr[i]);    // arr[i] эквивалентно @(arr + i)
         i++;
     }
-    return Null;
+    return Void;
 }
 ```
 
@@ -673,15 +672,14 @@ age = 20;
 
 ```cpp
 #using "inout"
-#entry @start
 
-def start(Null): Null {
+def main(Void): Void {
     def age: Int;
     age = 28;
     io.println("Age = %", age);
 
-    signal(0x60) 0x80
-    return Null;
+    signal 93 << 64
+    return Void;
 }
 ```
 
@@ -695,14 +693,13 @@ Age = 28
 
 ```cpp
 #using "inout"
-#entry @start
 
-def start(Null): Null {
+def main(Void): Void {
     def age: Int = 28;
     io.println("Age = %", age);
 
-    signal(0x60) 0x80
-    return Null;
+    signal 93 << 64
+    return Void;
 }
 ```
 
@@ -813,14 +810,13 @@ def num2[]: Int = num1;                     // Ошибка
 
 ```cpp
 #using "inout"
-#entry @start
 
-def start(Null): Null {
+def main(Void): Void {
     def numbers[]: Int = {11, 12, 13, 14};
     io.println("Length: %", sizeof(numbers) / sizeof(numbers[0]));
 
-    signal(0x60) 0x80;
-    return Null;
+    signal 93 << 64;
+    return Void;
 }
 ```
 
@@ -860,20 +856,18 @@ def Person: Struct {
 После определения структуры мы можем её использовать. Во-первых, мы можем определить объект структуры — по сути, обычную переменную, которая будет представлять созданный выше тип:
 
 ```cpp
-#entry @start
-
 // Определение структуры person
 def Person: Struct {
     name: Str<8>;
     age: Int<2>;
 };
 
-def start(Null): Null {
+def main(Void): Void {
     // Определение переменной, представляющей структуру person
     def tom: Person;
 
-    signal(0x60) 0x80;
-    return Null;
+    signal 93 << 64;
+    return Void;
 }
 ```
 
@@ -910,19 +904,18 @@ def tom: Person = {.name="Tom", .age=23};
 
 ```cpp
 #using "inout"
-#entry @start
 
 def Person: Struct {
     name: Str<8>;
     age: Int<2>;
 };
 
-def start(Null): Null {
+def main(Void): Void {
     def tom: Person = {"Tom", 23};
     io.println("Age: % \t Name: %", tom.age, tom.name);
 
-    signal(0x60) 0x80;
-    return Null;
+    signal 93 << 64;
+    return Void;
 }
 ```
 
@@ -936,21 +929,20 @@ Age: 23 Name: Tom
 
 ```cpp
 #using "inout"
-#entry @start
 
 def Person: Struct {
     name: Str<8>;
     age: Int<2>;
 };
   
-def start(Null): Null {
+def main(Void): Void {
     def tom: Person = {"Tom", 23};
     tom.name = "Tom";
     tom.age = 22;
     io.println("Age: % \t Name: %", tom.age, tom.name);
 
-    signal(0x60) 0x80;
-    return Null;
+    signal 93 << 64;
+    return Void;
 }
 ```
 
@@ -960,7 +952,6 @@ def start(Null): Null {
 
 ```cpp
 #using "inout"
-#entry @start
 
 pro Person: Struct; // Структура объявлена, но НЕ определена, она всё ещё представляет неполный тип
 
@@ -970,13 +961,13 @@ def Person: Struct {
     age: uInt<1>;
 };
  
-def start(Null): Null {
+def main(Void): Void {
  
     struct person tom = {"Tom", 22};
     io.println("Age: % \t Name: %", tom.age, tom.name);
 
-    signal(0x60) 0x80
-    return Null;
+    signal 93 << 64
+    return Void;
 }
 ```
 
@@ -1006,11 +997,10 @@ io.println("Age: % \t Name: %", tom.age, tom.name);
 
 ```cpp
 #using "inout"
-#entry @start
 
 pro Person: Struct;     // Структура объявлена, но НЕ определена; в данный момент она представляет неполный тип.
   
-def start(Null): Null {
+def main(Void): Void {
     /*
      * В этом месте структура person объявлена, но НЕ определена. Мы не можем определить её переменные или обратиться к её полям.
      * Ошибка: переменная 'tom' имеет инициализатор, но неполный тип.
@@ -1018,8 +1008,8 @@ def start(Null): Null {
      * io.println("Age: % \t Name: %", tom.age, tom.name);
      */
 
-    signal(0x60) 0x80
-    return Null;
+    signal 93 << 64
+    return Void;
 }
 
 // Структура определена, можно использовать её полноценно
@@ -1033,15 +1023,14 @@ def Person: Struct {
 
 ```cpp
 #using "inout"
-#entry @start
 
 pro Person: Struct; // Структура объявлена, но НЕ определена; в данный момент она представляет неполный тип.
   
-def start(Null): Null {
+def main(Void): Void {
     def tom: @Person;   // указатель на структуру person
 
-    signal(0x60) 0x80
-    return Null;
+    signal 93 << 64
+    return Void;
 }
 
 // Структура определена, можно использовать её полноценно
@@ -1059,26 +1048,25 @@ def Person: Struct {
 
 ```cpp
 #using "inout"
-#entry @start
 
 def Person: Struct {
     name: Str<8>;
     age: uInt<1>;
 };
 
-def print_person(Null): Null {
+def print_person(Void): Void {
     def bob: Person = {"Bob", 33};
     io.println("Age: % \t Name: %", bob.age, bob.name);
-    return Null;
+    return Void;
 }
 
-def start(Null): Null {
+def main(Void): Void {
     def tom: Person = {"Tom", 22};
     io.println("Age: % \t Name: %", tom.age, tom.name);
-    print_person(Null);
+    print_person(Void);
 
-    signal(0x60) 0x80;
-    return Null;
+    signal 93 << 64;
+    return Void;
 }
 ```
 
@@ -1088,20 +1076,19 @@ def start(Null): Null {
 
 ```cpp
 #using "inout"
-#entry @start
 
 // Структуру person здесь использовать нельзя, так как она определена в главной функции
-def print_person(Null): Null {
+def print_person(Void): Void {
     /*
      * pro Person: Struct;
      * def bob = {"Bob", 33};
      * io.println("Name: % Age: %", bob.name, bob.age);
      */
-    return Null;
+    return Void;
 }
 
 // Структура person видна только в функции startup с момента её определения
-def start(Null): Null {
+def main(Void): Void {
     def Person: Struct {
         name: Str<8>;
         age: uInt<1>;
@@ -1109,8 +1096,8 @@ def start(Null): Null {
     def tom: Perosn = {"Tom", 22};
     io.println("Age: % \t Name: %", tom.age, tom.name);
 
-    signal(0x60) 0x80;
-    return Null;
+    signal 93 << 64;
+    return Void;
 }
 ```
 
@@ -1118,9 +1105,8 @@ def start(Null): Null {
 
 ```cpp
 #using "inout"
-#entry @start
 
-def start(Null): Null {
+def main(Void): Void {
 
     // Структура person не видна за пределами этого блока кода
     def Person: Struct {
@@ -1133,8 +1119,8 @@ def start(Null): Null {
     // bob: Person = {"Bob", 33};
     // io.println("Age: % \t Name: %", bob.age, bob.name);
 
-    signal(0x60) 0x80;
-    return Null;
+    signal 93 << 64;
+    return Void;
 }
 ```
 
@@ -1146,14 +1132,13 @@ def start(Null): Null {
 
 ```cpp
 #using "inout"
-#entry @start
 
 def Person: Struct {
     name: Str<8>;
     age: uInt<1>;
 };
 
-def start(Null): Null {
+def main(Void): Void {
     def tom: Person = {"Tom", 38};
     // Копируем значения из структуры tom в структуру bob
     def bob: Person = tom;
@@ -1161,8 +1146,8 @@ def start(Null): Null {
     io.println("Age: % \t Name: %", bob.age, bob.name);
     io.println("Age: % \t Name: %", tom.age, tom.name);
 
-    signal(0x60) 0x80;
-    return Null;
+    signal 93 << 64;
+    return Void;
 }
 ```
 
@@ -1218,9 +1203,8 @@ children2 = {12, "Tom"};    // Агрегатная инициализация
 
 ```cpp
 #using "inout"
-#entry @start
 
-def start(Null): Null {
+def main(Void): Void {
     def a: Int<2> = 10;
     def b: Int<2> = 4;
     def c: Int<2> = a == b;     // 0 - числа НЕ равны
@@ -1230,8 +1214,8 @@ def start(Null): Null {
     def result: Int<2> = num == 2 + 3;  // 1 - числа равны
     io.println("result = %", result);   // result = 1
 
-    signal(0x60) 0x80;
-    return Null;
+    signal 93 << 64;
+    return Void;
 }
 ```
 
@@ -1388,9 +1372,8 @@ else -> io.println("A number from 1 to 10");
 
 ```cpp
 #using "inout"
-#entry @start
 
-def start(Null): Null {
+def main(Void): Void {
     def a: Int<2> = 5;
     def b: Int<2> = 8;
     def c: Int<2> = 0;
@@ -1402,8 +1385,8 @@ def start(Null): Null {
 
     io.println("c = %", c); // c = 13
 
-    signal(0x60) 0x80
-    return Null;
+    signal 93 << 64
+    return Void;
 }
 ```
 
@@ -1411,16 +1394,15 @@ def start(Null): Null {
 
 ```cpp
 #using "inout"
-#entry @start
 
-def start(Null): Null {
+def main(Void): Void {
     def a: Int<2> = 5;
     def b: Int<2> = 8;
     def c: Int<2> = (a > b) ? {a - b} : {a + b};
 
     io.println("c = %", c); // c = 13
 
-    signal(0x60) 0x80;
+    signal 93 << 64;
     return;
 }
 ```
@@ -1431,17 +1413,16 @@ def start(Null): Null {
 
 ```cpp
 #using "inout"
-#entry @start
 
-def start(Null): Null {
+def main(Void): Void {
     def a: Int<2> = 5;
     def b: Int<2> = 8;
     def c: Int<2> = a > b ? {a - b} : {a + b};
 
     io.println("%", a > b ? {a - b} : {a + b});
 
-    signal(0x60) 0x80;
-    return Null;
+    signal 93 << 64;
+    return Void;
 }
 ```
 
@@ -1508,17 +1489,16 @@ do (<условие>) {
 
 ```cpp
 #using "inout"
-#entry @start
 
-def start(Null): Null {
+def main(Void): Void {
     def i: Int<1> = 0;
     do (i < 10) {
         io.println("%", i);
         i++;
     }
 
-    signal(0x60) 0x80;
-    return Null;
+    signal 93 << 64;
+    return Void;
 }
 ```
 
@@ -1540,9 +1520,8 @@ del @i;
 
 ```cpp
 #using "inout"
-#entry @start
 
-def start(Null): Null {
+def main(Void): Void {
     def result: Int<1> = zero;
     
     def i: Int<1. = 0;
@@ -1556,8 +1535,8 @@ def start(Null): Null {
     }
     io.println("result = %", result);   // 25 (1+3+5+7+9)
 
-    signal(0x60) 0x80;
-    return Null;
+    signal 93 << 64;
+    return Void;
 }
 ```
 
@@ -1585,9 +1564,9 @@ def <имя_функции>(<список_параметров>): <тип> {
 Любая функция, независимо от типа, должна заканчиваться оператором `return`. Если функция имеет тип возврата, отличный от `void`, она должна возвращать значение.
 
 ```cpp
-def hello(Null): Null {             // Неявно возвращает Void
+def hello(Void): Void {             // Неявно возвращает Void
     io.println("Hello, World!");
-    return Null;
+    return Void;
 }
 ```
 
@@ -1603,16 +1582,15 @@ def hello(Null): Null {             // Неявно возвращает Void
 
 ```cpp
 #using "inout"
-#entry @start
 
 def add(def num1: Int<1>, def num2: Int<1>): Int<2> ->
     return num1 + num2;
 
-def start(Null): Null {
+def main(Void): Void {
     io.println("%", add(1, 2));     // Исправлено: убрана 'i', вероятно, опечатка
 
-    signal(0x60) 0x80;
-    return Null;
+    signal 93 << 64;
+    return Void;
 }
 ```
 
@@ -1622,13 +1600,12 @@ def start(Null): Null {
 
 ```cpp
 #using "inout"
-#entry @start
 
-def start(Null): Null {
+def main(Void): Void {
     io.println("%", add(1, 2));   // Ошибка: add ещё не объявлена
 
-    signal(0x60) 0x80;
-    return Null;
+    signal 93 << 64;
+    return Void;
 }
 
 def add(num1: Int<1>, num2: Int<1>): Int<2> ->
@@ -1651,14 +1628,13 @@ pro add(Int<1>, Int<1>): Int<2>;            // Тип возврата Int (ра
 
 ```cpp
 #using "inout"
-#entry @start
 
 pro add(Int<1>, Int<1>): Int<2>;            // Прототип
 
-def start(Null): Null {
+def main(Void): Void {
     io.println("%", add(1, 2));             // Ok, теперь компилятор знает об add
-    signal(0x60) 0x80;
-    return Null;
+    signal 93 << 64;
+    return Void;
 }
 
 def add                                     // Определение
@@ -1721,19 +1697,6 @@ jump @ptr;
 
 Здесь `@ptr` — это указатель, содержащий адрес, по которому должно продолжиться выполнение программы.
 
-### Точка входа
-
-Функции принципиально работают с метками, и мы можем обращаться к любой функции как к метке.
-
-В директиве препроцессора `entry` мы задаём метку, на которую совершается переход в качестве первого действия программы:
-
-```cpp
-#entry @label
-
-@label:
-/* код ... */
-```
-
 # Динамическая память
 
 При создании массива фиксированного размера для него выделяется определённый объём памяти. Например, предположим, у нас есть массив из пяти элементов:
@@ -1745,10 +1708,12 @@ def numbers[5]: Real<4> = {1.0, 2.0, 3.0, 4.0, 5.0};
 Для этого массива выделяется 5 \* 8 (размер Real) = 20 байт памяти. Таким образом, мы точно знаем, сколько элементов в массиве и сколько памяти он занимает. Однако это не всегда удобно. Иногда необходимо, чтобы количество элементов и, следовательно, размер выделяемой памяти для массива определялись динамически в зависимости от определённых условий. Например, пользователь может ввести размер массива. В этом случае мы можем использовать динамическое выделение памяти для создания массива.
 
 ## Организация памяти программы и структура сегментов
-TODO:
+
+TODO:   Здесь пока ничего нет :(
 
 ## Выделение и освобождение памяти
-TODO:
+
+TODO:   Здесь пока ничего нет :(
 
 ## Управление динамической памятью
 
@@ -1768,25 +1733,24 @@ TODO:
 
 ```cpp
 #using "inout"
-#entry @start
 
-def createPointer(Null): Null {
+def createPointer(Void): Void {
     def p: @Int<2> = alloc(16);
-    if (!p) return Null;// если выделение памяти не удалось, выходим из функции
+    if (!p) return Void;// если выделение памяти не удалось, выходим из функции
 
     @p = 1;
     io.println("%", @p);
     free(p);            // конец блока - освобождаем память
-    return Null;
+    return Void;
 }
 
-def start(Null): Null {
-    createPointer(Null);
-    createPointer(Null);
-    createPointer(Null);
+def main(Void): Void {
+    createPointer(Void);
+    createPointer(Void);
+    createPointer(Void);
 
-    signal(0x60) 0x80;
-    return Null;
+    signal 93 << 64;
+    return Void;
 }
 ```
 
@@ -1798,9 +1762,8 @@ def start(Null): Null {
 
 ```cpp
 #using "inout"
-#entry @start
 
-def createPointer(Null): Int<1> {
+def createPointer(Void): Int<1> {
     io.println("Code block starts");
     
     def p: @Int<2> = alloc(16);
@@ -1813,11 +1776,11 @@ def createPointer(Null): Int<1> {
     return 0;
 }
 
-def start(Null): Null {
-    createPointer(Null);
+def main(Void): Void {
+    createPointer(Void);
 
-    signal(0x60) 0x80;
-    return Null;
+    signal 93 << 64;
+    return Void;
 }
 ```
 
@@ -1829,9 +1792,8 @@ def start(Null): Null {
 
 ```cpp
 #using "inout"
-#entry @start
 
-def createPointer(Null): @Int<1> {
+def createPointer(Void): @Int<1> {
     def static p: @Int<1> = zero;
 
     if (p == zero) {
@@ -1851,7 +1813,7 @@ start(Void) {
     ptr = createPointer();
 
     free(ptr);
-    signal(0x60) 0x80;
+    signal 93 << 64;
     return;
 }
 ```
@@ -1874,39 +1836,37 @@ start(Void) {
 
 ```cpp
 #using "inout"
-#entry @start
 
 def p: @Int<2> = zero;  // глобальный объект
 
-def createPointer(Null): Null {
+def createPointer(Void): Void {
     io.println("%", @p);
     @p++;
-    return Null;
+    return Void;
 }
 
-def start(Null): Null {
+def main(Void): Void {
     p = alloc(16);
     @p = 1;
 
-    createPointer(Null);
-    createPointer(Null);
-    createPointer(Null);
+    createPointer(Void);
+    createPointer(Void);
+    createPointer(Void);
 
     free(p);
-    signal(0x60) 0x80;
-    return Null;
+    signal 93 << 64;
+    return Void;
 }
 ```
 
 Указатель определён как глобальный объект, поэтому динамическая память должна быть освобождена, когда она больше не нужна. Следовательно, функция `free()` вызывается ближе к концу функции.
 
 # Работа с процессором
+
 TODO:   Здесь пока ничего нет :(
 
 ## Сигналы процессора
-TODO:   Здесь пока ничего нет :(
 
-## Регистры процессора
 TODO:   Здесь пока ничего нет :(
 
 # Препроцессор
@@ -1925,7 +1885,7 @@ TODO:   Здесь пока ничего нет :(
 Заменяет строку директивы содержимым указанного файла. Это основа модульности.
 
 ```cpp
-#using "inout"      // включает файл inout.hp из библиотечного пути (/usr/lib/paxsy/x86_64-gnu_linux/lncl/inout обычно)
+#using "inout"      // включает файл inout.hp из библиотечного пути (/usr/lib/paxsy/lnclude/inout обычно)
 #import "file.hp"   // включает файл file.hp из относительного пути ./file.hp
 ```
 
@@ -1984,16 +1944,6 @@ def num: Real<4> = PI;  // Превращается в: num: Real = (3.14159);
 #elif defined(__Linux__)
     // Код для Linux
 #endif
-```
-
-### Точка входа \#entry
-
-Программа начинает обработку кода с директивы `entry`. При запуске программы она выполняет переход на указанную метку.
-
-`entry` — это *точка входа* программы. Если директива не задана в коде, программа не начнёт выполнение.
-
-```cpp
-#entry @start_function  // Переходит к функции start_function
 ```
 
 ### Генерация ошибок компиляции \#error
@@ -2059,12 +2009,12 @@ def message: Str<8>;        // Текстовое сообщение
 /*
  * Звуковой сигнал
  */
-pro beep(def hertz: Int<2>, def msec: Int<2>): Null;
+pro beep(def hertz: Int<2>, def msec: Int<2>): Void;
 
 /*
  * Проверка существования файла
  */
-pro exist_file(def fname: Str<8>): Null;
+pro exist_file(def fname: Str<8>): Void;
 ```
 
 Некорректно:
@@ -2077,12 +2027,12 @@ def zz: Str<8>;             // Нет семантики
 /*
  * Русскоязычные корни
  */
-pro zvuk(def chast: Int<2>, def dlit: Int<2>): Null;
+pro zvuk(def chast: Int<2>, def dlit: Int<2>): Void;
 
 /*
  * Неясная семантика
  */
-pro est_file(def Im: Str<8>): Null;
+pro est_file(def Im: Str<8>): Void;
 ```
 
 ### Регистр и нотация
@@ -2106,7 +2056,7 @@ def compile_data: Str = __date__;
 def cnt_node: Int<2> = zero;    // Количество узлов
 
 /* Удалить узел с номером i из списка узлов */
-pro delete_node(def node: @Int<2>, def i: Int<1>): Null;
+pro delete_node(def node: @Int<2>, def i: Int<1>): Void;
 ```
 
 2. В идентификаторах каждое составляющее слово начинается с заглавной буквы; остальные строчные (PascalCase).
@@ -2115,7 +2065,7 @@ pro delete_node(def node: @Int<2>, def i: Int<1>): Null;
 def CntNode: Int<2> = zero;     // Количество узлов
 
 /* Удалить узел с номером i из списка узлов */
-pro DeleteNode(def Node: @Int<2>, def I: Int<1>): Null;
+pro DeleteNode(def Node: @Int<2>, def I: Int<1>): Void;
 ```
 
 3. Аналогично *2*, за исключением того, что первая буква идентификатора строчная (camelCase).
@@ -2124,7 +2074,7 @@ pro DeleteNode(def Node: @Int<2>, def I: Int<1>): Null;
 def cntNode: Int<2> = zero;     // Количество узлов
 
 /* Удалить узел с номером i из списка узлов */
-pro deleteNode(def node: @Int<2>, def i: Int<1>): Null;
+pro deleteNode(def node: @Int<2>, def i: Int<1>): Void;
 ```
 
 ## Комментарии
