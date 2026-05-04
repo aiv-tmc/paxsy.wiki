@@ -106,9 +106,9 @@ paxsy --debug-info=lexical --debug-info=syntax -c prog main.px
 
 | Flag      | Description |
 |---|---|
-| `-safe`  | Enables safe memory mode.              |
 | `-time`  | Output the time taken for compilation. |
 | `-stats` | Display compilation statistics.        |
+| `-g`     | Enable generating debug information in the output file (analogous to `-g` in GCC). |
 
 # Argument Files (`@filename`)
 
