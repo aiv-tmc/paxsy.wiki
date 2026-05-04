@@ -33,7 +33,6 @@
   - [动态内存管理](#动态内存管理)
 - [与处理器交互](#与处理器交互)
   - [处理器信号](#处理器信号)
-  - [处理器寄存器](#处理器寄存器)
 - [预处理器](#预处理器)
   - [基本原理](#基本原理)
   - [主要预处理器指令](#主要预处理器指令)
@@ -67,19 +66,34 @@ io.println("Hello, World!");
 
 ## 入口点
 
-每个程序的执行都从入口点开始——即在 `entry` 预处理器指令中指定的标签：
+任何程式的入口點都是 `main` 標籤。程式碼從這裡開始執行。它的名稱對於所有程序都是固定的，並且始終相同。
 
 ```cpp
-#entry start
+#using "inout"
 
-start:
-    /* 代码 ... */
+main:
+    /* 代碼 ... */
+    signal 93 << 64;
 ```
 
-要正确退出程序，使用 "signal(0x60) 0x80" 指令。
+您也可以使用 `main` 函數作為標籤：
 
 ```cpp
-signal(0x60) 0x80;
+#using "inout"
+
+def main(Void): Void {
+    io.println("Hello, World!");
+
+exit:
+    signal 93 << 64;
+    return Void;
+}
+```
+
+要正确退出程序，使用 "signal 93 << 64" 指令。
+
+```cpp
+signal 93 << 64;
 ```
 
 有關訊號的更詳細研究，請參閱 [与处理器交互](与处理器交互) 章節。
@@ -95,15 +109,14 @@ signal(0x60) 0x80;
 
 ```cpp
 #using "inout"
-#entry @start
 /*
- * 定义 start 函数
+ * 定义 main 函数
  * 在屏幕上打印消息 "Hello, World!"
  */
-def start(Null): Null {
+def main(Void): Void {
     io.println("Hello, World!");
-    signal(0x60) 0x80;
-    return Null;
+    signal 93 << 64;
+    return Void;
 }
 ```
 
@@ -111,12 +124,11 @@ def start(Null): Null {
 
 ```cpp
 #using "inout"                      // 包含 inout 库
-#entry @start                       // 初始化 start 入口点
 
-def start(Void): Void {             // 定义 start 函数
+def main(Void): Void {              // 定义 main 函数
     io.println("Hello, World!");    // 在屏幕上打印字符串
-    signal(0x60) 0x80;              // 终止程序
-    return Null;                    // 任何函数都必须以 'return' 区域结束
+    signal 93 << 64;                // 终止程序
+    return Void;                    // 任何函数都必须以 'return' 区域结束
 }                                   // 函数结束
 ```
 
@@ -172,8 +184,8 @@ var = 'C';      // var: Char
 ```cpp
 def value: Void = 4; // 注意：给 Void 赋值可能不合逻辑
 
-def function(Null): Null {
-    return /*0*/;   // 通常，返回类型为 Null 的函数不应该返回值
+def function(Void): Void {
+    return /*0*/;   // 通常，返回类型为 Void 的函数不应该返回值
 }
 ```
 
@@ -193,20 +205,6 @@ defx: Int = isReady;       // x = 1 (隐式转换)
 
 ```cpp
 def msg: Str = "Hello, World!";
-```
-
-- `Null` — 空类型。
-
-不能存储任何数据；该类型不占用内存。
-
-```cpp
-def write(def msg: Str=none): Null {
-    io.print("Hello, World!");
-    return Null;
-}
-
-def pow(def num: Int=none): Null ->
-    return num * num;   // 错误：不能对 Null 类型使用 return
 ```
 
 ## 修饰符
@@ -255,9 +253,11 @@ def num: Int = MAX_SIZE;    // num: Int = 100;
 ```
 
 ### close
+
 TODO:   这里目前还没有内容 :(
 
 ### open
+
 TODO:   这里目前还没有内容 :(
 
 ### extern
@@ -276,11 +276,11 @@ def globalCounter: Int = 10;    // 定义
 变量在函数调用之间保留其值。只创建一次。
 
 ```cpp
-def counter(Null): Null {
+def counter(Void): Void {
     def static count: Int = 0;  // 只初始化一次！
     count++;
     io.println("%", count);      // 假设为标准输出
-    return Null;
+    return Void;
 }
 
 counter();                      // 1
@@ -324,7 +324,6 @@ def num: Int<1>;    // 可以存储 0 到 255（如果是 unsigned）或 -128 �
 | Void   | 1            |
 | Bool   | 1            |
 | Str    | 1            |
-| Null   | 0            |
 
 大小说明符可以是一个变量：
 
@@ -340,7 +339,7 @@ def num: Real<size>;    // 声明一个需要 'size' 字节的 Real？这可能�
 引用必须在声明时初始化，并且之后不能更改为引用其他对象，也不能为空。
 
 ```cpp
-def start(Null): Null {
+def main(Void): Void {
     original: Int = 93;
     ref: &Int = original;   // ref 是 original 的引用
     
@@ -348,8 +347,8 @@ def start(Null): Null {
     
     ref2: &Int;             // 错误：引用必须初始化
 
-    signal(0x60) 0x80;
-    return Null;
+    signal 93 << 64;
+    return Void;
 }
 ```
 
@@ -372,21 +371,21 @@ rref = 20;                  // 可以修改
 在函数中通过引用传递参数可以避免复制并允许修改原始对象。
 
 ```cpp
-def swap(def a: &Int, def b: &Int): Null {
+def swap(def a: &Int, def b: &Int): Void {
     // 假设元组赋值语法：{a, b} = {b, a};
     def temp: Int = a;
     a = b;
     b = temp;
-    return Null
+    return Void
 }
 
-def start(Null): Null {
+def main(Void): Void {
     x: Int = 5;
     y: Int = 10;
     swap(&x, &y);
     
-    signal(0x60) 0x80;
-    return Null;
+    signal 93 << 64;
+    return Void;
 }
 ```
 
@@ -399,12 +398,12 @@ def getElement
 ): &Int ->
     return &arr[index];
 
-def start(Null): Null {
+def main(Void): Void {
     def nums[] = {1, 2, 3};
     getElement(@nums, 1) = 42;
     
-    signal(0x60) 0x80;
-    return Null;
+    signal 93 << 64;
+    return Void;
 }
 ```
 
@@ -462,30 +461,30 @@ def ptr_to_ptr: @@Int = @ptr;   // 指向 Int 的指针的指针，value = 42
 通过指针传递：
 
 ```cpp
-def increment(def ptr: @Int): Null {
+def increment(def ptr: @Int): Void {
     (@ptr)++;                   // 修改“外部”变量的值
-    return Null;
+    return Void;
 }
 
-def start(Null): Null {
+def main(Void): Void {
     def a: Int = 5;
     increment(@a);              // 传递地址
 
-    signal(0x60) 0x80;
-    return Null;
+    signal 93 << 64;
+    return Void;
 }
 ```
 
 函数接收指向第一个元素的指针。
 
 ```cpp
-def printArray(def arr: const @Int, def size: Int): Null {
+def printArray(def arr: const @Int, def size: Int): Void {
     def i: Int = 0;
     do (i < size) {
         io.println("%", arr[i]);    // arr[i] 等价于 @(arr + i)
         i++;
     }
-    return Null;
+    return Void;
 }
 ```
 
@@ -673,15 +672,14 @@ age = 20;
 
 ```cpp
 #using "inout"
-#entry @start
 
-def start(Null): Null {
+def main(Void): Void {
     def age: Int;
     age = 28;
     io.println("Age = %", age);
 
-    signal(0x60) 0x80
-    return Null;
+    signal 93 << 64
+    return Void;
 }
 ```
 
@@ -695,14 +693,13 @@ Age = 28
 
 ```cpp
 #using "inout"
-#entry @start
 
-def start(Null): Null {
+def main(Void): Void {
     def age: Int = 28;
     io.println("Age = %", age);
 
-    signal(0x60) 0x80
-    return Null;
+    signal 93 << 64
+    return Void;
 }
 ```
 
@@ -813,14 +810,13 @@ def num2[]: Int = num1;                     // 错误
 
 ```cpp
 #using "inout"
-#entry @start
 
-def start(Null): Null {
+def main(Void): Void {
     def numbers[]: Int = {11, 12, 13, 14};
     io.println("Length: %", sizeof(numbers) / sizeof(numbers[0]));
 
-    signal(0x60) 0x80;
-    return Null;
+    signal 93 << 64;
+    return Void;
 }
 ```
 
@@ -860,20 +856,18 @@ def Person: Struct {
 定义结构体后，我们就可以使用它。首先，我们可以定义一个结构体对象——本质上是一个普通变量，它将表示上面创建的类型：
 
 ```cpp
-#entry @start
-
 // 定义 person 结构体
 def Person: Struct {
     name: Str<8>;
     age: Int<2>;
 };
 
-def start(Null): Null {
+def main(Void): Void {
     // 定义一个表示 person 结构体的变量
     def tom: Person;
 
-    signal(0x60) 0x80;
-    return Null;
+    signal 93 << 64;
+    return Void;
 }
 ```
 
@@ -910,19 +904,18 @@ def tom: Person = {.name="Tom", .age=23};
 
 ```cpp
 #using "inout"
-#entry @start
 
 def Person: Struct {
     name: Str<8>;
     age: Int<2>;
 };
 
-def start(Null): Null {
+def main(Void): Void {
     def tom: Person = {"Tom", 23};
     io.println("Age: % \t Name: %", tom.age, tom.name);
 
-    signal(0x60) 0x80;
-    return Null;
+    signal 93 << 64;
+    return Void;
 }
 ```
 
@@ -936,21 +929,20 @@ Age: 23 Name: Tom
 
 ```cpp
 #using "inout"
-#entry @start
 
 def Person: Struct {
     name: Str<8>;
     age: Int<2>;
 };
   
-def start(Null): Null {
+def main(Void): Void {
     def tom: Person = {"Tom", 23};
     tom.name = "Tom";
     tom.age = 22;
     io.println("Age: % \t Name: %", tom.age, tom.name);
 
-    signal(0x60) 0x80;
-    return Null;
+    signal 93 << 64;
+    return Void;
 }
 ```
 
@@ -960,7 +952,6 @@ def start(Null): Null {
 
 ```cpp
 #using "inout"
-#entry @start
 
 pro Person: Struct; // 结构体已声明但未定义，它仍然表示一个不完整类型
 
@@ -970,13 +961,13 @@ def Person: Struct {
     age: uInt<1>;
 };
  
-def start(Null): Null {
+def main(Void): Void {
  
     struct person tom = {"Tom", 22};
     io.println("Age: % \t Name: %", tom.age, tom.name);
 
-    signal(0x60) 0x80
-    return Null;
+    signal 93 << 64
+    return Void;
 }
 ```
 
@@ -1006,11 +997,10 @@ io.println("Age: % \t Name: %", tom.age, tom.name);
 
 ```cpp
 #using "inout"
-#entry @start
 
 pro Person: Struct;     // 结构体已声明，但未定义；此时它表示一个不完整类型。
   
-def start(Null): Null {
+def main(Void): Void {
     /*
      * 此时 person 结构体已声明，但未定义。我们不能定义其变量或访问其字段。
      * 错误：变量 'tom' 有初始化器但类型不完整。
@@ -1018,8 +1008,8 @@ def start(Null): Null {
      * io.println("Age: % \t Name: %", tom.age, tom.name);
      */
 
-    signal(0x60) 0x80
-    return Null;
+    signal 93 << 64
+    return Void;
 }
 
 // 结构体已定义，可以完全使用它
@@ -1033,15 +1023,14 @@ def Person: Struct {
 
 ```cpp
 #using "inout"
-#entry @start
 
 pro Person: Struct; // 结构体已声明，但未定义；此时它表示一个不完整类型。
   
-def start(Null): Null {
+def main(Void): Void {
     def tom: @Person;   // 指向 person 结构体的指针
 
-    signal(0x60) 0x80
-    return Null;
+    signal 93 << 64
+    return Void;
 }
 
 // 结构体已定义，可以完全使用它
@@ -1059,26 +1048,25 @@ def Person: Struct {
 
 ```cpp
 #using "inout"
-#entry @start
 
 def Person: Struct {
     name: Str<8>;
     age: uInt<1>;
 };
 
-def print_person(Null): Null {
+def print_person(Void): Void {
     def bob: Person = {"Bob", 33};
     io.println("Age: % \t Name: %", bob.age, bob.name);
-    return Null;
+    return Void;
 }
 
-def start(Null): Null {
+def main(Void): Void {
     def tom: Person = {"Tom", 22};
     io.println("Age: % \t Name: %", tom.age, tom.name);
-    print_person(Null);
+    print_person(Void);
 
-    signal(0x60) 0x80;
-    return Null;
+    signal 93 << 64;
+    return Void;
 }
 ```
 
@@ -1088,20 +1076,19 @@ def start(Null): Null {
 
 ```cpp
 #using "inout"
-#entry @start
 
 // 此处不能使用 person 结构体，因为它是在主函数中定义的
-def print_person(Null): Null {
+def print_person(Void): Void {
     /*
      * pro Person: Struct;
      * def bob = {"Bob", 33};
      * io.println("Name: % Age: %", bob.name, bob.age);
      */
-    return Null;
+    return Void;
 }
 
 // person 结构体仅在 startup 函数中从其定义点开始可见
-def start(Null): Null {
+def main(Void): Void {
     def Person: Struct {
         name: Str<8>;
         age: uInt<1>;
@@ -1109,8 +1096,8 @@ def start(Null): Null {
     def tom: Perosn = {"Tom", 22};
     io.println("Age: % \t Name: %", tom.age, tom.name);
 
-    signal(0x60) 0x80;
-    return Null;
+    signal 93 << 64;
+    return Void;
 }
 ```
 
@@ -1118,9 +1105,8 @@ def start(Null): Null {
 
 ```cpp
 #using "inout"
-#entry @start
 
-def start(Null): Null {
+def main(Void): Void {
 
     // person 结构体在此代码块之外不可见
     def Person: Struct {
@@ -1133,8 +1119,8 @@ def start(Null): Null {
     // bob: Person = {"Bob", 33};
     // io.println("Age: % \t Name: %", bob.age, bob.name);
 
-    signal(0x60) 0x80;
-    return Null;
+    signal 93 << 64;
+    return Void;
 }
 ```
 
@@ -1146,14 +1132,13 @@ def start(Null): Null {
 
 ```cpp
 #using "inout"
-#entry @start
 
 def Person: Struct {
     name: Str<8>;
     age: uInt<1>;
 };
 
-def start(Null): Null {
+def main(Void): Void {
     def tom: Person = {"Tom", 38};
     // 将 tom 结构体的值复制到 bob 结构体
     def bob: Person = tom;
@@ -1161,8 +1146,8 @@ def start(Null): Null {
     io.println("Age: % \t Name: %", bob.age, bob.name);
     io.println("Age: % \t Name: %", tom.age, tom.name);
 
-    signal(0x60) 0x80;
-    return Null;
+    signal 93 << 64;
+    return Void;
 }
 ```
 
@@ -1218,9 +1203,8 @@ children2 = {12, "Tom"};    // 聚合初始化
 
 ```cpp
 #using "inout"
-#entry @start
 
-def start(Null): Null {
+def main(Void): Void {
     def a: Int<2> = 10;
     def b: Int<2> = 4;
     def c: Int<2> = a == b;     // 0 - 数字不相等
@@ -1230,8 +1214,8 @@ def start(Null): Null {
     def result: Int<2> = num == 2 + 3;  // 1 - 数字相等
     io.println("result = %", result);   // result = 1
 
-    signal(0x60) 0x80;
-    return Null;
+    signal 93 << 64;
+    return Void;
 }
 ```
 
@@ -1388,9 +1372,8 @@ else -> io.println("A number from 1 to 10");
 
 ```cpp
 #using "inout"
-#entry @start
 
-def start(Null): Null {
+def main(Void): Void {
     def a: Int<2> = 5;
     def b: Int<2> = 8;
     def c: Int<2> = 0;
@@ -1402,8 +1385,8 @@ def start(Null): Null {
 
     io.println("c = %", c); // c = 13
 
-    signal(0x60) 0x80
-    return Null;
+    signal 93 << 64
+    return Void;
 }
 ```
 
@@ -1411,16 +1394,15 @@ def start(Null): Null {
 
 ```cpp
 #using "inout"
-#entry @start
 
-def start(Null): Null {
+def main(Void): Void {
     def a: Int<2> = 5;
     def b: Int<2> = 8;
     def c: Int<2> = (a > b) ? {a - b} : {a + b};
 
     io.println("c = %", c); // c = 13
 
-    signal(0x60) 0x80;
+    signal 93 << 64;
     return;
 }
 ```
@@ -1431,17 +1413,16 @@ def start(Null): Null {
 
 ```cpp
 #using "inout"
-#entry @start
 
-def start(Null): Null {
+def main(Void): Void {
     def a: Int<2> = 5;
     def b: Int<2> = 8;
     def c: Int<2> = a > b ? {a - b} : {a + b};
 
     io.println("%", a > b ? {a - b} : {a + b});
 
-    signal(0x60) 0x80;
-    return Null;
+    signal 93 << 64;
+    return Void;
 }
 ```
 
@@ -1508,17 +1489,16 @@ do (<条件>) {
 
 ```cpp
 #using "inout"
-#entry @start
 
-def start(Null): Null {
+def main(Void): Void {
     def i: Int<1> = 0;
     do (i < 10) {
         io.println("%", i);
         i++;
     }
 
-    signal(0x60) 0x80;
-    return Null;
+    signal 93 << 64;
+    return Void;
 }
 ```
 
@@ -1540,9 +1520,8 @@ del @i;
 
 ```cpp
 #using "inout"
-#entry @start
 
-def start(Null): Null {
+def main(Void): Void {
     def result: Int<1> = zero;
     
     def i: Int<1. = 0;
@@ -1556,8 +1535,8 @@ def start(Null): Null {
     }
     io.println("result = %", result);   // 25 (1+3+5+7+9)
 
-    signal(0x60) 0x80;
-    return Null;
+    signal 93 << 64;
+    return Void;
 }
 ```
 
@@ -1585,9 +1564,9 @@ def <函数名>(<参数列表>): <类型> {
 任何函数，无论类型如何，都必须以 `return` 语句结束。如果函数的返回类型不是 `void`，则必须返回一个值。
 
 ```cpp
-def hello(Null): Null {             // 隐式返回 Void
+def hello(Void): Void {             // 隐式返回 Void
     io.println("Hello, World!");
-    return Null;
+    return Void;
 }
 ```
 
@@ -1603,16 +1582,15 @@ def hello(Null): Null {             // 隐式返回 Void
 
 ```cpp
 #using "inout"
-#entry @start
 
 def add(def num1: Int<1>, def num2: Int<1>): Int<2> ->
     return num1 + num2;
 
-def start(Null): Null {
+def main(Void): Void {
     io.println("%", add(1, 2));     // 更正：移除了 'i'，可能是笔误
 
-    signal(0x60) 0x80;
-    return Null;
+    signal 93 << 64;
+    return Void;
 }
 ```
 
@@ -1622,13 +1600,12 @@ def start(Null): Null {
 
 ```cpp
 #using "inout"
-#entry @start
 
-def start(Null): Null {
+def main(Void): Void {
     io.println("%", add(1, 2));   // 错误：add 尚未声明
 
-    signal(0x60) 0x80;
-    return Null;
+    signal 93 << 64;
+    return Void;
 }
 
 def add(num1: Int<1>, num2: Int<1>): Int<2> ->
@@ -1651,14 +1628,13 @@ pro add(Int<1>, Int<1>): Int<2>;            // 返回类型 Int (大小未指定
 
 ```cpp
 #using "inout"
-#entry @start
 
 pro add(Int<1>, Int<1>): Int<2>;            // 原型
 
-def start(Null): Null {
+def main(Void): Void {
     io.println("%", add(1, 2));             // 正确，现在编译器知道 add
-    signal(0x60) 0x80;
-    return Null;
+    signal 93 << 64;
+    return Void;
 }
 
 def add                                     // 定义
@@ -1721,19 +1697,6 @@ jump @ptr;
 
 这里 `@ptr` 是一个指针，包含程序应继续执行的地址。
 
-### 入口点
-
-函数在根本上使用标签，我们可以像引用标签一样引用任何函数。
-
-在预处理器指令 `entry` 中，我们设置一个标签，作为程序的第一步操作进行跳转：
-
-```cpp
-#entry @label
-
-@label:
-/* 代码 ... */
-```
-
 # 动态内存
 
 创建固定大小的数组时，会为其分配特定数量的内存。例如，假设我们有一个包含五个元素的数组：
@@ -1745,10 +1708,12 @@ def numbers[5]: Real<4> = {1.0, 2.0, 3.0, 4.0, 5.0};
 这个数组分配了 5 \* 8（Real 的大小）= 20 字节的内存。这样，我们确切地知道数组中有多少元素以及它占用多少内存。然而，这并不总是方便的。有时，需要根据某些条件动态确定元素的数量以及因此需要为数组分配的内存大小。例如，用户可能会输入数组的大小。在这种情况下，我们可以使用动态内存分配来创建数组。
 
 ## 程序内存组织与段结构
-TODO:
+
+TODO:   这里目前还没有内容 :(
 
 ## 内存分配与释放
-TODO:
+
+TODO:   这里目前还没有内容 :(
 
 ## 动态内存管理
 
@@ -1768,25 +1733,24 @@ TODO:
 
 ```cpp
 #using "inout"
-#entry @start
 
-def createPointer(Null): Null {
+def createPointer(Void): Void {
     def p: @Int<2> = alloc(16);
-    if (!p) return Null;// 如果内存分配失败，退出函数
+    if (!p) return Void;// 如果内存分配失败，退出函数
 
     @p = 1;
     io.println("%", @p);
     free(p);            // 块结束 - 释放内存
-    return Null;
+    return Void;
 }
 
-def start(Null): Null {
-    createPointer(Null);
-    createPointer(Null);
-    createPointer(Null);
+def main(Void): Void {
+    createPointer(Void);
+    createPointer(Void);
+    createPointer(Void);
 
-    signal(0x60) 0x80;
-    return Null;
+    signal 93 << 64;
+    return Void;
 }
 ```
 
@@ -1798,9 +1762,8 @@ def start(Null): Null {
 
 ```cpp
 #using "inout"
-#entry @start
 
-def createPointer(Null): Int<1> {
+def createPointer(Void): Int<1> {
     io.println("Code block starts");
     
     def p: @Int<2> = alloc(16);
@@ -1813,11 +1776,11 @@ def createPointer(Null): Int<1> {
     return 0;
 }
 
-def start(Null): Null {
-    createPointer(Null);
+def main(Void): Void {
+    createPointer(Void);
 
-    signal(0x60) 0x80;
-    return Null;
+    signal 93 << 64;
+    return Void;
 }
 ```
 
@@ -1829,9 +1792,8 @@ def start(Null): Null {
 
 ```cpp
 #using "inout"
-#entry @start
 
-def createPointer(Null): @Int<1> {
+def createPointer(Void): @Int<1> {
     def static p: @Int<1> = zero;
 
     if (p == zero) {
@@ -1851,7 +1813,7 @@ start(Void) {
     ptr = createPointer();
 
     free(ptr);
-    signal(0x60) 0x80;
+    signal 93 << 64;
     return;
 }
 ```
@@ -1874,39 +1836,37 @@ start(Void) {
 
 ```cpp
 #using "inout"
-#entry @start
 
 def p: @Int<2> = zero;  // 全局对象
 
-def createPointer(Null): Null {
+def createPointer(Void): Void {
     io.println("%", @p);
     @p++;
-    return Null;
+    return Void;
 }
 
-def start(Null): Null {
+def main(Void): Void {
     p = alloc(16);
     @p = 1;
 
-    createPointer(Null);
-    createPointer(Null);
-    createPointer(Null);
+    createPointer(Void);
+    createPointer(Void);
+    createPointer(Void);
 
     free(p);
-    signal(0x60) 0x80;
-    return Null;
+    signal 93 << 64;
+    return Void;
 }
 ```
 
 指针被定义为全局对象，因此动态内存必须在不需使用时释放。因此，`free()` 函数在函数结束附近被调用。
 
 # 与处理器交互
+
 TODO:   这里目前还没有内容 :(
 
 ## 处理器信号
-TODO:   这里目前还没有内容 :(
 
-## 处理器寄存器
 TODO:   这里目前还没有内容 :(
 
 # 预处理器
@@ -1925,7 +1885,7 @@ TODO:   这里目前还没有内容 :(
 用指定文件的内容替换指令行。这是模块化的基础。
 
 ```cpp
-#using "inout"      // 包含来自库路径的文件 inout.hp（通常为 /usr/lib/paxsy/x86_64-gnu_linux/lncl/inout）
+#using "inout"      // 包含来自库路径的文件 inout.hp（通常为 /usr/lib/paxsy/lnclude/inout）
 #import "file.hp"   // 包含来自相对路径 ./file.hp 的文件 file.hp
 ```
 
@@ -1984,16 +1944,6 @@ def num: Real<4> = PI;  // 变为：num: Real = (3.14159);
 #elif defined(__Linux__)
     // Linux 代码
 #endif
-```
-
-### 入口点 \#entry
-
-程序从 `entry` 指令开始处理代码。程序启动时，会跳转到指定的标签。
-
-`entry` 是程序的 *入口点*。如果代码中未设置该指令，程序将不会开始执行。
-
-```cpp
-#entry @start_function  // 跳转到函数 start_function
 ```
 
 ### 生成编译错误 \#error
@@ -2059,12 +2009,12 @@ def message: Str<8>;        // 文本消息
 /*
  * 声音信号
  */
-pro beep(def hertz: Int<2>, def msec: Int<2>): Null;
+pro beep(def hertz: Int<2>, def msec: Int<2>): Void;
 
 /*
  * 检查文件是否存在
  */
-pro exist_file(def fname: Str<8>): Null;
+pro exist_file(def fname: Str<8>): Void;
 ```
 
 不正确：
@@ -2077,12 +2027,12 @@ def zz: Str<8>;             // 无语义
 /*
  * 中文字根
  */
-pro shengyin(def chast: Int<2>, def dlit: Int<2>): Null;
+pro shengyin(def chast: Int<2>, def dlit: Int<2>): Void;
 
 /*
  * 语义不清
  */
-pro est_file(def Im: Str<8>): Null;
+pro est_file(def Im: Str<8>): Void;
 ```
 
 ### 大小写与记号
@@ -2106,7 +2056,7 @@ def compile_data: Str = __date__;
 def cnt_node: Int<2> = zero;    // 节点计数
 
 /* 从节点列表中删除编号为 i 的节点 */
-pro delete_node(def node: @Int<2>, def i: Int<1>): Null;
+pro delete_node(def node: @Int<2>, def i: Int<1>): Void;
 ```
 
 2. 标识符中每个组成单词以大写字母开头；其余为小写 (PascalCase)。
@@ -2115,7 +2065,7 @@ pro delete_node(def node: @Int<2>, def i: Int<1>): Null;
 def CntNode: Int<2> = zero;     // 节点计数
 
 /* 从节点列表中删除编号为 i 的节点 */
-pro DeleteNode(def Node: @Int<2>, def I: Int<1>): Null;
+pro DeleteNode(def Node: @Int<2>, def I: Int<1>): Void;
 ```
 
 3. 类似 *2*，只是标识符的第一个字母为小写 (camelCase)。
@@ -2124,7 +2074,7 @@ pro DeleteNode(def Node: @Int<2>, def I: Int<1>): Null;
 def cntNode: Int<2> = zero;     // 节点计数
 
 /* 从节点列表中删除编号为 i 的节点 */
-pro deleteNode(def node: @Int<2>, def i: Int<1>): Null;
+pro deleteNode(def node: @Int<2>, def i: Int<1>): Void;
 ```
 
 ## 注释
