@@ -106,9 +106,9 @@ paxsy --debug-info=lexical --debug-info=syntax -c prog main.px
 
 | 标志 | 描述 |
 |---|---|
-| `-safe`  | 启用安全内存模式。 |
 | `-time`  | 输出编译所用时间。 |
 | `-stats` | 显示编译统计信息。 |
+| `-g`     | 在输出文件中生成调试信息（类似 GCC 的 `-g`）。 |
 
 # <a id="argument-files-filename"></a> 参数文件 (`@filename`)
 
