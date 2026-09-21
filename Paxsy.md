@@ -15,10 +15,10 @@ It is intended for operating system kernels, device drivers, embedded firmware, 
 
 | Document | Contents |
 | --- | --- |
-| [Language Specification](https://github.com/aiv-tmc/paxsy/wiki/Paxsy-Language-Specification) | The authoritative description of Paxsy: syntax, semantics, data types, memory model, `comptime`, modules, concurrency, and inline assembly. |
-| [Standard Library Reference](https://github.com/aiv-tmc/paxsy/wiki/Paxsy-Standard-Library-Reference) | Every `std::` module: console I/O, strings, Unicode, dynamic arrays, math, files, networking, HTTP, JSON, graphics, audio, threads, and more. |
-| [Toolchain User Manual](https://github.com/aiv-tmc/paxsy/wiki/Paxsy-Toolchain-User-Manual) | The `paxsy` compiler, the `<project>.toml` configuration file, build/run/test/debug/publish commands, and the `paxsy-lib` package manager. |
-| [Code Style Guide](https://github.com/aiv-tmc/paxsy/wiki/Paxsy-Code-Style-Guide) | The conventions used across the standard library, the compiler, and user projects: formatting, naming, error handling, resource management, and anti-patterns. |
+| [Language Specification](https://github.com/aiv-tmc/paxsy/wiki/Language-Specification) | The authoritative description of Paxsy: syntax, semantics, data types, memory model, `comptime`, modules, concurrency, and inline assembly. |
+| [Standard Library Reference](https://github.com/aiv-tmc/paxsy/wiki/Standard-Library-Reference) | Every `std::` module: console I/O, strings, Unicode, dynamic arrays, math, files, networking, HTTP, JSON, graphics, audio, threads, and more. |
+| [Toolchain User Manual](https://github.com/aiv-tmc/paxsy/wiki/Toolchain-User-Manual) | The `paxsy` compiler, the `<project>.toml` configuration file, build/run/test/debug/publish commands, and the `paxsy-lib` package manager. |
+| [Code Style Guide](https://github.com/aiv-tmc/paxsy/wiki/Code-Style-Guide) | The conventions used across the standard library, the compiler, and user projects: formatting, naming, error handling, resource management, and anti-patterns. |
 
 ## Quick Start
 
@@ -62,7 +62,7 @@ func main(): Void! {
 
 ## Learn More
 
-- New to Paxsy? Start with the [preface of the Language Specification](https://github.com/aiv-tmc/paxsy/wiki/Paxsy-Language-Specification), which introduces every concept from first principles.
-- Writing code? Keep the [Code Style Guide](https://github.com/aiv-tmc/paxsy/wiki/Paxsy-Code-Style-Guide) open — the highest-priority rules are summarised in its postscript.
-- Setting up a build? The [Toolchain User Manual](https://github.com/aiv-tmc/paxsy/wiki/Paxsy-Toolchain-User-Manual) describes the project layout, the configuration file, and every command.
-- Looking for a function? The [Standard Library Reference](https://github.com/aiv-tmc/paxsy/wiki/Paxsy-Standard-Library-Reference) lists every module, its functions, signatures, error codes, and ownership rules.
+- New to Paxsy? Start with the [preface of the Language Specification](https://github.com/aiv-tmc/paxsy/wiki/Language-Specification), which introduces every concept from first principles.
+- Writing code? Keep the [Code Style Guide](https://github.com/aiv-tmc/paxsy/wiki/Code-Style-Guide) open — the highest-priority rules are summarised in its postscript.
+- Setting up a build? The [Toolchain User Manual](https://github.com/aiv-tmc/paxsy/wiki/Toolchain-User-Manual) describes the project layout, the configuration file, and every command.
+- Looking for a function? The [Standard Library Reference](https://github.com/aiv-tmc/paxsy/wiki/Standard-Library-Reference) lists every module, its functions, signatures, error codes, and ownership rules.
