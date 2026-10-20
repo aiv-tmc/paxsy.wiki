@@ -928,7 +928,7 @@ routine {
         }
         results <- process(job);
     }
-};
+}
 ```
 
 ### `async` and `await`
