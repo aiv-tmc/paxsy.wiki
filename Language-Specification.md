@@ -1182,7 +1182,7 @@ A `routine` is a lightweight process:
 ```
 routine {
     // ...
-};
+}
 ```
 
 The block is the body of the routine. It may send and receive on channels, perform computations, and call functions. It captures its surrounding variables by value. A routine does not return a value; there is no `await` for a routine.
@@ -1223,7 +1223,7 @@ func main(): Void {
             jobs <- i;
         }
         close jobs;
-    };
+    }
 
     routine {
         for 0.. |i| {
@@ -1232,7 +1232,7 @@ func main(): Void {
             results <- job * job;
         }
         close results;
-    };
+    }
 
     for 0.. |i| {
         let r = <- results;
@@ -1255,12 +1255,12 @@ func main(): Void {
     routine {
         for 1..10 |i| { a <- i; }
         close a;
-    };
+    }
 
     routine {
         for 1..10 |i| { b <- i; }
         close b;
-    };
+    }
 
     routine {
         for 1..20 |i| {
@@ -1274,7 +1274,7 @@ func main(): Void {
             }
         }
         done <- {};
-    };
+    }
 
     await done;
 }
@@ -1360,7 +1360,7 @@ func main(): Void! {
             jobs <- job;
         }
         close jobs;
-    };
+    }
 
     // The loop variable `w` is used only to control the number of iterations.
     for 1..4 |w| {
@@ -1373,7 +1373,7 @@ func main(): Void! {
                 };
                 outcomes <- outcome;
             }
-        };
+        }
     }
 
     let collected: Int32 = 0;
