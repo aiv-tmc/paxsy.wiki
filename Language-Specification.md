@@ -139,18 +139,6 @@ let b: Int32 = @p;     // b is 10
 
 The `@` operator binds tightly to its operand, so `@p` is the value pointed to by `p`, and `@p + 1` is that value plus one.
 
-Paxsy provides **nullable types**, written with the suffix `?`. A nullable type `T?` may hold a value of type `T` or the special value `none`. The value `none` means that the variable has no meaningful value. When a variable of nullable type is assigned `none`, the memory that holds the variable is not modified; the variable retains whatever bit pattern was already present, which is commonly called machine garbage. This behaviour allows a program to declare a variable of nullable type without paying the cost of initialising it, and to indicate explicitly that the variable's current contents are not meaningful. Assigning `none` to a variable of non-nullable type is a compile-time error. Comparing a nullable value to `none` is the way to test whether it has been assigned a meaningful value. The following statements illustrate:
-
-```
-let a: Int32? = none;      // a contains machine garbage
-let b: Int32? = 5;         // b contains the value 5
-if b != none {
-    // b has a meaningful value
-}
-```
-
-The value `none` is not the same as the zero pointer. The zero pointer is a pointer whose value is zero; the value `none` is a marker that a variable of nullable type has no meaningful value. The two concepts are distinct and are used in different contexts.
-
 Paxsy provides **error-carrying types**, written with the suffix `!`. A type `T!` may hold either a value of type `T` or an error value. A function whose return type is suffixed with `!` may return an error instead of a value. Error-carrying types are the foundation of Paxsy's error handling model and are described in full in the section on functions.
 
 A **string literal** is a sequence of characters enclosed in double quotes. The type of a string literal is `Char[]`, which is a null-terminated array of `Char` values. The null terminator is a `Char` value equal to zero that follows the last character of the string. String literals support **interpolation**: inside the string, an expression enclosed in `{` and `}` is evaluated, converted to a string representation, and inserted at that position. The following statements illustrate:
@@ -201,13 +189,7 @@ let z = "hello";    // Char[]
 
 Variables in Paxsy are mutable by default. There is no `const` or `final` keyword for variables; immutability is achieved by simply not assigning to the variable after its initialisation. The compiler does not enforce immutability.
 
-A variable of nullable type may be declared without an initial value:
-
-```
-let x: Int32?;
-```
-
-Such a variable is implicitly `none`, meaning that its contents are whatever bit pattern was already present in the memory. A variable of non-nullable type declared without an initial value is uninitialised and cannot be read until it is assigned.
+A variable declared without an initial value is uninitialised and cannot be read until it is assigned. The compiler reports an error if a variable is read before it has been assigned a value.
 
 Multiple variables may be declared in a single `let` statement using parentheses:
 
@@ -458,7 +440,7 @@ The result of the expression has the wider type, and the value of the narrower o
 
 The bitwise operators are `~` for bitwise NOT, `&` for bitwise AND, `$` for bitwise OR, `^` for bitwise XOR, `<<` for left shift, `>>` for arithmetic right shift, and `>>>` for logical right shift. The operator `<<<` is also provided as a synonym for `<<`. The compound assignment forms `&=`, `$=`, `^=`, `<<=`, `>>=`, and `>>>=` are also provided. Bitwise operators apply only to integer types. An arithmetic right shift of a negative value fills the vacated high bits with copies of the sign bit; a logical right shift fills them with zero.
 
-The comparison operators are `==` for equality, `<>` for inequality, `<` for less than, `>` for greater than, `<=` for less than or equal to, and `>=` for greater than or equal to. They produce a `Bool` value. The logical operators are `and`, `or`, and `not`. The `and` operator returns `true` if both operands are `true`, the `or` operator returns `true` if at least one operand is `true`, and the `not` operator returns the negation of its operand. Both `and` and `or` short-circuit: the right operand is evaluated only if the left operand does not determine the result.
+The comparison operators are `==` for equality, `!=` for inequality, `<` for less than, `>` for greater than, `<=` for less than or equal to, and `>=` for greater than or equal to. They produce a `Bool` value. The logical operators are `and`, `or`, and `not`. The `and` operator returns `true` if both operands are `true`, the `or` operator returns `true` if at least one operand is `true`, and the `not` operator returns the negation of its operand. Both `and` and `or` short-circuit: the right operand is evaluated only if the left operand does not determine the result.
 
 The `as` operator performs a type conversion. It may convert between any two types, and the compiler generates the appropriate instructions. A conversion from a wider integer type to a narrower one truncates the high bits. A conversion from a signed to an unsigned type reinterprets the bits. A conversion from a floating-point type to an integer type truncates the fractional part. A conversion from an integer type to a floating-point type rounds to the nearest representable value. A conversion between a pointer type and an integer type reinterprets the address as an integer. The programmer is responsible for ensuring that the conversion is meaningful; the compiler performs the conversion as requested and does not insert runtime checks. The `as` operator always produces a value of the destination type and never modifies the source operand.
 
@@ -480,7 +462,7 @@ The following table lists the operators in order of decreasing precedence. Opera
 | | `&` | Left to right |
 | | `^` | Left to right |
 | | `$` | Left to right |
-| | `==` `<>` `<` `>` `<=` `>=` | Left to right |
+| | `==` `!=` `<` `>` `<=` `>=` | Left to right |
 | | `and` | Left to right |
 | | `or` | Left to right |
 | Lowest | `<-` | Right to left |
@@ -1414,7 +1396,7 @@ The program illustrates the interaction of Paxsy's concurrency model with its er
 
 Paxsy is a language built around a small number of firm design commitments. It compiles to native code, provides manual memory management, treats errors as values, evaluates code at compile time when asked, and offers two complementary models of concurrency, both of which communicate through typed channels rather than shared memory. The language is statically typed, with a type system that infers the most compact representation for values from the way they are written and then fixes that choice permanently. The type families `Int`, `UInt`, `Real`, and `Char`, together with `Auto`, give the programmer both control and convenience without forcing a choice between the two.
 
-Several features that are common in other systems languages are deliberately absent. There is no garbage collector, because Paxsy targets domains where pauses and unpredictable memory usage are unacceptable. There is no `null` keyword, because the zero pointer and the `none` value together cover the cases that a null value would otherwise need to cover, without introducing a special value that must be checked at every use. There are no lifetimes, because Paxsy does not attempt to prove memory safety through a borrow checker; instead, it relies on explicit ownership conventions and the discipline of the programmer. There is no function overloading, because the full name of a function is its identity, and a single name should refer to a single function. These absences are not gaps; they are the result of choices about what a systems language should be.
+Several features that are common in other systems languages are deliberately absent. There is no garbage collector, because Paxsy targets domains where pauses and unpredictable memory usage are unacceptable. There is no `null` keyword, because the zero pointer covers the cases that a null value would otherwise need to cover, without introducing a special value that must be checked at every use. There are no lifetimes, because Paxsy does not attempt to prove memory safety through a borrow checker; instead, it relies on explicit ownership conventions and the discipline of the programmer. There is no function overloading, because the full name of a function is its identity, and a single name should refer to a single function. These absences are not gaps; they are the result of choices about what a systems language should be.
 
 The concurrency model is similarly deliberate. Lightweight processes are cooperative, so a routine that never yields cannot starve its peers; native threads are parallel, so CPU-bound work can use multiple cores. Both capture by value, so no two entities share mutable state, and both communicate through channels, so the flow of data is explicit in the source code. The result is a language in which concurrent programs are written the same way as sequential programs, with the additional vocabulary of channels and routines, and in which the compiler can reason about the behaviour of concurrent code without the complexity of a full memory model for shared mutable state.
 
