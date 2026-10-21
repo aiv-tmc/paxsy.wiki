@@ -214,14 +214,13 @@ Spacing around operators and keywords follows the rules in the following table. 
 | Context | Rule | Example |
 | --- | --- | --- |
 | Keywords | One space after `if`, `while`, `for`, `match`, `return`, `func`, `let`, `comptime`, `routine`, `async`, `await`, `select`, `close`, `defer`, `pass` | `if condition {` |
-| Binary operators | One space on each side of `=`, `+`, `-`, `*`, `/`, `%`, `==`, `<>`, `<`, `>`, `<=`, `>=`, `and`, `or`, `as`, `$`, `&`, `^`, `<<`, `>>`, `>>>`, `<-` | `a + b`, `x as Int32` |
+| Binary operators | One space on each side of `=`, `+`, `-`, `*`, `/`, `%`, `==`, `!=`, `<`, `>`, `<=`, `>=`, `and`, `or`, `as`, `$`, `&`, `^`, `<<`, `>>`, `>>>`, `<-` | `a + b`, `x as Int32` |
 | Unary operators | No space after `@`, `&` (address-of), `~`, `not`, unary `-` | `@ptr`, `&value`, `not flag` |
 | Error suffix | No space between the type and `!` | `Int32!`, `Void!` |
 | Semicolons | No space before `;` | `let x = 5;` |
 | Commas | One space after each comma in a list | `{1, 2, 3}` |
 | Type annotations | No space before `:`; one space after | `let x: Int32` |
 | Pointer types | No space between `&` and the type | `let p: &Int32` |
-| Nullable types | No space between the type and `?` | `let x: Int32?` |
 | Array types | The size follows the element type, in brackets | `let x: Int32[4]` |
 
 The following code demonstrates the correct application of these rules:
@@ -588,22 +587,6 @@ The following code is not acceptable, because it attempts to free memory that wa
 ```
 let arr: Int32[10];
 free arr;   // ERROR: arr is stack-allocated
-```
-
-### Nullable Types
-
-A nullable type, written with the suffix `?`, may hold either a value of the underlying type or the special value `none`. The value `none` indicates that the variable has no meaningful value. It is used to mark a variable as uninitialised without requiring the variable to be given a specific value.
-
-```
-let maybe: Int32? = none;   // Explicitly uninitialised
-```
-
-The value `none` is not the same as the zero pointer. The zero pointer is a pointer whose address is `0`; it is compared with the literal `0`. The value `none` is a marker for a nullable type and is compared with the literal `none`. A pointer that may not refer to a valid object is not a nullable type; it is an ordinary pointer that may hold the address `0`.
-
-The following declaration is not acceptable, because it assigns `none` to a non-nullable type:
-
-```
-let val: Int32 = none;   // Compile error; use a nullable type
 ```
 
 ## Error Handling
@@ -1314,20 +1297,6 @@ use std::graphics::destroy_buffer;
 ```
 
 The corrected version imports the two symbols that the file needs, making the file's dependencies explicit. A reader can see at a glance which parts of the standard library the file relies on.
-
-### Zero Where None Is Meant
-
-The value `none` is used for nullable types, and the value `0` is used for pointers. Using `0` in a context where `none` is expected, or vice versa, causes confusion and may produce incorrect behaviour.
-
-```
-// Incorrect
-let maybe: Int32? = 0;   // 0 is a value, not the absence of a value
-
-// Correct
-let maybe: Int32? = none;   // Explicitly uninitialised
-```
-
-The corrected version uses `none` to indicate that the variable has no meaningful value. The variable's type is `Int32?`, so `none` is the correct sentinel. The value `0` would be a valid `Int32` and would not indicate absence.
 
 ## A Complete Example
 
