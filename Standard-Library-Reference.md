@@ -675,7 +675,7 @@ Errors: `std::unicode::ERR_INVALID_CODE_POINT` is returned if the code point is 
 Example: the following function checks whether a code point is a letter:
 
 ```
-func is_letter(cp: CodePoint): Bool! {
+func is_letter(cp: std::unicode::CodePoint): Bool! {
     let cls = try std::unicode::char_class(cp);
     return (cls & std::unicode::CLASS_LETTER) != 0;
 }
@@ -696,7 +696,7 @@ Errors: `std::unicode::ERR_INVALID_CODE_POINT` is returned if the input is inval
 Example: the following function uppercases a single code point:
 
 ```
-func upper_cp(cp: CodePoint): CodePoint! {
+func upper_cp(cp: std::unicode::CodePoint): std::unicode::CodePoint! {
     return try std::unicode::to_upper_cp(cp);
 }
 ```
@@ -716,7 +716,7 @@ Errors: `std::unicode::ERR_INVALID_CODE_POINT` is returned if the input is inval
 Example: the following function lowercases a single code point:
 
 ```
-func lower_cp(cp: CodePoint): CodePoint! {
+func lower_cp(cp: std::unicode::CodePoint): std::unicode::CodePoint! {
     return try std::unicode::to_lower_cp(cp);
 }
 ```
@@ -1165,7 +1165,7 @@ func distance_2d(ax: Real64, ay: Real64, bx: Real64, by: Real64): Real64! {
 Example: the following function builds a model-view-projection matrix for a rotating object:
 
 ```
-func make_mvp(angle: Real64, width: Real64, height: Real64): Mat4 {
+func make_mvp(angle: Real64, width: Real64, height: Real64): std::math::Mat4 {
     let model = std::math::rotate(angle, std::math::vec3(0, 1, 0));
     let view = std::math::look_at(
         std::math::vec3(0, 0, 5),
@@ -1211,7 +1211,7 @@ Returns: a new generator.
 Example: the following function creates a deterministic generator:
 
 ```
-func deterministic_rng(): Rng {
+func deterministic_rng(): std::random::Rng {
     return std::random::new(12345);
 }
 ```
@@ -1229,7 +1229,7 @@ Returns: a new generator.
 Example: the following function creates a generator for a game or simulation:
 
 ```
-func game_rng(): Rng {
+func game_rng(): std::random::Rng {
     return std::random::from_entropy();
 }
 ```
@@ -1247,7 +1247,7 @@ Returns: the next value.
 Example: the following function draws a 64-bit value:
 
 ```
-func draw_u64(rng: &Rng): UInt64 {
+func draw_u64(rng: &std::random::Rng): UInt64 {
     return std::random::next_u64(rng);
 }
 ```
@@ -1265,7 +1265,7 @@ Returns: a value in `[min, max]`.
 Example: the following function rolls a six-sided die:
 
 ```
-func roll_die(rng: &Rng): Int64 {
+func roll_die(rng: &std::random::Rng): Int64 {
     return std::random::next_i64(rng, 1, 6);
 }
 ```
@@ -1283,7 +1283,7 @@ Returns: a value in `[0.0, 1.0)`.
 Example: the following function draws a probability:
 
 ```
-func draw_probability(rng: &Rng): Real64 {
+func draw_probability(rng: &std::random::Rng): Real64 {
     return std::random::next_real(rng);
 }
 ```
@@ -1301,7 +1301,7 @@ Returns: a value in `[min, max)`.
 Example: the following function draws a value in a custom range:
 
 ```
-func draw_temperature(rng: &Rng): Real64 {
+func draw_temperature(rng: &std::random::Rng): Real64 {
     return std::random::next_real_range(rng, -10.0, 40.0);
 }
 ```
@@ -1321,7 +1321,7 @@ Errors: `std::random::ERR_INVALID_POINTER` is returned if `buffer` is zero.
 Example: the following function fills a key with random bytes:
 
 ```
-func make_key(rng: &Rng, key: &Char, n: Int32): Void! {
+func make_key(rng: &std::random::Rng, key: &Char, n: Int32): Void! {
     return try std::random::bytes(rng, key, n);
 }
 ```
@@ -1357,7 +1357,7 @@ Errors: `std::regex::ERR_INVALID_PATTERN` is returned if the pattern is not a va
 Example: the following function compiles a pattern that matches integers:
 
 ```
-func integer_pattern(): Regex! {
+func integer_pattern(): std::regex::Regex! {
     return try std::regex::compile("[0-9]+");
 }
 ```
@@ -1375,7 +1375,7 @@ Returns: `true` if the string matches.
 Example: the following function checks whether a string is entirely numeric:
 
 ```
-func is_numeric(re: &Regex, text: Char[]): Bool {
+func is_numeric(re: &std::regex::Regex, text: Char[]): Bool {
     return std::regex::match(re, text);
 }
 ```
@@ -1395,7 +1395,7 @@ Errors: `std::regex::ERR_MATCH` is returned if the match operation encounters an
 Example: the following function locates the first number in a string:
 
 ```
-func first_number(re: &Regex, text: Char[]): Int32! {
+func first_number(re: &std::regex::Regex, text: Char[]): Int32! {
     return try std::regex::find(re, text);
 }
 ```
@@ -1415,7 +1415,7 @@ Errors: `std::regex::ERR_MATCH` is returned if the match operation encounters an
 Example: the following function locates every number in a string:
 
 ```
-func all_numbers(re: &Regex, text: Char[]): (Int32, Int32)[]! {
+func all_numbers(re: &std::regex::Regex, text: Char[]): (Int32, Int32)[]! {
     return try std::regex::find_all(re, text);
 }
 ```
@@ -1437,7 +1437,7 @@ Errors: `std::regex::ERR_MATCH` is returned if the match operation encounters an
 Example: the following function replaces every integer with the placeholder `N`:
 
 ```
-func anonymise(re: &Regex, text: Char[]): Char[]! {
+func anonymise(re: &std::regex::Regex, text: Char[]): Char[]! {
     return try std::regex::replace(re, text, "N");
 }
 ```
@@ -1457,7 +1457,7 @@ Returns: an array of substrings.
 Example: the following function splits a string on any run of whitespace:
 
 ```
-func split_words(re: &Regex, text: Char[]): Char[][] {
+func split_words(re: &std::regex::Regex, text: Char[]): Char[][] {
     return std::regex::split(re, text);
 }
 ```
@@ -1646,7 +1646,7 @@ Errors: `ERR_NOT_FOUND` is returned if the file does not exist. `ERR_ACCESS_DENI
 Example: the following function opens a file for reading:
 
 ```
-func open_for_read(path: Char[]): File! {
+func open_for_read(path: Char[]): std::file::File! {
     return try std::file::open(path);
 }
 ```
@@ -1668,7 +1668,7 @@ Errors: `ERR_ACCESS_DENIED` is returned if the program lacks permission. `ERR_IO
 Example: the following function creates a file for writing:
 
 ```
-func create_output(path: Char[]): File! {
+func create_output(path: Char[]): std::file::File! {
     return try std::file::create(path);
 }
 ```
@@ -1690,7 +1690,7 @@ Errors: `ERR_IO` is returned if the file cannot be closed.
 Example: the following function closes a file:
 
 ```
-func close_file(file: File): Void! {
+func close_file(file: std::file::File): Void! {
     return try std::file::close(file);
 }
 ```
@@ -1710,7 +1710,7 @@ Errors: `ERR_IO` is returned if the read operation fails.
 Example: the following function reads the first block of a file:
 
 ```
-func read_block(file: File, buf: &Char, n: Int32): Int32! {
+func read_block(file: std::file::File, buf: &Char, n: Int32): Int32! {
     return try std::file::read(file, buf, n);
 }
 ```
@@ -1730,7 +1730,7 @@ Errors: `ERR_IO` is returned if the write operation fails.
 Example: the following function writes a string to a file:
 
 ```
-func write_string(file: File, s: Char[]): Int32! {
+func write_string(file: std::file::File, s: Char[]): Int32! {
     let n = std::string::length(s);
     return try std::file::write(file, &s[0], n);
 }
@@ -1751,7 +1751,7 @@ Errors: `ERR_IO` is returned if the seek operation fails.
 Example: the following function rewinds a file to its beginning:
 
 ```
-func rewind(file: File): Int32! {
+func rewind(file: std::file::File): Int32! {
     return try std::file::seek(file, 0, std::file::SEEK_SET);
 }
 ```
@@ -1813,7 +1813,7 @@ Errors: `ERR_IO` is returned if the size cannot be determined.
 Example: the following function reports the size of a file:
 
 ```
-func report_size(file: File): Void! {
+func report_size(file: std::file::File): Void! {
     let n = try std::file::size(file);
     try std::inout::println("File size: {n} bytes");
 }
@@ -1895,7 +1895,7 @@ Errors: `ERR_IO` is returned if the truncation fails.
 Example: the following function reduces a file to one kilobyte:
 
 ```
-func shrink(file: File): Void! {
+func shrink(file: std::file::File): Void! {
     return try std::file::truncate(file, 1024);
 }
 ```
@@ -2097,7 +2097,7 @@ Errors: `std::dir::ERR_NOT_FOUND` is returned if the directory does not exist. `
 Example: the following function opens a directory for listing:
 
 ```
-func open_dir(path: Char[]): Dir! {
+func open_dir(path: Char[]): std::dir::Dir! {
     return try std::dir::open(path);
 }
 ```
@@ -2119,7 +2119,7 @@ Errors: `std::dir::ERR_IO` is returned if the directory cannot be closed.
 Example: the following function closes a directory handle:
 
 ```
-func close_dir(dir: Dir): Void! {
+func close_dir(dir: std::dir::Dir): Void! {
     return try std::dir::close(dir);
 }
 ```
@@ -2244,7 +2244,7 @@ Errors: `std::dir::ERR_IO` is returned if the iteration fails.
 Example: the following function iterates over a directory one entry at a time:
 
 ```
-func iterate_dir(dir: Dir): Void! {
+func iterate_dir(dir: std::dir::Dir): Void! {
     for 0.. |i| {
         let name = try std::dir::iterate(dir);
         if std::string::length(name) == 0 {
@@ -2472,7 +2472,7 @@ Errors: `std::process::ERR_NOT_FOUND` is returned if the command cannot be found
 Example: the following function runs the `ls` command:
 
 ```
-func list_files(): Child! {
+func list_files(): std::process::Child! {
     return try std::process::spawn("ls", {"-l"});
 }
 ```
@@ -2492,7 +2492,7 @@ Errors: `std::process::ERR_IO` is returned if the wait fails.
 Example: the following function waits for a child and prints its status:
 
 ```
-func wait_for(child: Child): Void! {
+func wait_for(child: std::process::Child): Void! {
     let code = try std::process::wait(child);
     try std::inout::println("Exit code: {code}");
 }
@@ -2513,7 +2513,7 @@ Errors: `std::process::ERR_IO` is returned if the signal cannot be sent.
 Example: the following function politely terminates a child:
 
 ```
-func stop(child: Child): Void! {
+func stop(child: std::process::Child): Void! {
     return try std::process::terminate(child);
 }
 ```
@@ -2533,7 +2533,7 @@ Errors: `std::process::ERR_IO` is returned if the signal cannot be sent.
 Example: the following function forcefully terminates a child:
 
 ```
-func force_stop(child: Child): Void! {
+func force_stop(child: std::process::Child): Void! {
     return try std::process::kill(child);
 }
 ```
@@ -2553,7 +2553,7 @@ Errors: `std::process::ERR_STILL_RUNNING` is returned if the child has not yet t
 Example: the following function reports the exit status of a child:
 
 ```
-func report_status(child: Child): Void! {
+func report_status(child: std::process::Child): Void! {
     let code = try std::process::exit_code(child);
     try std::inout::println("Status: {code}");
 }
@@ -2574,7 +2574,7 @@ Errors: `std::process::ERR_NO_PIPE` is returned if the child was not created wit
 Example: the following function writes to a child's input:
 
 ```
-func feed(child: Child, data: Char[]): Void! {
+func feed(child: std::process::Child, data: Char[]): Void! {
     let input = try std::process::stdin(child);
     defer std::file::close(input);
     let n = std::string::length(data);
@@ -2599,7 +2599,7 @@ Errors: `std::process::ERR_NO_PIPE` is returned if the child was not created wit
 Example: the following function reads from a child's output:
 
 ```
-func capture(child: Child, buf: &Char, n: Int32): Int32! {
+func capture(child: std::process::Child, buf: &Char, n: Int32): Int32! {
     let output = try std::process::stdout(child);
     defer std::file::close(output);
     return try std::file::read(output, buf, n);
@@ -2623,7 +2623,7 @@ Errors: `std::process::ERR_NO_PIPE` is returned if the child was not created wit
 Example: the following function reads a child's error output:
 
 ```
-func capture_errors(child: Child, buf: &Char, n: Int32): Int32! {
+func capture_errors(child: std::process::Child, buf: &Char, n: Int32): Int32! {
     let errors = try std::process::stderr(child);
     defer std::file::close(errors);
     return try std::file::read(errors, buf, n);
@@ -2674,7 +2674,7 @@ Errors: `std::net::ERR_SOCKET` is returned if the socket cannot be created.
 Example: the following function creates a TCP socket:
 
 ```
-func make_tcp_socket(): Socket! {
+func make_tcp_socket(): std::net::Socket! {
     return try std::net::socket(std::net::AF_INET, std::net::SOCK_STREAM);
 }
 ```
@@ -2694,7 +2694,7 @@ Errors: `std::net::ERR_IO` is returned if the socket cannot be closed.
 Example: the following function closes a socket:
 
 ```
-func shutdown(sock: Socket): Void! {
+func shutdown(sock: std::net::Socket): Void! {
     return try std::net::close(sock);
 }
 ```
@@ -2714,7 +2714,7 @@ Errors: `std::net::ERR_ADDRESS_IN_USE` is returned if the address and port are a
 Example: the following function binds a socket to a port:
 
 ```
-func bind_local(sock: Socket, port: UInt16): Void! {
+func bind_local(sock: std::net::Socket, port: UInt16): Void! {
     return try std::net::bind(sock, "0.0.0.0", port);
 }
 ```
@@ -2734,7 +2734,7 @@ Errors: `std::net::ERR_IO` is returned if the socket cannot be put into the list
 Example: the following function begins listening:
 
 ```
-func start_listening(sock: Socket): Void! {
+func start_listening(sock: std::net::Socket): Void! {
     return try std::net::listen(sock, 16);
 }
 ```
@@ -2754,7 +2754,7 @@ Errors: `std::net::ERR_IO` is returned if the accept operation fails.
 Example: the following function accepts a connection and prints the client's address:
 
 ```
-func accept_one(sock: Socket): Void! {
+func accept_one(sock: std::net::Socket): Void! {
     let (client, address, port) = try std::net::accept(sock);
     defer std::net::close(client);
     try std::inout::println("Connection from {address}:{port}");
@@ -2776,7 +2776,7 @@ Errors: `std::net::ERR_CONN_REFUSED` is returned if the remote refuses the conne
 Example: the following function connects to a server:
 
 ```
-func connect_local(sock: Socket): Void! {
+func connect_local(sock: std::net::Socket): Void! {
     return try std::net::connect(sock, "127.0.0.1", 8080);
 }
 ```
@@ -2796,7 +2796,7 @@ Errors: `std::net::ERR_IO` is returned if the send operation fails.
 Example: the following function sends a message:
 
 ```
-func send_message(sock: Socket, msg: Char[]): Int32! {
+func send_message(sock: std::net::Socket, msg: Char[]): Int32! {
     let n = std::string::length(msg);
     return try std::net::send(sock, &msg[0], n);
 }
@@ -2817,7 +2817,7 @@ Errors: `std::net::ERR_IO` is returned if the receive operation fails.
 Example: the following function receives a message:
 
 ```
-func receive_message(sock: Socket, buf: &Char, n: Int32): Int32! {
+func receive_message(sock: std::net::Socket, buf: &Char, n: Int32): Int32! {
     return try std::net::recv(sock, buf, n);
 }
 ```
@@ -2837,7 +2837,7 @@ Errors: `std::net::ERR_IO` is returned if the send operation fails.
 Example: the following function sends a UDP datagram:
 
 ```
-func send_datagram(sock: Socket, msg: Char[]): Int32! {
+func send_datagram(sock: std::net::Socket, msg: Char[]): Int32! {
     let n = std::string::length(msg);
     return try std::net::sendto(sock, &msg[0], n, "127.0.0.1", 9090);
 }
@@ -2858,7 +2858,7 @@ Errors: `std::net::ERR_IO` is returned if the receive operation fails.
 Example: the following function receives a datagram:
 
 ```
-func receive_datagram(sock: Socket, buf: &Char, n: Int32): Void! {
+func receive_datagram(sock: std::net::Socket, buf: &Char, n: Int32): Void! {
     let (count, address, port) = try std::net::recvfrom(sock, buf, n);
     try std::inout::println("Received {count} bytes from {address}:{port}");
 }
@@ -2930,7 +2930,7 @@ Errors: `std::http::ERR_CONNECTION` is returned if the connection fails. `std::h
 Example: the following function fetches a page:
 
 ```
-func fetch(url: Char[]): Response! {
+func fetch(url: Char[]): std::http::Response! {
     return try std::http::get(url);
 }
 ```
@@ -2950,7 +2950,7 @@ Errors: `std::http::ERR_CONNECTION` is returned if the connection fails. `std::h
 Example: the following function submits data:
 
 ```
-func submit(url: Char[], data: Char[]): Response! {
+func submit(url: Char[], data: Char[]): std::http::Response! {
     return try std::http::post(url, data);
 }
 ```
@@ -2970,8 +2970,8 @@ Errors: `std::http::ERR_CONNECTION` is returned if the connection fails.
 Example: the following function sends a custom request:
 
 ```
-func custom(): Response! {
-    let req = Request {
+func custom(): std::http::Response! {
+    let req = std::http::Request {
         method: "PUT",
         path: "/resource",
         headers: {"Content-Type: text/plain"},
@@ -2996,8 +2996,8 @@ Errors: `std::http::ERR_ADDRESS_IN_USE` is returned if the port is already in us
 Example: the following function starts a simple server:
 
 ```
-func hello_handler(req: Request): Response {
-    return Response {
+func hello_handler(req: std::http::Request): std::http::Response {
+    return std::http::Response {
         status: std::http::HTTP_200_OK,
         headers: {"Content-Type: text/plain"},
         body: "Hello, World!",
@@ -3154,7 +3154,7 @@ Errors: `std::json::ERR_PARSE` is returned if the text is not valid JSON.
 Example: the following function parses a JSON object:
 
 ```
-func parse_object(text: Char[]): JsonValue! {
+func parse_object(text: Char[]): std::json::JsonValue! {
     return try std::json::parse(text);
 }
 ```
@@ -3174,7 +3174,7 @@ Errors: `std::json::ERR_ALLOC` is returned if the allocation fails.
 Example: the following function serialises a value:
 
 ```
-func to_compact(value: &JsonValue): Char[]! {
+func to_compact(value: &std::json::JsonValue): Char[]! {
     return try std::json::serialize(value);
 }
 ```
@@ -3196,7 +3196,7 @@ Errors: `std::json::ERR_ALLOC` is returned if the allocation fails.
 Example: the following function pretty-prints a value:
 
 ```
-func to_pretty(value: &JsonValue): Char[]! {
+func to_pretty(value: &std::json::JsonValue): Char[]! {
     return try std::json::pretty(value);
 }
 ```
@@ -3216,7 +3216,7 @@ The module provides functions that extract a value of a specific kind from a `Js
 Example: the following function extracts a string field from an object:
 
 ```
-func get_name(value: &JsonValue): Char[]! {
+func get_name(value: &std::json::JsonValue): Char[]! {
     let obj = try std::json::as_object(value);
     let count = try std::array::length((Char[], JsonValue), obj);
     for 0..count - 1 |i| {
@@ -3461,7 +3461,7 @@ Errors: `std::db::ERR_CONNECTION` is returned if the connection cannot be establ
 Example: the following function connects to a database:
 
 ```
-func open_db(): Connection! {
+func open_db(): std::db::Connection! {
     return try std::db::connect("postgresql://localhost/mydb");
 }
 ```
@@ -3481,7 +3481,7 @@ Errors: `std::db::ERR_IO` is returned if the connection cannot be closed.
 Example: the following function closes a connection:
 
 ```
-func close_db(conn: Connection): Void! {
+func close_db(conn: std::db::Connection): Void! {
     return try std::db::disconnect(conn);
 }
 ```
@@ -3501,7 +3501,7 @@ Errors: `std::db::ERR_TRANSACTION` is returned if the transaction cannot be star
 Example: the following function begins a transaction:
 
 ```
-func start_tx(conn: Connection): Transaction! {
+func start_tx(conn: std::db::Connection): std::db::Transaction! {
     return try std::db::begin_transaction(conn);
 }
 ```
@@ -3521,7 +3521,7 @@ Errors: `std::db::ERR_TRANSACTION` is returned if the commit fails.
 Example: the following function commits a transaction:
 
 ```
-func finish_tx(tx: Transaction): Void! {
+func finish_tx(tx: std::db::Transaction): Void! {
     return try std::db::commit(tx);
 }
 ```
@@ -3541,7 +3541,7 @@ Errors: `std::db::ERR_TRANSACTION` is returned if the rollback fails.
 Example: the following function rolls back a transaction:
 
 ```
-func abort_tx(tx: Transaction): Void! {
+func abort_tx(tx: std::db::Transaction): Void! {
     return try std::db::rollback(tx);
 }
 ```
@@ -3561,7 +3561,7 @@ Errors: `std::db::ERR_QUERY` is returned if the query is invalid or fails.
 Example: the following function executes a query:
 
 ```
-func select_all(tx: Transaction): ResultSet! {
+func select_all(tx: std::db::Transaction): std::db::ResultSet! {
     return try std::db::query(tx, "SELECT * FROM users");
 }
 ```
@@ -3581,7 +3581,7 @@ Errors: `std::db::ERR_QUERY` is returned if the statement is invalid or fails.
 Example: the following function inserts a row:
 
 ```
-func insert_user(tx: Transaction, name: Char[]): Int32! {
+func insert_user(tx: std::db::Transaction, name: Char[]): Int32! {
     let sql = "INSERT INTO users(name) VALUES('{name}')";
     return try std::db::execute(tx, sql);
 }
@@ -3602,7 +3602,7 @@ Errors: `std::db::ERR_QUERY` is returned if the statement is invalid.
 Example: the following function prepares a statement:
 
 ```
-func prepare_insert(tx: Transaction): Statement! {
+func prepare_insert(tx: std::db::Transaction): std::db::Statement! {
     return try std::db::prepare(tx, "INSERT INTO users(name) VALUES(?)");
 }
 ```
@@ -3622,7 +3622,7 @@ Errors: `std::db::ERR_BIND` is returned if the parameters cannot be bound.
 Example: the following function binds a parameter:
 
 ```
-func bind_name(stmt: Statement, name: Char[]): Void! {
+func bind_name(stmt: std::db::Statement, name: Char[]): Void! {
     return try std::db::bind(stmt, &name[0]);
 }
 ```
@@ -3823,7 +3823,7 @@ Errors: `std::window::ERR_NO_DISPLAY` is returned if no display is available.
 Example: the following function creates a window:
 
 ```
-func make_window(): Win! {
+func make_window(): std::window::Win! {
     return try std::window::create("My Application", 800, 600);
 }
 ```
@@ -3843,7 +3843,7 @@ Errors: `std::window::ERR_INVALID_WINDOW` is returned if the handle is not valid
 Example: the following function destroys a window:
 
 ```
-func close_window(window: Win): Void! {
+func close_window(window: std::window::Win): Void! {
     return try std::window::destroy(window);
 }
 ```
@@ -3863,7 +3863,7 @@ Errors: `std::window::ERR_INVALID_WINDOW` is returned if the handle is not valid
 Example: the following function shows a window:
 
 ```
-func display(window: Win): Void! {
+func display(window: std::window::Win): Void! {
     return try std::window::show(window);
 }
 ```
@@ -3883,7 +3883,7 @@ Errors: `std::window::ERR_INVALID_WINDOW` is returned if the handle is not valid
 Example: the following function hides a window:
 
 ```
-func conceal(window: Win): Void! {
+func conceal(window: std::window::Win): Void! {
     return try std::window::hide(window);
 }
 ```
@@ -3903,7 +3903,7 @@ Errors: `std::window::ERR_INVALID_WINDOW` is returned if the handle is not valid
 Example: the following function resizes a window:
 
 ```
-func enlarge(window: Win): Void! {
+func enlarge(window: std::window::Win): Void! {
     return try std::window::resize(window, 1024, 768);
 }
 ```
@@ -3923,7 +3923,7 @@ Errors: `std::window::ERR_INVALID_WINDOW` is returned if the handle is not valid
 Example: the following function moves a window to the top left of the screen:
 
 ```
-func move_to_origin(window: Win): Void! {
+func move_to_origin(window: std::window::Win): Void! {
     return try std::window::set_position(window, 0, 0);
 }
 ```
@@ -3943,7 +3943,7 @@ Errors: `std::window::ERR_INVALID_WINDOW` is returned if the handle is not valid
 Example: the following function changes the window title:
 
 ```
-func retitle(window: Win, title: Char[]): Void! {
+func retitle(window: std::window::Win, title: Char[]): Void! {
     return try std::window::set_title(window, title);
 }
 ```
@@ -3963,7 +3963,7 @@ Errors: `std::window::ERR_INVALID_WINDOW` is returned if the handle is not valid
 Example: the following function focuses a window:
 
 ```
-func bring_to_front(window: Win): Void! {
+func bring_to_front(window: std::window::Win): Void! {
     return try std::window::focus(window);
 }
 ```
@@ -3983,31 +3983,43 @@ Errors: `std::window::ERR_INVALID_WINDOW` is returned if the handle is not valid
 Example: the following function requests that a window be closed:
 
 ```
-func request_close(window: Win): Void! {
+func request_close(window: std::window::Win): Void! {
     return try std::window::close(window);
 }
 ```
 
 #### `std::window::poll_events`
 
-Signature: `std::window::poll_events() -> Event?`
+Signature: `std::window::poll_events() -> Event!`
 
-Returns the next pending event, or `none` if no event is available. This function does not block.
+Returns the next pending event. This function does not block.
 
 Parameters: none.
 
-Returns: the next event, or `none`.
+Returns: the next event.
+
+Errors: `std::window::ERR_NO_EVENT` is returned if no event is pending. The caller is expected to handle this error and continue polling.
 
 Example: the following function polls for events in a loop:
 
 ```
-func event_loop(window: Win): Void! {
+func event_loop(window: std::window::Win): Void! {
     let running: Bool = true;
     while running {
-        let ev = std::window::poll_events();
-        if ev != none {
+        let pending: Bool = true;
+        let ev: std::window::Event = std::window::poll_events() catch |e| {
+            if e == std::window::ERR_NO_EVENT {
+                pending = false;
+            }
+            // Placeholder value; discarded whenever `pending` is false.
+            return std::window::Event {
+                window: window,
+                kind: std::window::EventKind.Close,
+            };
+        };
+        if pending {
             match ev.kind {
-                case EventKind.Close {
+                case std::window::EventKind.Close {
                     running = false;
                 }
                 else {
@@ -4034,7 +4046,7 @@ Errors: `std::window::ERR_NO_WINDOWS` is returned if no windows are open.
 Example: the following function waits for an event:
 
 ```
-func wait_for_event(): Event! {
+func wait_for_event(): std::window::Event! {
     return try std::window::wait_events();
 }
 ```
@@ -4058,7 +4070,7 @@ Returns: `true` if the key is pressed.
 Example: the following function checks whether the space bar is held:
 
 ```
-func is_jumping(window: Win): Bool {
+func is_jumping(window: std::window::Win): Bool {
     return std::input::is_key_down(window, std::window::Key_Space);
 }
 ```
@@ -4076,7 +4088,7 @@ Returns: `true` if the button is pressed.
 Example: the following function checks whether the left mouse button is held:
 
 ```
-func is_firing(window: Win): Bool {
+func is_firing(window: std::window::Win): Bool {
     return std::input::is_mouse_button_down(window, std::window::Left);
 }
 ```
@@ -4094,7 +4106,7 @@ Returns: a tuple containing the `x` and `y` coordinates.
 Example: the following function retrieves the mouse position:
 
 ```
-func mouse_xy(window: Win): Void! {
+func mouse_xy(window: std::window::Win): Void! {
     let (x, y) = std::input::get_mouse_position(window);
     try std::inout::println("Mouse: ({x}, {y})");
 }
@@ -4115,7 +4127,7 @@ Errors: `std::input::ERR_INVALID_WINDOW` is returned if the handle is not valid.
 Example: the following function centres the cursor:
 
 ```
-func centre_cursor(window: Win): Void! {
+func centre_cursor(window: std::window::Win): Void! {
     return try std::input::set_mouse_position(window, 400, 300);
 }
 ```
@@ -4135,7 +4147,7 @@ Errors: `std::input::ERR_INVALID_WINDOW` is returned if the handle is not valid.
 Example: the following function hides the cursor:
 
 ```
-func hide_cursor(window: Win): Void! {
+func hide_cursor(window: std::window::Win): Void! {
     return try std::input::set_cursor_visible(window, false);
 }
 ```
@@ -4225,7 +4237,7 @@ Errors: `std::graphics::ERR_NO_DEVICE` is returned if no graphics device is avai
 Example: the following function creates a context:
 
 ```
-func make_context(window: Win): GraphicsContext! {
+func make_context(window: std::window::Win): std::graphics::GraphicsContext! {
     return try std::graphics::create_context(window);
 }
 ```
@@ -4245,7 +4257,7 @@ Errors: `std::graphics::ERR_INVALID_CONTEXT` is returned if the handle is not va
 Example: the following function destroys a context:
 
 ```
-func free_context(ctx: GraphicsContext): Void! {
+func free_context(ctx: std::graphics::GraphicsContext): Void! {
     return try std::graphics::destroy_context(ctx);
 }
 ```
@@ -4265,7 +4277,7 @@ Errors: `std::graphics::ERR_ALLOC` is returned if the buffer cannot be created.
 Example: the following function creates a vertex buffer:
 
 ```
-func make_vbuf(ctx: GraphicsContext, n: Int32): Buffer! {
+func make_vbuf(ctx: std::graphics::GraphicsContext, n: Int32): std::graphics::Buffer! {
     return try std::graphics::create_buffer(ctx, n, std::graphics::Static);
 }
 ```
@@ -4285,7 +4297,7 @@ Errors: `std::graphics::ERR_INVALID_BUFFER` is returned if the buffer is not val
 Example: the following function uploads vertex data:
 
 ```
-func upload(ctx: GraphicsContext, buf: Buffer, data: &Char, n: Int32): Void! {
+func upload(ctx: std::graphics::GraphicsContext, buf: std::graphics::Buffer, data: &Char, n: Int32): Void! {
     return try std::graphics::write_buffer(ctx, buf, 0, data, n);
 }
 ```
@@ -4305,7 +4317,7 @@ Errors: `std::graphics::ERR_INVALID_BUFFER` is returned if the buffer is not val
 Example: the following function maps a buffer:
 
 ```
-func map(ctx: GraphicsContext, buf: Buffer): &Char! {
+func map(ctx: std::graphics::GraphicsContext, buf: std::graphics::Buffer): &Char! {
     return try std::graphics::map_buffer(ctx, buf);
 }
 ```
@@ -4325,7 +4337,7 @@ Errors: `std::graphics::ERR_INVALID_BUFFER` is returned if the buffer is not val
 Example: the following function unmaps a buffer:
 
 ```
-func unmap(ctx: GraphicsContext, buf: Buffer): Void! {
+func unmap(ctx: std::graphics::GraphicsContext, buf: std::graphics::Buffer): Void! {
     return try std::graphics::unmap_buffer(ctx, buf);
 }
 ```
@@ -4345,7 +4357,7 @@ Errors: `std::graphics::ERR_INVALID_BUFFER` is returned if the buffer is not val
 Example: the following function destroys a buffer:
 
 ```
-func free_buffer(ctx: GraphicsContext, buf: Buffer): Void! {
+func free_buffer(ctx: std::graphics::GraphicsContext, buf: std::graphics::Buffer): Void! {
     return try std::graphics::destroy_buffer(ctx, buf);
 }
 ```
@@ -4365,7 +4377,7 @@ Errors: `std::graphics::ERR_ALLOC` is returned if the buffer cannot be created.
 Example: the following function creates a 16-bit index buffer:
 
 ```
-func make_ibuf(ctx: GraphicsContext, n: Int32): Buffer! {
+func make_ibuf(ctx: std::graphics::GraphicsContext, n: Int32): std::graphics::Buffer! {
     return try std::graphics::create_index_buffer(
         ctx, n, std::graphics::Static, std::graphics::UInt16
     );
@@ -4387,7 +4399,7 @@ Errors: `std::graphics::ERR_COMPILE` is returned if the source cannot be compile
 Example: the following function compiles a vertex shader:
 
 ```
-func make_vertex_shader(ctx: GraphicsContext, src: Char[]): Shader! {
+func make_vertex_shader(ctx: std::graphics::GraphicsContext, src: Char[]): std::graphics::Shader! {
     return try std::graphics::create_shader(ctx, std::graphics::Vertex, src);
 }
 ```
@@ -4407,7 +4419,7 @@ Errors: `std::graphics::ERR_INVALID_SHADER` is returned if the shader is not val
 Example: the following function destroys a shader:
 
 ```
-func free_shader(ctx: GraphicsContext, s: Shader): Void! {
+func free_shader(ctx: std::graphics::GraphicsContext, s: std::graphics::Shader): Void! {
     return try std::graphics::destroy_shader(ctx, s);
 }
 ```
@@ -4428,21 +4440,21 @@ Example: the following function creates a pipeline:
 
 ```
 func make_pipeline(
-    ctx: GraphicsContext,
-    vs: Shader,
-    fs: Shader,
-    layout: &VertexLayout
-): Pipeline! {
-    let rasterizer = RasterizerState {
+    ctx: std::graphics::GraphicsContext,
+    vs: std::graphics::Shader,
+    fs: std::graphics::Shader,
+    layout: &std::graphics::VertexLayout
+): std::graphics::Pipeline! {
+    let rasterizer = std::graphics::RasterizerState {
         cull_mode: std::graphics::Back,
         front_face: std::graphics::CCW,
     };
-    let depth = DepthState {
+    let depth = std::graphics::DepthState {
         depth_test: true,
         depth_write: true,
         depth_func: std::graphics::Less,
     };
-    let blend = BlendState { enabled: false };
+    let blend = std::graphics::BlendState { enabled: false };
     return try std::graphics::create_pipeline(
         ctx, vs, fs, layout, std::graphics::Triangles, rasterizer, depth, blend
     );
@@ -4464,7 +4476,7 @@ Errors: `std::graphics::ERR_INVALID_PIPELINE` is returned if the pipeline is not
 Example: the following function destroys a pipeline:
 
 ```
-func free_pipeline(ctx: GraphicsContext, p: Pipeline): Void! {
+func free_pipeline(ctx: std::graphics::GraphicsContext, p: std::graphics::Pipeline): Void! {
     return try std::graphics::destroy_pipeline(ctx, p);
 }
 ```
@@ -4485,11 +4497,11 @@ Example: the following function creates a texture:
 
 ```
 func make_texture(
-    ctx: GraphicsContext,
+    ctx: std::graphics::GraphicsContext,
     w: Int32,
     h: Int32,
     data: &Char
-): Texture! {
+): std::graphics::Texture! {
     return try std::graphics::create_texture(
         ctx, w, h, std::graphics::RGBA8, data
     );
@@ -4511,7 +4523,7 @@ Errors: `std::graphics::ERR_ALLOC` is returned if the texture cannot be created.
 Example: the following function creates a texture from an image:
 
 ```
-func texture_from(ctx: GraphicsContext, img: &Image): Texture! {
+func texture_from(ctx: std::graphics::GraphicsContext, img: &std::image::Image): std::graphics::Texture! {
     return try std::graphics::create_texture_from_image(ctx, img);
 }
 ```
@@ -4531,7 +4543,7 @@ Errors: `std::graphics::ERR_INVALID_TEXTURE` is returned if the texture is not v
 Example: the following function destroys a texture:
 
 ```
-func free_texture(ctx: GraphicsContext, t: Texture): Void! {
+func free_texture(ctx: std::graphics::GraphicsContext, t: std::graphics::Texture): Void! {
     return try std::graphics::destroy_texture(ctx, t);
 }
 ```
@@ -4551,7 +4563,7 @@ Errors: `std::graphics::ERR_ALLOC` is returned if the sampler cannot be created.
 Example: the following function creates a sampler:
 
 ```
-func make_sampler(ctx: GraphicsContext): Sampler! {
+func make_sampler(ctx: std::graphics::GraphicsContext): std::graphics::Sampler! {
     return try std::graphics::create_sampler(
         ctx,
         std::graphics::Linear,
@@ -4577,7 +4589,7 @@ Errors: `std::graphics::ERR_INVALID_SAMPLER` is returned if the sampler is not v
 Example: the following function destroys a sampler:
 
 ```
-func free_sampler(ctx: GraphicsContext, s: Sampler): Void! {
+func free_sampler(ctx: std::graphics::GraphicsContext, s: std::graphics::Sampler): Void! {
     return try std::graphics::destroy_sampler(ctx, s);
 }
 ```
@@ -4597,7 +4609,7 @@ Errors: `std::graphics::ERR_INVALID_UNIFORM` is returned if the uniform does not
 Example: the following function sets a matrix uniform:
 
 ```
-func set_mvp(ctx: GraphicsContext, p: Pipeline, m: &Mat4): Void! {
+func set_mvp(ctx: std::graphics::GraphicsContext, p: std::graphics::Pipeline, m: &std::math::Mat4): Void! {
     return try std::graphics::set_uniform(ctx, p, "modelViewProj", m as &Char);
 }
 ```
@@ -4617,7 +4629,7 @@ Errors: `std::graphics::ERR_INVALID_CONTEXT` is returned if the context is not v
 Example: the following function sets the viewport:
 
 ```
-func full_viewport(ctx: GraphicsContext): Void! {
+func full_viewport(ctx: std::graphics::GraphicsContext): Void! {
     return try std::graphics::set_viewport(ctx, 0, 0, 800, 600);
 }
 ```
@@ -4637,7 +4649,7 @@ Errors: `std::graphics::ERR_INVALID_CONTEXT` is returned if the context is not v
 Example: the following function clears the screen to a shade of blue:
 
 ```
-func clear_blue(ctx: GraphicsContext): Void! {
+func clear_blue(ctx: std::graphics::GraphicsContext): Void! {
     return try std::graphics::clear_color(ctx, 0.2, 0.3, 0.8, 1.0);
 }
 ```
@@ -4657,7 +4669,7 @@ Errors: `std::graphics::ERR_INVALID_CONTEXT` is returned if the context is not v
 Example: the following function clears the depth buffer:
 
 ```
-func reset_depth(ctx: GraphicsContext): Void! {
+func reset_depth(ctx: std::graphics::GraphicsContext): Void! {
     return try std::graphics::clear_depth(ctx, 1.0);
 }
 ```
@@ -4678,11 +4690,11 @@ Example: the following function creates a mesh:
 
 ```
 func make_mesh(
-    ctx: GraphicsContext,
-    vb: Buffer,
-    ib: Buffer,
+    ctx: std::graphics::GraphicsContext,
+    vb: std::graphics::Buffer,
+    ib: std::graphics::Buffer,
     n: Int32
-): Mesh! {
+): std::graphics::Mesh! {
     return try std::graphics::create_mesh(ctx, vb, ib, n);
 }
 ```
@@ -4702,7 +4714,7 @@ Errors: `std::graphics::ERR_INVALID_MESH` is returned if the mesh is not valid.
 Example: the following function destroys a mesh:
 
 ```
-func free_mesh(ctx: GraphicsContext, m: Mesh): Void! {
+func free_mesh(ctx: std::graphics::GraphicsContext, m: std::graphics::Mesh): Void! {
     return try std::graphics::destroy_mesh(ctx, m);
 }
 ```
@@ -4722,7 +4734,7 @@ Errors: `std::graphics::ERR_INVALID_MESH` is returned if the mesh is not valid.
 Example: the following function draws a mesh:
 
 ```
-func render(ctx: GraphicsContext, m: Mesh, p: Pipeline): Void! {
+func render(ctx: std::graphics::GraphicsContext, m: std::graphics::Mesh, p: std::graphics::Pipeline): Void! {
     return try std::graphics::draw(ctx, m, p);
 }
 ```
@@ -4742,7 +4754,7 @@ Errors: `std::graphics::ERR_INVALID_CONTEXT` is returned if the context is not v
 Example: the following function presents the frame:
 
 ```
-func flip(ctx: GraphicsContext): Void! {
+func flip(ctx: std::graphics::GraphicsContext): Void! {
     return try std::graphics::present(ctx);
 }
 ```
@@ -4783,7 +4795,7 @@ Errors: `std::image::ERR_NOT_FOUND` is returned if the file does not exist. `std
 Example: the following function loads an image:
 
 ```
-func load_image(path: Char[]): Image! {
+func load_image(path: Char[]): std::image::Image! {
     return try std::image::load(path);
 }
 ```
@@ -4803,7 +4815,7 @@ Errors: `std::image::ERR_UNSUPPORTED_FORMAT` is returned if the format is not re
 Example: the following function saves an image:
 
 ```
-func save_image(img: &Image, path: Char[]): Void! {
+func save_image(img: &std::image::Image, path: Char[]): Void! {
     return try std::image::save(img, path);
 }
 ```
@@ -4823,7 +4835,7 @@ Errors: `std::image::ERR_ALLOC` is returned if the image cannot be created.
 Example: the following function creates a blank image:
 
 ```
-func blank(w: Int32, h: Int32): Image! {
+func blank(w: Int32, h: Int32): std::image::Image! {
     return try std::image::create(w, h, std::image::RGBA8);
 }
 ```
@@ -4843,7 +4855,7 @@ Errors: `std::image::ERR_ALLOC` is returned if the image cannot be created.
 Example: the following function creates an image from a buffer:
 
 ```
-func from_buffer(w: Int32, h: Int32, data: &Char): Image! {
+func from_buffer(w: Int32, h: Int32, data: &Char): std::image::Image! {
     return try std::image::create_from_data(w, h, std::image::RGBA8, data);
 }
 ```
@@ -4863,7 +4875,7 @@ Errors: `std::image::ERR_OUT_OF_BOUNDS` is returned if the coordinates are outsi
 Example: the following function reads a pixel:
 
 ```
-func pixel_at(img: &Image, x: Int32, y: Int32): Void! {
+func pixel_at(img: &std::image::Image, x: Int32, y: Int32): Void! {
     let (r, g, b, a) = try std::image::get_pixel(img, x, y);
     try std::inout::println("RGBA: ({r}, {g}, {b}, {a})");
 }
@@ -4884,7 +4896,7 @@ Errors: `std::image::ERR_OUT_OF_BOUNDS` is returned if the coordinates are outsi
 Example: the following function sets a pixel to red:
 
 ```
-func set_red(img: &Image, x: Int32, y: Int32): Void! {
+func set_red(img: &std::image::Image, x: Int32, y: Int32): Void! {
     return try std::image::set_pixel(img, x, y, 255, 0, 0, 255);
 }
 ```
@@ -4904,7 +4916,7 @@ Errors: `std::image::ERR_ALLOC` is returned if the new image cannot be created.
 Example: the following function resizes an image:
 
 ```
-func shrink(img: &Image): Image! {
+func shrink(img: &std::image::Image): std::image::Image! {
     return try std::image::resize(img, 320, 240);
 }
 ```
@@ -4924,7 +4936,7 @@ Errors: `std::image::ERR_INVALID_IMAGE` is returned if the image is not valid.
 Example: the following function destroys an image:
 
 ```
-func free_image(img: &Image): Void! {
+func free_image(img: &std::image::Image): Void! {
     return try std::image::destroy(img);
 }
 ```
@@ -4966,7 +4978,7 @@ Errors: `std::audio::ERR_NO_DEVICE` is returned if no audio device is available.
 Example: the following function opens the audio device:
 
 ```
-func init_audio(): AudioDevice! {
+func init_audio(): std::audio::AudioDevice! {
     return try std::audio::open_device();
 }
 ```
@@ -4986,7 +4998,7 @@ Errors: `std::audio::ERR_INVALID_DEVICE` is returned if the handle is not valid.
 Example: the following function closes the audio device:
 
 ```
-func shutdown_audio(dev: AudioDevice): Void! {
+func shutdown_audio(dev: std::audio::AudioDevice): Void! {
     return try std::audio::close_device(dev);
 }
 ```
@@ -5006,7 +5018,7 @@ Errors: `std::audio::ERR_UNSUPPORTED_FORMAT` is returned if the format is not su
 Example: the following function creates a stereo stream:
 
 ```
-func make_stream(dev: AudioDevice): AudioStream! {
+func make_stream(dev: std::audio::AudioDevice): std::audio::AudioStream! {
     return try std::audio::create_stream(dev, 44100, 2, std::audio::FORMAT_S16);
 }
 ```
@@ -5026,7 +5038,7 @@ Errors: `std::audio::ERR_INVALID_STREAM` is returned if the stream is not valid.
 Example: the following function plays a buffer:
 
 ```
-func play_buffer(stream: AudioStream, buf: &Char, n: Int32): Void! {
+func play_buffer(stream: std::audio::AudioStream, buf: &Char, n: Int32): Void! {
     return try std::audio::play(stream, buf, n);
 }
 ```
@@ -5046,7 +5058,7 @@ Errors: `std::audio::ERR_INVALID_STREAM` is returned if the stream is not valid.
 Example: the following function pauses playback:
 
 ```
-func pause_audio(stream: AudioStream): Void! {
+func pause_audio(stream: std::audio::AudioStream): Void! {
     return try std::audio::pause(stream);
 }
 ```
@@ -5066,7 +5078,7 @@ Errors: `std::audio::ERR_INVALID_STREAM` is returned if the stream is not valid.
 Example: the following function resumes playback:
 
 ```
-func resume_audio(stream: AudioStream): Void! {
+func resume_audio(stream: std::audio::AudioStream): Void! {
     return try std::audio::resume(stream);
 }
 ```
@@ -5086,7 +5098,7 @@ Errors: `std::audio::ERR_INVALID_VOLUME` is returned if the volume is outside th
 Example: the following function halves the volume:
 
 ```
-func halve(stream: AudioStream): Void! {
+func halve(stream: std::audio::AudioStream): Void! {
     return try std::audio::set_volume(stream, 0.5);
 }
 ```
@@ -5106,7 +5118,7 @@ Errors: `std::audio::ERR_INVALID_STREAM` is returned if the stream is not valid.
 Example: the following function destroys a stream:
 
 ```
-func free_stream(stream: AudioStream): Void! {
+func free_stream(stream: std::audio::AudioStream): Void! {
     return try std::audio::destroy_stream(stream);
 }
 ```
@@ -5140,7 +5152,7 @@ Errors: `std::thread::ERR_SPAWN` is returned if the thread cannot be created.
 Example: the following function creates a native thread:
 
 ```
-func launch_worker(): ThreadHandle! {
+func launch_worker(): std::thread::ThreadHandle! {
     return try std::thread::spawn(worker);
 }
 ```
@@ -5160,7 +5172,7 @@ Errors: `std::thread::ERR_INVALID_THREAD` is returned if the handle is not valid
 Example: the following function waits for a thread:
 
 ```
-func wait_for(thread: ThreadHandle): Void! {
+func wait_for(thread: std::thread::ThreadHandle): Void! {
     return try std::thread::join(thread);
 }
 ```
@@ -5200,7 +5212,7 @@ Errors: `std::thread::ERR_IO` is returned if the handle cannot be obtained.
 Example: the following function obtains the current thread:
 
 ```
-func this_thread(): ThreadHandle! {
+func this_thread(): std::thread::ThreadHandle! {
     return try std::thread::current();
 }
 ```
@@ -5238,7 +5250,7 @@ Errors: `std::sync::ERR_ALLOC` is returned if the mutex cannot be created.
 Example: the following function creates a mutex:
 
 ```
-func make_mutex(): Mutex! {
+func make_mutex(): std::sync::Mutex! {
     return try std::sync::mutex_create();
 }
 ```
@@ -5258,7 +5270,7 @@ Errors: `std::sync::ERR_INVALID_MUTEX` is returned if the handle is not valid.
 Example: the following function acquires a mutex:
 
 ```
-func enter(m: Mutex): Void! {
+func enter(m: std::sync::Mutex): Void! {
     return try std::sync::mutex_lock(m);
 }
 ```
@@ -5276,7 +5288,7 @@ Returns: `true` if the mutex was acquired.
 Example: the following function tries to acquire a mutex:
 
 ```
-func try_enter(m: Mutex): Bool {
+func try_enter(m: std::sync::Mutex): Bool {
     return std::sync::mutex_try_lock(m);
 }
 ```
@@ -5296,7 +5308,7 @@ Errors: `std::sync::ERR_INVALID_MUTEX` is returned if the handle is not valid.
 Example: the following function releases a mutex:
 
 ```
-func leave(m: Mutex): Void! {
+func leave(m: std::sync::Mutex): Void! {
     return try std::sync::mutex_unlock(m);
 }
 ```
@@ -5316,7 +5328,7 @@ Errors: `std::sync::ERR_INVALID_MUTEX` is returned if the handle is not valid.
 Example: the following function destroys a mutex:
 
 ```
-func free_mutex(m: Mutex): Void! {
+func free_mutex(m: std::sync::Mutex): Void! {
     return try std::sync::mutex_destroy(m);
 }
 ```
