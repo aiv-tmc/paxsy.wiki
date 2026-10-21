@@ -1,5 +1,3 @@
-# Paxsy
-
 **Paxsy** is a statically-typed, compiled systems programming language designed for software that must be fast, predictable, and safe — without a garbage collector. It targets native machine code and gives you direct control over memory layout, allocation, and CPU behaviour, while providing modern facilities for error handling, compile-time evaluation, and concurrency.
 
 It is intended for operating system kernels, device drivers, embedded firmware, real-time controllers, game engines, network servers, and any domain where the cost of every allocation and every branch must be understood.
