@@ -75,6 +75,10 @@ The `[debug]` section controls the behaviour of the debugger. It contains three 
 
 The `[test]` section controls the behaviour of the test runner. It contains two fields. The field `filter` is a string and defaults to the empty string; it is a pattern that selects which tests are run. A test whose name does not match the pattern is skipped. The pattern uses the same syntax as the shell's glob patterns, in which `*` matches any sequence of characters and `?` matches any single character. The field `verbose` is a boolean and defaults to `false`; when it is `true`, the test runner prints detailed output for each test, including the test's name and the time it took to run.
 
+### The `[lint]` Section
+
+The `[lint]` section controls the behaviour of the lint command. It contains three fields. The field `strict` is a boolean and defaults to `false`; when it is `true`, every warning reported by the lint command is treated as an error, and the command exits with a non-zero status if any violation is found. The field `ignore` is an array of strings and defaults to the empty array; each string is the name of a lint rule that is skipped during the analysis. The field `recursive` is a boolean and defaults to `false`; when it is `true`, the lint command traverses subdirectories of `src/` and analyses every `.px` file it finds.
+
 ### The `[dependencies]` Section
 
 The `[dependencies]` section declares the external packages on which the project depends. Each entry maps a package name to a version constraint. The version constraint is a string that follows the semantic versioning convention: a value such as `"2.1.0"` selects exactly that version, a value such as `"3.0"` selects the latest version whose major number is 3, and a value such as `">=1.5.0"` selects any version that is at least 1.5.0. When the compiler runs a build and the environment variable `PAXSY_AUTO_INSTALL` is set to `1`, it resolves each entry against the package index and installs any package that is missing. When the variable is not set, the compiler verifies that each package is installed and reports an error if any is missing.
@@ -172,7 +176,7 @@ $ paxsy debug --builtin
 
 The `paxsy test [path] [options]` command runs the project's test suite. Test files are recognised by the `_test.px` suffix and must be placed inside `src/`, or inside a subdirectory of `src/` if the `recursive` field is enabled. The compiler compiles all sources, including the test files, with debug information, and executes a test runner that invokes each function whose name matches the pattern `test_*`. The test runner prints a summary of the results when all tests have been run.
 
-The command accepts the `--filter <pattern>` option, which overrides the `filter` field in the `[test]` section, and the `--verbose` option, which overrides the `verbose` field. When the `filter` field is set to a pattern, only tests whose names match the pattern are run. When the `verbose` field is `true`, the test runner prints detailed output for each test.
+The command accepts the `--Filter <pattern>` option, which overrides the `filter` field in the `[test]` section, and the `--verbose` option, which overrides the `verbose` field. When the `filter` field is set to a pattern, only tests whose names match the pattern are run. When the `verbose` field is `true`, the test runner prints detailed output for each test.
 
 The following invocation runs the test suite with the default configuration:
 
@@ -190,6 +194,26 @@ The following invocation checks the project and prints a message indicating that
 ```
 $ paxsy check
 Checking src/main.px ... PASSED
+```
+
+### Checking Code Quality
+
+The `paxsy lint [path] [options]` command analyses the source files of the project and reports two kinds of problems: constructs that serve no purpose, such as dead code, and violations of the rules described in the code style guide. Unlike `paxsy check`, which verifies only that the project is syntactically and semantically valid, `paxsy lint` verifies that the project is clean and consistent. The command performs its analysis without generating any output files.
+
+The lint pass reports, among other problems, the following: functions, variables, and constants that are declared but never used (dead code); memory allocated with `alloc` that is not paired with exactly one `free`; resources acquired without a `defer` statement that releases them; errors that are caught and silently discarded; missing `else` branches in `match` expressions; numeric literals that appear without a named `comptime` constant (magic numbers); imports that bring in more symbols than the file uses; identifiers that do not follow the naming conventions of the code style guide; lines that exceed the maximum length of eighty characters; and indentation, spacing, and brace-style violations. A violation that indicates a likely defect, such as an unpaired resource or a silently swallowed error, is reported as an error; a violation of a purely conventional rule, such as a naming or formatting rule, is reported as a warning.
+
+The command accepts the following options. The option `--strict` treats every warning as an error, causing the command to exit with a non-zero status if any violation is found. The option `--ignore-warnings` suppresses warnings and reports only errors. The option `--fix` rewrites the source files in place to correct violations that can be corrected mechanically, such as formatting violations; violations that require the programmer's judgement are reported in the usual way. The option `--verbose` prints detailed information about each file as it is analysed. The option `--recursive` traverses subdirectories of `src/` and analyses every `.px` file it finds.
+
+The command exits with status zero if no violations are found, with status 1 if violations are found, and with a non-zero status if the analysis itself fails. The command prints one diagnostic line per violation, identifying the file, the line, the kind of problem, and the name of the rule that was violated.
+
+The following invocation checks the project for dead code and style violations and prints a report:
+
+```
+$ paxsy lint
+src/main.px:12: warning: unused function 'helper' (dead-code)
+src/main.px:34: warning: magic number 1024 (magic-number)
+src/net.px:8: error: resource 'sock' acquired without a matching defer (unpaired-resource)
+1 error and 2 warnings found.
 ```
 
 ### Cleaning a Project
@@ -335,6 +359,13 @@ Running 5 tests... all passed.
 ```
 
 The test runner compiles the test files along with the rest of the project, executes each test function, and reports the results.
+
+The programmer checks the project for dead code and style violations:
+
+```
+$ paxsy lint
+No violations found.
+```
 
 The programmer creates a Debian package:
 
