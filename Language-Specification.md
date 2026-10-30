@@ -725,22 +725,7 @@ A function may be declared before it is defined by writing its signature followe
 func add(a: Int32, b: Int32): Int32;
 ```
 
-Such a declaration is called a **prototype**. A prototype allows a function to be called before its body appears in the source file. The definition must appear later in the same translation unit, and its signature must match the prototype exactly. The `extern` keyword may be added to a prototype to indicate that the function is defined in another translation unit or in an external library:
-
-```
-extern func sqrt(x: Real64): Real64;
-```
-
-A group of `extern` declarations may be collected in an `extern` block:
-
-```
-extern {
-    func init_system(): Void;
-    let buffer_size: Int32;
-}
-```
-
-Within an `extern` block, `func` declarations introduce functions with external linkage, and `let` declarations introduce variables with external linkage.
+Such a declaration is called a **prototype**. A prototype allows a function to be called before its body appears in the source file. When the body appears in the program, its signature must match the prototype exactly, and the definition supersedes the prototype. When no body for the prototype appears in any source file of the program, the prototype declares an external symbol: the compiler records a reference to the symbol in the object file, and the linker resolves the reference against the runtime, handwritten assembly, foreign libraries, and the other objects that make up the final program. A definitionless prototype is therefore the only mechanism the language provides for referring to code that lives outside the program, and no dedicated keyword is required. Because the absence of a body is not detectable until link time, implementations are encouraged to emit a warning when a prototype has no definition.
 
 A function may be declared as a method of a struct by qualifying its name with the struct name:
 
@@ -884,14 +869,16 @@ let ptr2: &Int32 = &a;
 // ptr2 now points to a, which is 10
 ```
 
-Heap allocation is performed with the `alloc` operator, which has the form `alloc T[N]`. The expression `T` is the element type, and `N` is the number of elements to allocate. The operator returns a pointer of type `&T` to the first element of the allocated block, or the zero pointer if the allocation fails. The following statements demonstrate:
+Heap allocation is performed with the `alloc` operator. Its general form is `alloc T[N]`, where `T` is the element type and `N` is the number of elements to allocate. When a single value is required, the element count may be omitted and the operator written `alloc T`; this form is exactly equivalent to `alloc T[1]`. The operator returns a pointer of type `&T` to the first element of the allocated block, or the zero pointer if the allocation fails. The following statements demonstrate:
 
 ```
-let p: &Int32 = alloc Int32[1];
+let p: &Int32 = alloc Int32;
 if p == 0 {
     return error 1;
 }
 @p = 42;
+
+let page: &Int8 = alloc Int8[4096];
 ```
 
 The allocated memory is not initialised. It contains whatever bit pattern was left by the previous occupant of that memory. The programmer is responsible for writing meaningful values into the allocation before reading from it.
@@ -1075,23 +1062,7 @@ use geometry::distance;
 
 After this directive, the `distance` function may be referenced by its bare name, but other symbols of the `geometry` module must still be qualified. There is no wildcard import beyond the first form, and there is no group import syntax. The `use` directive may only refer to a module, never to a file path.
 
-The `extern` keyword is used to declare a symbol that is defined in another module or in an external library. An `extern` declaration introduces the symbol into the current scope without providing a definition:
-
-```
-extern func sqrt(x: Real64): Real64;
-```
-
-The compiler emits a reference to the symbol, and the linker resolves it. An `extern` block may collect several declarations:
-
-```
-extern {
-    func sin(x: Real64): Real64;
-    func cos(x: Real64): Real64;
-    let pi: Real64;
-}
-```
-
-The `extern` keyword does not affect visibility. A symbol declared `extern` is visible wherever it would be visible without the keyword; the keyword only indicates that the symbol's definition is elsewhere.
+A function that is defined outside the program — by the runtime, by a foreign library, or by handwritten assembly — is declared with an ordinary prototype that has no definition in any source file of the program, as described in the section on functions. No separate keyword is needed: the compiler emits a reference to the symbol, and the linker resolves it. Foreign data is exposed in the same way, through functions supplied by the foreign code; the language provides no syntax for declaring external variables.
 
 ### Project-Level Modules
 
