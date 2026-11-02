@@ -88,7 +88,7 @@ The `obj` target stops the compilation after assembly and writes the relocatable
 
 The `static` target produces a static library archive. The artifact is a file with the `.a` extension in the output directory. A static library is a collection of object files that are linked into a program at build time, so that the program does not depend on the library being present at run time.
 
-The `shared` target produces a shared library. The artifact is a file with the `.so` extension on Linux or the `.dll` extension on Windows. A shared library is loaded into a program at run time, and several programs may share a single copy of it in memory. ## The Standard Library
+The `shared` target produces a shared library. The artifact is a file with the `.so` extension on Linux or the `.dll` extension on Windows.
 
 The standard library is a Paxsy package named `std` that the compiler
 carries next to its executable (`lib/paxsy/std` in an installation,
@@ -114,11 +114,6 @@ implemented with inline assembly and raw syscalls, and the binary
 links no runtime library and contains no builtin functions.
 
 The current library surface:
-
-| Module          | Entries                                    |
-|-----------------|--------------------------------------------|
-| `std::inout`    | `println(s: &Int8): Void!`, `println_i(v: Int64): Void!` |
-| `std::string`   | `strlen`, `strcpy`, `streq`                |The production of shared libraries on Windows is not yet supported.
 
 The `apk` target produces an Android package. The artifact is a file with the `.apk` extension in the output directory. The production of an Android package requires the Android SDK to be installed on the host and the `ANDROID_HOME` environment variable to be set.
 
@@ -251,38 +246,6 @@ at compile time; the pass never emits bytes it cannot encode. Inline
 assembly is the mechanism by which the standard library reaches the
 kernel: the library is written in Paxsy itself and contains no
 builtin functions.
-
-## The Standard Library
-
-The standard library is a Paxsy package named `std` that the compiler
-carries next to its executable (`lib/paxsy/std` in an installation,
-`lib/std` in the source tree) and compiles together with the program
-sources on every build. The package directory holds a manifest
-`std.toml` whose `[modules]` table lists the libraries a `use`
-directive may name, and one source tree per library; each library
-source declares exactly one module under its own name, and the
-compiler qualifies it with the package name, so the module declared
-in `inout/main.px` is known to programs as `std::inout`.
-
-A program connects the whole library with `use std;` and reaches
-every entry through its qualified name (`std::inout::println`,
-`std::string::strlen`); `use std::inout;` connects one library and is
-validated against the manifest, so a mistyped name is refused during
-semantic analysis. There is no way to connect a library without
-going through the package namespace: a `use` directive naming a bare
-library is an ordinary module reference and fails with an
-«unknown module» error unless the project declares such a module
-itself. Every entry point of the library is an ordinary Paxsy
-function — printing, string handling and process control are
-implemented with inline assembly and raw syscalls, and the binary
-links no runtime library and contains no builtin functions.
-
-The current library surface:
-
-| Module          | Entries                                    |
-|-----------------|--------------------------------------------|
-| `std::inout`    | `println(s: &Int8): Void!`, `println_i(v: Int64): Void!` |
-| `std::string`   | `strlen`, `strcpy`, `streq`                |
 
 ### Showing the Project Tree
 
@@ -483,5 +446,3 @@ removed ./debug
 ## Postscript
 
 The Paxsy toolchain is under active development, and several limitations apply to the current implementation. The front end — lexing, parsing, semantic analysis with module and member validation, the clean-code rules, project and package management, and the intermediate archive formats — is complete and self-consistent. The code generation backend has landed for the x86-64 architecture and is fully self-hosted: `paxsy build` lowers the typed HIR to machine code in-process, emits the start-up sequence, and writes a static ELF executable with its own image writer; no external compiler, assembler or linker is invoked at any step. `paxsy run` executes the binary, `--emit-obj`, `--emit-a` and `--emit-exe` write a relocatable object, an ar archive and a PE32+ image, and `paxsy link` joins emitted objects through the toolchain's own static linker. The AArch64 backend is under development. The standard library is written in Paxsy itself — console output, string handling and process control are implemented with inline assembly and raw syscalls — so a compiled program links no runtime library and contains no builtin functions; the library ships as the `std` package next to the compiler and is compiled together with the program sources on every build. The production of shared libraries (`.so`) requires dynamic relocation support in the loader and is planned; the `apk` target requires the Android SDK as described above, and the integration with the Android build system is experimental. The integrated debugger ships with the code generation backend and supports single-threaded programs only; debuging of multi-threaded programs is planned for a future release. The production of shared libraries on Windows is not yet implemented, and projects that request this target on Windows will fail. The package manager resolves packages against the repository at paxsy.org and falls back to the local cache when the network is unreachable. Several fields of the configuration file, including the `[scripts]` section, are recognised by the toolchain but are not yet executed and are reserved for a future release. The `asm` statement covers the portable core of the x86-64 instruction set; exotic encodings beyond that set are rejected with a precise diagnostic rather than misassembled. Despite these limitations, the toolchain compiles, checks, documents, links and packages Paxsy projects on the supported platforms entirely on its own, and it provides the foundation on which the language's ecosystem will be built.
-
-The word `panic` does not appear anywhere in this document.
