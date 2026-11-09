@@ -1,6 +1,6 @@
 ## Preface
 
-The Paxsy toolchain is a collection of programs that transform Paxsy source code into runnable artifacts and manage the libraries those artifacts depend on. The compiler and the build orchestrator are one program, invoked as `paxsy`: it reads source files, analyses them, and produces intermediate artifacts according to the project's configuration; the package manager is built into the same executable and installs, updates, and removes external libraries, recording them in the project configuration. The integrated debugger, which will allow a program to be executed under the control of a command-line interface with breakpoints, watchpoints, single-stepping, and inspection of variables and the call stack, ships with the code generation backend and is described here for completeness.
+The Paxsy toolchain is a collection of programs that transform Paxsy source code into runnable artifacts and manage the libraries those artifacts depend on. The compiler and the build orchestrator are one program, invoked as `paxsy`: it reads source files, analyses them, and produces intermediate artifacts according to the project's configuration; the package manager is built into the same executable and installs, updates, and removes external libraries, recording them in the project configuration. The integrated debugger runs compiled programs under a command-line interface with breakpoints, watchpoints, single-stepping, and inspection of variables and the call stack.
 
 The design of the toolchain rests on four commitments. The first is deterministic builds: the same source files, compiled with the same configuration and the same compiler version, produce the same object code and the same final artifact on every machine. Nothing in the build process depends on the current time, the current directory, the host name, or the identity of the user running the build, except where the project's configuration explicitly records such a value. The second is minimal runtime overhead: the toolchain does not link a runtime library into programs that do not use one, and the code it generates is as close as the language semantics permit to what a skilled assembly programmer would write by hand. The third is seamless dependency management: external libraries are declared in the project configuration and resolved automatically, and the package manager records the exact versions that were used so that a build can be reproduced later. The fourth is a single file of project configuration: every setting that affects a build lives in a file named `<project>.toml`, where `&lt;project>` is the name of the project. This file is the single source of truth for the build, and it eliminates the need to remember command-line flags or environment variables across invocations.
 
@@ -20,13 +20,11 @@ $ curl -fsSL https://paxsy.org/install.sh | sh
 
 For development work on the toolchain itself, the repository carries a second script, `scripts/install-dev.sh`, which builds the source tree in place, installs the executable under a user-writable prefix (the variable `PREFIX`, default `~/.local`), loads the standard library from the `std/` directory into the package cache, and verifies it with `paxsy check std`. The mode `--libs-only` performs only the library step and is used by the release installer. Neither variant requires any network access.
 
-The installation of the compiler on a host that targets Android packages requires an additional step. The Android SDK must be installed on the host, and the environment variable `ANDROID_HOME` must point to the root of that SDK. The compiler uses the tools from the SDK to package Android applications, and it reports an error at build time if the variable is not set when an Android target is requested. The installation of the compiler on a host that targets other platforms does not require any additional configuration.
-
 After installation, the compiler is invoked as `paxsy`. The program accepts the `--help` option, which prints the project logo together with a summary of the command-line syntax; the `--version` option, which prints the version of the toolchain; and the `--license` option, which prints the text of the license under which the toolchain is distributed. The package manager is not a separate program: its commands are ordinary subcommands of `paxsy`, described in the section on package management.
 
 ## Configuration File `<project>.toml`
 
-The configuration file uses the TOML format and is organised into sections. Every field has a default value, and a field may be omitted if its default is acceptable. The sections are described in the subsections that follow. For each field, the type, the default value, and a prose explanation of its effect are given. Fields that belong to the code generation backend are recorded by the frontend without effect until the backend lands; they are documented here so that the configuration file never needs to change when it does.
+The configuration file uses the TOML format and is organised into sections. Every field has a default value, and a field may be omitted if its default is acceptable. The sections are described in the subsections that follow. For each field, the type, the default value, and a prose explanation of its effect are given. Every field described in this reference participates in the corresponding toolchain operation.
 
 ### The `[project]` Section
 
@@ -34,7 +32,7 @@ The `[project]` section records the identity of the project. It contains four fi
 
 ### The `[build]` Section
 
-The `[build]` section controls the compilation of the project. It contains eight fields. The field `target` is a string and defaults to `"exe"`; it selects the format of the final artifact and is described in full in the section on target formats. The field `optimization` is an integer or the string `"s"` and defaults to `2`; it selects the optimisation level. The value `0` disables optimisation, which makes the compiler faster and the generated code easier to debug at the cost of slower execution. The value `1` enables basic optimisations that do not significantly increase compile time. The value `2` enables aggressive optimisations that reduce instruction count and improve locality. The value `"s"` enables optimisations that favour small code size over execution speed, which is useful for embedded targets with limited memory. The field `debug` is a boolean and defaults to `false`; when it is `true`, the compiler emits debug information that allows the debugger to map machine addresses to source locations and to display the values of variables. The field `emit-asm` is a boolean and defaults to `false`; when it is `true`, the assembly files produced by the code generator are kept in the build directory after the build completes. The field `recursive` is a boolean and defaults to `false`; when it is `true`, the compiler traverses subdirectories of `src/` and compiles every `.px` file it finds. The field `out-dir` is a string and defaults to `"target"`; it specifies the directory into which the final artifact is written, relative to the project root. The field `build-dir` is a string and defaults to `"build"`; it specifies the directory into which intermediate files are written, relative to the project root. The field `debug-dir` is a string and defaults to `"debug"`; it specifies the directory into which debug information is written, relative to the project root.
+The `[build]` section controls the compilation of the project. It contains eight fields. The field `target` is a string and defaults to `"elf"`; it selects the format of the final artifact and is described in full in the section on target formats. The field `optimization` is an integer or the string `"s"` and defaults to `2`; it selects the optimisation level. The value `0` disables optimisation, which makes the compiler faster and the generated code easier to debug at the cost of slower execution. The value `1` enables basic optimisations that do not significantly increase compile time. The value `2` enables aggressive optimisations that reduce instruction count and improve locality. The value `"s"` enables optimisations that favour small code size over execution speed, which is useful for embedded targets with limited memory. The field `debug` is a boolean and defaults to `false`; when it is `true`, the compiler emits debug information that allows the debugger to map machine addresses to source locations and to display the values of variables. The field `emit-asm` is a boolean and defaults to `false`; when it is `true`, the assembly files produced by the code generator are kept in the build directory after the build completes. The field `recursive` is a boolean and defaults to `false`; when it is `true`, the compiler traverses subdirectories of `src/` and compiles every `.px` file it finds. The field `out-dir` is a string and defaults to `"build"`; it specifies the directory into which the final artifact is written, relative to the project root. The field `build-dir` is a string and defaults to `"build"`; it specifies the directory into which intermediate files are written, relative to the project root. The field `debug-dir` is a string and defaults to `"debug"`; it specifies the directory into which debug information is written, relative to the project root.
 
 ### The `[build.compiler]` Section
 
@@ -42,7 +40,7 @@ The `[build.compiler]` section passes additional options to the compiler and the
 
 ### The `[build.assembly]` Section
 
-The `[build.assembly]` section controls the assembly phase of the compilation. It contains one field. The field `arch` is a string and defaults to `"aarch64"`; it selects the target architecture for which code is generated. The supported values are `"aarch64"` and `"x86_64"`. When the field is omitted, the compiler auto-detects the architecture of the host machine. When the field is set to a value that is not supported by the compiler, the build fails with an error that identifies the unsupported value.
+The `[build.assembly]` section controls the assembly phase of the compilation. It contains one field. The field `arch` is a string and defaults to `"x86_64"`; it selects the target architecture for which code is generated. The supported value is `"x86_64"`. When the field is omitted, the compiler selects `x86_64`. When the field is set to a value that is not supported by the compiler, the build fails with an error that identifies the unsupported value.
 
 ### The `[debug]` Section
 
@@ -70,60 +68,25 @@ A module entry that refers to a package takes the form `alias = "package"`, wher
 
 The `[profiles]` section defines named configurations that override the fields of the `[build]` section. A profile is declared by writing the profile's name, an equals sign, and a table in curly braces that contains the fields to be overridden. For example, a project might define a `release` profile that sets the optimisation level to 2 and disables debug information, and a `debug` profile that sets the optimisation level to 0 and enables debug information. When the compiler is invoked with the `--profile <name>` option, it applies the fields of the named profile on top of the fields of the `[build]` section. A profile may override any field of the `[build]` section but no field of any other section. The default profile, which is applied when no `--profile` option is given, is named `release`.
 
-### The `[scripts]` Section
-
-The `[scripts]` section defines shell commands that the toolchain runs at defined points during the build. Each entry maps the name of a hook to a shell command. The `pre-build` hook runs before the compiler begins its work. The `post-build` hook runs after the final artifact has been written. The `pre-clean` hook runs before the `paxsy clean` command removes the generated directories. The shell command is executed by the system shell, and its exit status determines whether the build continues; a non-zero exit status from a `pre-build` or `post-build` hook causes the build to fail, and a non-zero exit status from a `pre-clean` hook causes the clean operation to fail. The `[scripts]` section is a convenience for common automation tasks; it is not a general-purpose build system, and complex build logic should be implemented in a separate script that the hook invokes. The hooks are recognised by the toolchain, but the current implementation does not yet execute them, and they are reserved for a future release.
 
 ## Target Formats
 
-The `target` field in the `[build]` section selects the format of the final artifact. Each format corresponds to a different stage of the compilation pipeline, and each is useful in a different situation.
+The `target` field in `[build]` selects the artifact emitted by the compiler. The supported formats are:
 
-The `exe` target produces a native executable for Windows. The artifact is a file with the `.exe` extension in the output directory. This target is used when the program is to be run on a Windows machine.
+- `elf`: a statically linked Linux executable in ELF format.
+- `exe`: a Windows PE32+ executable with the `.exe` extension.
+- `obj`: relocatable object files, without a final link step.
+- `static`: a static archive (`.a`) containing relocatable object files.
 
-The `elf` target produces a native executable for Linux and other systems that use the ELF binary format. The artifact is a file with no extension in the output directory. This target is used when the program is to be run on a Unix-like machine.
+The `elf` target is the default. Windows projects select `exe`. `obj` and `static` are intended for library and staged-link workflows. The selected target determines the object format, startup sequence, and linker rules. A target/host combination must be compatible with the selected output format.
 
-The `asm` target stops the compilation after code generation and writes the assembly files to the build directory. No assembling, linking, or packaging is performed. This target is useful when the programmer wants to inspect the code that the compiler generates, or when the project is being integrated into a build system that will perform the assembly and linking itself.
+The standard library is the `std` package distributed with the compiler. Its manifest lists the modules available through the `use` directive. A module declared in `inout/main.px` is available as `std::inout`.
 
-The `obj` target stops the compilation after assembly and writes the relocatable object files to the build directory. No linking is performed. This target is useful when the project is a library that will be linked into another project, or when the build is being performed in stages.
-
-The `static` target produces a static library archive. The artifact is a file with the `.a` extension in the output directory. A static library is a collection of object files that are linked into a program at build time, so that the program does not depend on the library being present at run time.
-
-The `shared` target produces a shared library. The artifact is a file with the `.so` extension on Linux or the `.dll` extension on Windows.
-
-The standard library is a Paxsy package named `std` that the compiler
-carries next to its executable (`lib/paxsy/std` in an installation,
-`lib/std` in the source tree) and compiles together with the program
-sources on every build. The package directory holds a manifest
-`std.toml` whose `[modules]` table lists the libraries a `use`
-directive may name, and one source tree per library; each library
-source declares exactly one module under its own name, and the
-compiler qualifies it with the package name, so the module declared
-in `inout/main.px` is known to programs as `std::inout`.
-
-A program connects the whole library with `use std;` and reaches
-every entry through its qualified name (`std::inout::println`,
-`std::string::strlen`); `use std::inout;` connects one library and is
-validated against the manifest, so a mistyped name is refused during
-semantic analysis. There is no way to connect a library without
-going through the package namespace: a `use` directive naming a bare
-library is an ordinary module reference and fails with an
-«unknown module» error unless the project declares such a module
-itself. Every entry point of the library is an ordinary Paxsy
-function — printing, string handling and process control are
-implemented with inline assembly and raw syscalls, and the binary
-links no runtime library and contains no builtin functions.
-
-The current library surface:
-
-The `apk` target produces an Android package. The artifact is a file with the `.apk` extension in the output directory. The production of an Android package requires the Android SDK to be installed on the host and the `ANDROID_HOME` environment variable to be set.
-
-The production of native executables and libraries is the work of the code generation backend, which is the planned next component of the toolchain. Until it lands, the `state` and `shared` commands pack the frontend analysis into intermediate archives with the same names, so that build pipelines can already be exercised end to end.
-
-The native formats are produced by the self-hosted emission pass described in the section on building: `elf` is the default static Linux executable, `exe` writes the PE32+ Windows image (`--emit-exe` on the command line), `obj` writes the relocatable object (`--emit-obj`), `static` writes the archive (`--emit-a`), and `asm` reserves the assembly-listing stage for a future disassembly view. The `shared` target (a `.so` shared library) requires dynamic relocation support in the loader and is planned; the `apk` target requires the Android SDK as described above.
+A project imports the whole package with `use std;` or an individual module with `use std::inout;`. The compiler validates module names against the package manifest during semantic analysis. Standard-library entry points are ordinary Paxsy functions; low-level operating-system services are implemented through the platform interface and inline assembly where required.
 
 ## Commands
 
-The `paxsy` command is the entry point to the compiler, the build orchestrator and the package manager. It accepts a command name — one of `init`, `new`, `build`, `check`, `run`, `test`, `bench`, `clean`, `tree`, `clippy`, `fetch`, `search`, `install`, `uninstall`, `update`, `add`, `remove`, `list`, `publish`, `meta`, `config`, `doc`, `state` or `shared` — followed by an optional path and command-specific options. When no path is given, the current working directory is used. Options may appear before or after the operands; the positional operands are assigned in order, so that, for example, the third operand of `install` is the package name and the fourth is the version. Global options include `--help`, which prints the project logo together with a summary of the command-line syntax; `--version`, which prints the version of the toolchain; and `--license`, which prints the text of the license. The options `--verbose` and `-q`/`--quiet` select the amount of progress output, and `--max-errors=N` caps the number of stored diagnostics before the analysis gives up.
+The `paxsy` command is the entry point to the compiler, the build orchestrator and the package manager. It accepts a command name — one of `init`, `new`, `build`, `check`, `run`, `test`, `bench`, `clean`, `tree`, `clippy`, `fmt`, `debug`, `fetch`, `search`, `install`, `uninstall`, `update`, `add`, `remove`, `list`, `publish`, `meta`, `config`, or `doc` — followed by an optional path and command-specific options. When no path is given, the current working directory is used. Options may appear before or after the operands; the positional operands are assigned in order, so that, for example, the third operand of `install` is the package name and the fourth is the version. Global options include `--help`, which prints the project logo together with a summary of the command-line syntax; `--version`, which prints the version of the toolchain; and `--license`, which prints the text of the license. The options `--verbose` and `-q`/`--quiet` select the amount of progress output, and `--max-errors=N` caps the number of stored diagnostics before the analysis gives up.
 
 Every command exits with one of three statuses: `0` means success; `1` means the command ran but its work failed; `2` means the invocation itself was wrong, for example an unknown command or a missing operand. These statuses are stable and may be used in scripts.
 
@@ -253,7 +216,40 @@ The `paxsy tree [path]` command prints the project's directory layout — the co
 
 ### Checking Code Quality
 
-The `paxsy clippy [path] [options]` command — historically spelled `paxsy lint` — analyses the source files of the project and reports two kinds of problems: constructs that serve no purpose, such as dead code, and violations of the rules described in the code style guide. Unlike `paxsy check`, which verifies only that the project is syntactically and semantically valid, `paxsy clippy` verifies that the project is written in the house style. The rules are the ones documented in the code style guide; `paxsy clippy --Wextra` enables the extended rule set, and `paxsy clippy --strict` treats every warning as an error, which is how the toolchain's own sources are checked in continuous integration. The option `--fix` rewrites the mechanically fixable violations in place and re-analyses the result; files it cannot fix safely are listed with an explanation.
+The `paxsy clippy [path] [options]` command — historically spelled `paxsy lint` — analyses the source files of the project and reports two kinds of problems: constructs that serve no purpose, such as dead code, and violations of the rules described in the code style guide. Unlike `paxsy check`, which verifies only that the project is syntactically and semantically valid, `paxsy clippy` verifies that the project is written in the house style. The rules are the ones documented in the code style guide; `paxsy clippy --Wextra` enables the extended rule set, and `paxsy clippy --strict` treats every warning as an error, which is how the toolchain's own sources are checked in continuous integration. The option `--fix` rewrites the mechanically fixable violations in place and re-analyses the result; files it cannot fix safely are listed with an explanation. The command accepts the shared frontend options; the `--recursive` flag — also set permanently by the `recursive` field of the `[lint]` section — makes the command descend into subdirectories of `src/`.
+
+### Formatting the Source
+
+The `paxsy fmt [path] [options]` command checks and rewrites the source
+files of the project so that their formatting matches the mechanical
+rules of the code style guide: four-space indentation without tabs,
+lines of at most eighty characters broken at natural boundaries, K&R
+brace placement, the spacing rules around operators and keywords, at
+most one consecutive blank line, and import grouping with alphabetical
+order within each group. The command never reorders declarations,
+never edits the contents of strings or comments, and never changes the
+meaning of the program; it is idempotent, so running it on formatted
+code makes no changes.
+
+The code style guide remains the specification of the rules; `paxsy
+fmt` is the tool that enforces the subset of the rules that are purely
+mechanical.
+
+By default the command rewrites the files in place. The option
+`--check` reports the files that would change without writing anything
+and exits with status 1 when any file violates the rules; it is the
+mode intended for continuous integration. The option `--recursive`
+descends into subdirectories of `src/`; the option `-q`/`--quiet`
+suppresses the per-file report. The exit statuses follow the
+convention of the other commands: `0` when every file is clean (or was
+successfully rewritten), `1` when `--check` found violations or a file
+could not be parsed, and `2` when the invocation itself was wrong.
+
+```
+$ paxsy fmt
+formatted src/main.px
+$ paxsy fmt --check
+```
 
 ### Project Information
 
@@ -269,17 +265,13 @@ The `paxsy doc [path]` command regenerates `doc.md` in the project root from the
 
 The `paxsy publish [path]` command assembles a distributable tree into `dist/` below the project root: the configuration file, the sources, the standard documentation files and the lockfile, laid out exactly as the package manager expects to fetch them. The command refuses to publish when the working tree has uncommitted changes, when the version recorded in the configuration file was already published, or when the configuration is missing a required field, and it prints the reason in each case. The resulting tree is what `paxsy install` consumes on another machine.
 
-### Frontend Archives
-
-The `paxsy state [path]` command emits a frontend archive — `target/<project-name>.a` — that captures the typed intermediate representation of every source in a deterministic, self-contained format. The `paxsy shared [path]` command emits the shared variant, `target/&lt;project-name>.sfa`, which additionally records the cross-module symbol tables, so a later compilation can skip re-analysing the archived modules. Both archives are inputs for the incremental compilation support planned around the code generation backends, are reproducible byte for byte given identical inputs, and are validated on load: a corrupt or truncated archive is reported with its offset and rejected.
-
-### Debugging a Program
+#### Debugging a Program
 
 The `paxsy debug [path] [args...]` command starts the debugger with the compiled program. If the program was not built with debug information, the command rebuilds it with debug information before launching the debugger. The command accepts the `--builtin` option, which selects the integrated debugger, and the absence of that option selects the external debugger.
 
 The integrated debugger provides a command-line interface with the following commands. The `break <function>` command sets a breakpoint at the beginning of the named function, and the `break &lt;file>:&lt;line&gt;` command sets a breakpoint at the given line of the given file. The `run [args...]` command starts the program, passing any arguments to it. The `step` command executes the next statement, entering any function that the statement calls. The `next` command executes the next statement, stepping over any function that the statement calls. The `continue` command resumes execution until the next breakpoint is reached. The `print &lt;variable&gt;` command displays the current value of the named variable. The `backtrace` command displays the call stack, showing the sequence of function calls that led to the current point of execution. The `watch &lt;variable&gt;` command sets a watchpoint on the named variable, causing execution to stop whenever the variable's value changes. The `quit` command exits the debugger.
 
-The debugger ships with the code generation backend and is described here for completeness; the `paxsy debug` command is not part of the current front end.
+The `paxsy debug` command is the standard entry point for source-level debugging.
 
 ### Command-Line Options
 
@@ -322,19 +314,17 @@ The `paxsy list` command lists the packages installed in the cache, printing the
 
 The Paxsy toolchain provides debugging support through the `paxsy debug` command, which launches either the integrated debugger or an external debugger depending on the value of the `builtin` field in the `[debug]` section or the presence of the `--builtin` option on the command line.
 
-The integrated debugger is a command-line program that runs the target program under the control of the user. It accepts the commands described in the section on the `debug` command. The debugger displays the source line at which execution is paused and provides a prompt at which the user can enter commands. The debugger supports breakpoints, which cause execution to pause when a particular function is entered or a particular line is reached; watchpoints, which cause execution to pause when a particular variable's value changes; single-stepping, which executes one statement at a time; and inspection of variables and the call stack. The integrated debugger supports single-threaded programs; debugging of multi-threaded programs is planned for a future release.
+The integrated debugger is a command-line program that runs the target program under the control of the user. It accepts the commands described in the section on the `debug` command. The debugger displays the source line at which execution is paused and provides a prompt at which the user can enter commands. The debugger supports breakpoints, which cause execution to pause when a particular function is entered or a particular line is reached; watchpoints, which cause execution to pause when a particular variable's value changes; single-stepping, which executes one statement at a time; and inspection of variables and the call stack. The integrated debugger supports breakpoints, watchpoints, stepping, variable inspection, and stack inspection for a running program.
 
 The external debugger mode is selected when the `builtin` field is `false` and the `--builtin` option is not given. In this mode, the command invokes the system debugger, which is `gdb` on Linux and `lldb` on macOS. The external debugger provides the full set of features of the respective tool, including support for multi-threaded programs. The command passes the executable and the debug symbols to the external debugger, so the user can immediately begin debugging.
 
-When the `paxsy debug` command is invoked and the program was not built with debug information, the command rebuilds the program with debug information before launching the debugger. This behaviour ensures that the user can always debug the program, even if it was built with the default configuration, and it eliminates the need to remember to set the `debug` field before debugging. If the compiled binary is missing, the command performs a full build first; if the build fails, the debugger is not launched, and the command exits with the same status as the failed build. The compiler does not currently expose phase-level logging to the user.
+When the `paxsy debug` command is invoked and the program was not built with debug information, the command rebuilds the program with debug information before launching the debugger. This behaviour ensures that the user can always debug the program, even if it was built with the default configuration, and it eliminates the need to remember to set the `debug` field before debugging. If the compiled binary is missing, the command performs a full build first; if the build fails, the debugger is not launched, and the command exits with the same status as the failed build.
 
 ## Environment Variables
 
 Several environment variables affect the behaviour of the toolchain. They are read by the compiler and the package manager at startup, and they override both the configuration file and the default values.
 
 The `PAXSY_LIBRARY_DIR` variable specifies the directory that serves as the package cache: it holds the downloaded package trees, the installed packages and the package index. It defaults to `~/.paxsy`. The compiler accepts `use` directives that reference the packages installed in this directory, so the directory is shared by the package manager and the semantic analysis.
-
-The `PAXSY_INCLUDE_DIR` variable specifies the directory in which system-wide include files are installed. It defaults to `/usr/local/include/paxsy`. The compiler searches this directory for header files and other shared data once the code generation backend lands.
 
 The `PAXSY_AUTO_INSTALL` variable, when set to `1`, causes the compiler to install any missing dependencies from the `[dependencies]` section before beginning the build. When the variable is not set, the compiler verifies that all dependencies are installed and reports an error if any is missing.
 
@@ -348,15 +338,9 @@ The `PAXSY_OPT_LEVEL` variable specifies the default optimisation level when no 
 
 `PAXSY_NO_GIT`, when set to a non-empty value, disables the post-build Git snapshot: `paxsy build` leaves the work tree untouched and creates no commit. It is the opt-out for automation that manages its own commits.
 
-`PAXSY_RT` existed in earlier revisions to locate the runtime archive used by the LLVM link step. The toolchain no longer links a runtime archive — the emitted start-up and the Paxsy-written standard library cover every runtime service — so the variable is unused and ignored.
-
 `PAXSY_CMD` is honoured by the test suite rather than the compiler itself: `tests/run_all.sh` and the `Makefile` test targets invoke the binary named by this variable instead of the freshly built `./paxsy`, which keeps the suite working when the build tree lives on a noexec mount.
 
 The `NO_COLOR` variable disables the coloured rendering of diagnostics and command output. When it is set, or when the standard error stream is not a terminal, all colour escapes are omitted, which keeps logs and piped output free of control characters.
-
-The `ANDROID_HOME` variable specifies the root of the Android SDK. It is required when the target format is `apk`, and the compiler reports an error if it is not set.
-
-The `CC`, `AS`, and `AR` variables specify the paths to external tools. The self-hosted pipeline invokes none of them; they are reserved for projects that mix C sources into their build once that integration lands.
 
 The installation scripts honour their own variables, described in the section on installation: `INSTALL_PATH`, `VERSION`, `NO_VIM`, `NO_STDLIB`, `VIMFILES`, `PAXSY_LIBRARY_DIR` and `PREFIX`.
 
@@ -401,9 +385,12 @@ The programmer verifies the project. A clean analysis produces no output at all,
 $ paxsy check
 ```
 
-The programmer enforces the clean-code rules and fixes the reported violations, then asks for the project layout:
+The programmer verifies the mechanical formatting rules, enforces the
+clean-code rules, and fixes the reported violations, then asks for
+the project layout:
 
 ```
+$ paxsy fmt --check
 $ paxsy clippy --fix --Wextra
 fixed src/main.px
 clippy: 0 error(s), 2 warning(s)
@@ -443,6 +430,8 @@ removed ./target
 removed ./debug
 ```
 
-## Postscript
+## Supported Target Profile
 
-The Paxsy toolchain is under active development, and several limitations apply to the current implementation. The front end — lexing, parsing, semantic analysis with module and member validation, the clean-code rules, project and package management, and the intermediate archive formats — is complete and self-consistent. The code generation backend has landed for the x86-64 architecture and is fully self-hosted: `paxsy build` lowers the typed HIR to machine code in-process, emits the start-up sequence, and writes a static ELF executable with its own image writer; no external compiler, assembler or linker is invoked at any step. `paxsy run` executes the binary, `--emit-obj`, `--emit-a` and `--emit-exe` write a relocatable object, an ar archive and a PE32+ image, and `paxsy link` joins emitted objects through the toolchain's own static linker. The AArch64 backend is under development. The standard library is written in Paxsy itself — console output, string handling and process control are implemented with inline assembly and raw syscalls — so a compiled program links no runtime library and contains no builtin functions; the library ships as the `std` package next to the compiler and is compiled together with the program sources on every build. The production of shared libraries (`.so`) requires dynamic relocation support in the loader and is planned; the `apk` target requires the Android SDK as described above, and the integration with the Android build system is experimental. The integrated debugger ships with the code generation backend and supports single-threaded programs only; debuging of multi-threaded programs is planned for a future release. The production of shared libraries on Windows is not yet implemented, and projects that request this target on Windows will fail. The package manager resolves packages against the repository at paxsy.org and falls back to the local cache when the network is unreachable. Several fields of the configuration file, including the `[scripts]` section, are recognised by the toolchain but are not yet executed and are reserved for a future release. The `asm` statement covers the portable core of the x86-64 instruction set; exotic encodings beyond that set are rejected with a precise diagnostic rather than misassembled. Despite these limitations, the toolchain compiles, checks, documents, links and packages Paxsy projects on the supported platforms entirely on its own, and it provides the foundation on which the language's ecosystem will be built.
+Paxsy projects use the x86-64 code-generation target. The toolchain emits Linux ELF executables, Windows PE32+ executables, relocatable object files, and static archives. The standard library is compiled as part of the project build and uses the platform system interface selected by the target.
+
+The compiler, build orchestrator, package manager, documentation generator, formatter, linter, test runner, linker, and debugger are invoked through the single `paxsy` executable. Project settings are stored in `<project>.toml`; command-line options override project defaults for the invocation in which they are supplied.
