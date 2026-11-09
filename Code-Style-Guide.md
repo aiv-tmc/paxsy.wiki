@@ -106,7 +106,7 @@ Logical groups within these categories should be separated by a single blank lin
 
 ## Formatting
 
-Formatting rules are the least interesting part of a style guide, but they are also the rules that most affect the visual consistency of a codebase. A file that follows the formatting rules in this section looks like every other file in the project, and a reader can focus on the logic rather than on the layout.
+Formatting rules are the least interesting part of a style guide, but they are also the rules that most affect the visual consistency of a codebase. A file that follows the formatting rules in this section looks like every other file in the project, and a reader can focus on the logic rather than on the layout. The rules in this section are enforced mechanically by the `paxsy fmt` command described in the toolchain user manual, which rewrites a file to match them; programmers are expected to run it before committing, and continuous integration is expected to run it with `--check`.
 
 ### Indentation
 
@@ -263,6 +263,8 @@ func process_user_request(request: Request): Response {
 
 Single-letter names are permitted for loop counters and for variables whose scope is very small, such as an accumulator in a three-line loop. Names such as `i`, `j`, and `k` are conventional for loop indices; a single-letter name such as `x` is acceptable for a mathematical parameter in a function whose purpose is obvious from its name and body. Outside these cases, single-letter names should be avoided, because they do not communicate the meaning of the value.
 
+A closure bound to a variable follows the same rule: the variable is named after what the closure does (`let by_price = |a, b| a.price - b.price;`), never after its syntax. A closure longer than a few lines should be lifted out and given a name with `func`.
+
 ### Types
 
 Types, including structs, unions, enums, and type aliases, use `PascalCase`: each word begins with an uppercase letter, and words are not separated by underscores. This convention distinguishes types from variables and functions at a glance.
@@ -369,6 +371,17 @@ The way a value is declared determines how a reader will interpret it. The rules
 
 ### `let` Declarations
 
+Variables are mutable by default. Use the `const` type qualifier when a binding must remain unchanged after initialization. A const binding is initialized at its declaration and is never assigned again:
+
+```
+let fixed_var: const Int = 0;
+let counter: Int = 0;
+counter += 1;
+```
+
+Prefer `const` for configuration values, validated inputs, and local values whose identity must remain stable. Remember that `const` is shallow for pointer values: it prevents reassignment of the pointer, not mutation of the object it addresses.
+
+
 A `let` declaration introduces a variable. The declaration may include an explicit type, an initial value, or both. The rules for annotation depend on the scope of the variable.
 
 A variable that is part of a public API, a struct field, or a module-level binding should always have an explicit type annotation. The reader of a public API does not have access to the implementation and cannot infer the type from the initializer, so the annotation is essential. The reader of a struct definition needs to know the layout of the struct, so field types must be explicit. The reader of a module-level binding cannot see the initializer without scrolling, so an explicit type makes the binding self-describing.
@@ -451,6 +464,26 @@ The distinction is that an alias introduces a name for a type, while a constant 
 Compile-time constants are used for array sizes, magic numbers, flags, and other values that are known at compile time. They should be used in preference to bare numeric literals throughout the code, because a named constant communicates the meaning of the value and makes it easy to change the value in one place.
 
 ### Struct, Union, and Enum Declarations
+
+Use ordinary `Struct` for language-native records, `extern Struct` for C ABI records, and `packed Struct` for byte-exact layouts. Choose the modifier because of a concrete layout requirement; do not use `packed` merely to reduce memory usage. `extern` and `packed` cannot be combined. Specify an enum's underlying integer type when its storage width or ABI representation is part of the interface:
+
+```
+comptime EventKind = Enum UInt16 {
+    Open = 1,
+    Close = 2,
+};
+
+comptime CVector = extern Struct {
+    x: Real32,
+    y: Real32,
+};
+
+comptime WireHeader = packed Struct {
+    kind: UInt8,
+    length: UInt32,
+};
+```
+
 
 Struct, union, and enum types are defined inside `comptime` declarations using curly braces to delimit the body. Every field of a struct or union must have an explicit type. Enum variants may have explicit values; the default underlying type is `Int32`, and the default values are consecutive integers starting from zero.
 
@@ -540,11 +573,11 @@ A `defer` statement should appear immediately after the resource is acquired. Pl
 
 ```
 func copy_data(src_path: Char[], dst_path: Char[]): Void! {
-    let src = try std::file::open(src_path);
-    defer std::file::close(src);
+    let src = try std::file::File.open(src_path);
+    defer std::file::File.close(src);
 
-    let dst = try std::file::create(dst_path);
-    defer std::file::close(dst);
+    let dst = try std::file::File.create(dst_path);
+    defer std::file::File.close(dst);
 
     let buf: &Int8 = alloc Int8[1024];
     if buf == 0 {
@@ -560,12 +593,23 @@ The following function does not pair its resources with deferred releases. If th
 
 ```
 func copy_data(src_path: Char[], dst_path: Char[]): Void! {
-    let src = try std::file::open(src_path);
-    let dst = try std::file::create(dst_path);
+    let src = try std::file::File.open(src_path);
+    let dst = try std::file::File.create(dst_path);
     // Missing defers; both files leak on every exit path.
 
     let buf: &Int8 = alloc Int8[1024];
     defer free buf;
+}
+```
+
+The `errdefer` statement schedules a statement to run only when the function exits with an error; on a successful return it does not run. It is the idiomatic companion to `defer` when a resource must be released on failure but handed to the caller on success:
+
+```
+func load_table(path: Char[]): Table! {
+    let data = try std::file::read_file(path);
+    errdefer free data;
+    let table = try parse_table(data);
+    return table;    // success: ownership of table passes to the caller
 }
 ```
 
@@ -728,7 +772,7 @@ if num > 10
 
 ### `match`
 
-The `match` construct is used for matching a value against a fixed set of alternatives. A `match` may include an `else` branch to handle values that do not match any case. When the match is used as an expression, the `else` branch is required, because the construct must produce a value on every path. The `or` keyword combines several values into a single case. A `match` should not be used for range checks; those are better expressed with `if` and `else`.
+The `match` construct is used for matching a value against a fixed set of alternatives. A `match` may include an `else` branch to handle values that do not match any case. When the match is used as an expression, the `else` branch is required, because the construct must produce a value on every path. The `or` keyword combines several values into a single case. A case may not hold a range; an interval of values is expressed with a boolean guard, as in `case x >= 0 and x <= 10 { ... }`.
 
 ```
 match status {
@@ -744,7 +788,7 @@ match status {
 }
 ```
 
-The following `match` is not acceptable, because it does not have an `else` branch and because it uses a range as a case pattern:
+The first `match` below is not acceptable because it has no `else` branch; the second is not acceptable because it uses a range as a case pattern instead of a boolean guard:
 
 ```
 match value {
@@ -758,7 +802,17 @@ match value {
 }
 
 match value {
-    case 0..10 {    // Ranges are not idiomatic in match
+    case 0..10 {    // a range is not a case pattern
+        // ...
+    }
+}
+
+// The interval is expressed with a boolean guard:
+match value {
+    case value >= 0 and value <= 10 {
+        // ...
+    }
+    else {
         // ...
     }
 }
@@ -766,7 +820,7 @@ match value {
 
 ### Loops
 
-The `for` loop iterates over a range. The bounds of a range are inclusive on both ends, so `0..9` means the values 0 through 9. An open-ended range, such as `0..`, requires an explicit `break` inside the loop, because the loop would otherwise never terminate.
+The `for` loop iterates over a range. The bounds of a range are inclusive on both ends, so `0..9` means the values 0 through 9. A range may carry a `step` — `for 0..10 step 2 |i|` iterates the values 0, 2, 4, 6, 8, 10 — and may end with `..=` to guarantee that the end value is emitted even when the step does not land on it; the full semantics of ranges are given in the language specification. An open-ended range, such as `0..`, requires an explicit `break` inside the loop, because the loop would otherwise never terminate.
 
 The `while` loop is used for iteration whose termination depends on a condition rather than on a range. The `do-while` loop is used when the body must execute at least once.
 
@@ -808,7 +862,7 @@ for 0.. |i| {            // Open-ended without a break
 
 The `pass` statement emits a single machine `NOP` instruction. It is used for precise delay loops, for code alignment, for debug breakpoints, and for filling a branch that must be empty. It is an ordinary statement, not an empty statement, and it always emits code.
 
-Every branch in Paxsy — the body of an `if`, an `else`, a `while`, a `for`, a `match` case, a `select` arm, and a catch block — must contain at least one statement. There is no empty-branch syntax. When a branch has nothing meaningful to do, the `pass` statement is used to satisfy the requirement, because `pass` emits a single machine `NOP` that has no effect on the program's behaviour.
+Every branch in Paxsy — the body of an `if`, an `else`, a `while`, a `for`, a `match` case, a `select` arm, and a catch block — contains a statement block. Use `pass` only when a deliberate no-op is part of the program; do not use it to conceal unfinished logic. An empty block is written according to the grammar defined in the language specification.
 
 The following loop uses `pass` to create a deliberate delay:
 
@@ -826,7 +880,7 @@ if condition {
 }
 ```
 
-When a branch has real work to do, that work should be written. When a branch has no meaningful work to do and a statement is nonetheless required, `pass` is the idiomatic way to express "do nothing". A comment should accompany the `pass` when the reason for the empty branch is not obvious, and a comment should be used instead of `pass` when the branch is empty only because the programmer has not yet written its body.
+When a branch has real work to do, write that work directly. When an intentional no-op is required, use `pass` and explain why it is necessary. A branch that is empty because its implementation is unfinished must be completed before the code is considered ready.
 
 ## Modules and Imports
 
@@ -1039,7 +1093,7 @@ An inline comment begins with two slashes `//` and extends to the end of the lin
 
 ```
 // Skip the eight-byte metadata header before reading the payload.
-std::file::seek(file, 8, std::file::SEEK_SET);
+std::sys::lseek(file.fd, 8, std::sys::SEEK_SET);
 ```
 
 The following comment is not useful, because it restates what the code already says:
@@ -1060,10 +1114,13 @@ Paxsy supports interpolation within string literals using the syntax `{expressio
 let msg = "Count: {count}, Name: {name}";
 ```
 
-The following code is not acceptable, because Paxsy does not provide a string concatenation operator and because manual formatting is error-prone:
+Prefer interpolation for values embedded in a single formatted message. When a string must be assembled incrementally or retained as an owning value, use the string-building operations in `std::str`:
 
 ```
-let msg = "Count: " + count + ", Name: " + name;
+let msg = "Count: {count}, Name: {name}";
+
+let owned = try std::str::concat("Name: ", name);
+defer std::str::destroy(&owned);
 ```
 
 ## Standard Library Patterns
@@ -1082,12 +1139,12 @@ func report(message: Char[]): Void! {
 
 ### File Handles
 
-A file handle is opened with `std::file::open` or `std::file::create`, and it must be closed with `std::file::close`. The pairing should be enforced with a `defer` statement placed immediately after the open.
+A file handle is opened with `std::file::File.open` or `std::file::File.create`, and it must be closed with `std::file::File.close`. The pairing should be enforced with a `defer` statement placed immediately after the open.
 
 ```
-let file = try std::file::open(path);
-defer std::file::close(file);
-let data = try std::file::read(file, buffer, size);
+let file = try std::file::File.open(path);
+defer std::file::File.close(file);
+let data = try std::file::File.read(file, buffer, size);
 ```
 
 ### Paths
@@ -1183,21 +1240,21 @@ When the same logic appears in two or more places, it should be factored into a 
 ```
 // Incorrect
 func process_a(): Void {
-    let file = std::file::open("a.txt");
+    let file = std::file::File.open("a.txt");
     // process
-    std::file::close(file);
+    std::file::File.close(file);
 }
 
 func process_b(): Void {
-    let file = std::file::open("b.txt");
+    let file = std::file::File.open("b.txt");
     // process
-    std::file::close(file);
+    std::file::File.close(file);
 }
 
 // Correct
 func process_file(name: Char[]): Void! {
-    let file = try std::file::open(name);
-    defer std::file::close(file);
+    let file = try std::file::File.open(name);
+    defer std::file::File.close(file);
     // process
 }
 ```
@@ -1231,14 +1288,14 @@ Every resource that is acquired must be released on every exit path. When a reso
 
 ```
 // Incorrect
-let file = try std::file::open(path);
-let data = try std::file::read(file, buf, size);
+let file = try std::file::File.open(path);
+let data = try std::file::File.read(file, buf, size);
 // The file is never closed.
 
 // Correct
-let file = try std::file::open(path);
-defer std::file::close(file);
-let data = try std::file::read(file, buf, size);
+let file = try std::file::File.open(path);
+defer std::file::File.close(file);
+let data = try std::file::File.read(file, buf, size);
 ```
 
 The corrected version schedules the release of the file handle with `defer`. The release is now performed regardless of how the function exits.
@@ -1377,8 +1434,12 @@ func parse_packet(raw: &UInt8, len: Int32): Packet! {
     let seq = raw[1] as UInt16 $ (raw[2] as UInt16 << 8);
 
     let payload_len = len - HEADER_SIZE;
-    let payload = try std::array::create(payload_len, UInt8);
-    // Ownership of payload is transferred to the caller.
+    let payload: &UInt8 = alloc UInt8[payload_len];
+    if payload == 0 {
+        return error ParseError.AllocFailed;
+    }
+    errdefer free payload;
+    // Ownership of payload is transferred to the caller on success.
 
     for 0..(payload_len - 1) |i| {
         payload[i] = raw[HEADER_SIZE + i];
@@ -1425,5 +1486,3 @@ The rules in this guide fall into two categories. The first category contains ru
 When a rule in this guide conflicts with a rule in another document, the other document takes precedence for the topic it covers. The language specification defines what is valid Paxsy; the standard library reference defines the interfaces of the standard library; the toolchain user manual defines the behaviour of the compiler and its associated tools. This guide defines how Paxsy code should be written, and it assumes the rules established by the other documents.
 
 The highest-priority rules are these. Every file has a header. Imports are grouped and ordered. Indentation is four spaces. Lines are at most eighty characters. Names use `snake_case` for variables and functions, `PascalCase` for types, and `SCREAMING_SNAKE_CASE` for constants. Every resource acquisition is paired with a `defer` that releases it. Every error is either propagated with `try` or handled with `catch`. Every `match` has an `else`. No magic numbers, no deep nesting, no duplicated logic, no silent error swallowing, no unpaired resources, no global mutable state, no overly broad imports. A programmer who follows these rules will produce code that is clear, correct, and consistent with the rest of the Paxsy ecosystem.
-
-The word `panic` does not appear anywhere in this document. Paxsy has no such construct; every failure is expressed as an error value.
