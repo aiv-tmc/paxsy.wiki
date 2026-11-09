@@ -8,7 +8,7 @@ This document is written for two audiences simultaneously. A reader who has neve
 
 The document is organised so that concepts are introduced in dependency order. A construct is fully described before it appears in any example. Headings are descriptive, not numbered, so that the reader can navigate by topic. All prose, all code, and all comments in code are written in English.
 
-This document is the authoritative description of the Paxsy language. Three companion documents cover the surrounding ecosystem. `stdlib.md` is the standard library reference and describes the modules, types, and functions provided by the Paxsy standard library. `usage.md` is the toolchain user manual and describes the compiler, the build system, the package manager, the project configuration file, and the debugging support. `code_style.md` is the code style guide and describes the conventions used across the standard library, the compiler, user projects, and educational materials. Where any of those documents touches on a question of syntax or semantics, it defers to this document.
+This document is the authoritative description of the Paxsy language. Three companion documents cover the surrounding ecosystem. `StandardLibraryReference.md` is the standard library reference. `ToolchainUserManual.md` describes the compiler, build system, package manager, project configuration, and debugging workflow. `CodeStyleGuide.md` defines the conventions used by the standard library and user projects. Where any of those documents touches on a question of syntax or semantics, it defers to this document.
 
 ## Program Structure
 
@@ -100,7 +100,7 @@ let wide = 1e40f;         // Real64, because 1e40 does not fit in Real32
 
 The inference of integer literals is platform-independent. The value `5` becomes `Int8` on every platform, regardless of the width of the CPU registers or the operating system. This rule ensures that programs behave identically wherever they are compiled.
 
-Paxsy provides four **type families**: `Int`, `UInt`, `Real`, and `Char`. A type family is not a single concrete type but a set of related types from which the compiler selects one according to the value assigned to the variable. The selection is made at the first assignment, and once made it is permanent: the variable's concrete type never changes. The `Int` family selects the smallest signed integer type that can hold the assigned value. The `UInt` family selects the smallest unsigned integer type that can hold the assigned value. The `Real` family selects `Real64` by default, or `Real32` if the value is suffixed with `f` and fits in `Real32`. The `Char` family selects the smallest of `UTF8`, `UTF16`, and `UTF32` that can represent the assigned code point, respecting the target platform's preferred encoding for characters that fit in more than one encoding. The following declarations demonstrate the families:
+Paxsy provides four **type families**: `Int`, `UInt`, `Real`, and `Char`. A type family is not a single concrete type but a set of related types from which the compiler selects one according to the value assigned to the variable. The selection is made at the first assignment, and once made it is permanent: the variable's concrete type never changes. The `Int` family selects the smallest signed integer type that can hold the assigned value. The `UInt` family selects the smallest unsigned integer type that can hold the assigned value. The `Real` family selects `Real64` by default, or `Real32` if the value is suffixed with `f` and fits in `Real32`. The `Char` family selects `UTF8` on every platform and represents one UTF-8 code unit. A Unicode scalar value that encodes to multiple UTF-8 bytes is represented by a `UTF32` value or by its UTF-8 byte sequence; a single `Char` always occupies exactly one byte. The following declarations demonstrate the families:
 
 ```
 let a: Int = 5;            // Int8
@@ -110,8 +110,9 @@ let d: UInt = 255;         // UInt8
 let e: Real = 3.14159;     // Real64
 let f: Real = 3.14159f;    // Real32
 let g: Char = 'A';         // UTF8
-let h: Char = 'é';         // UTF8 on a UTF-8 platform
-let i: Char = '𐍈';         // UTF32, because the code point exceeds 16 bits
+let h: UTF32 = 'é' as UTF32;     // one Unicode scalar value
+let i: UTF32 = '𐍈' as UTF32;    // one Unicode scalar value
+let first_byte: Char = 'A';     // one UTF-8 code unit
 ```
 
 The family mechanism exists because it gives the programmer a way to write code that is portable across platforms while still allowing the compiler to choose compact representations. A variable declared as `Int` with the value 5 occupies one byte, not eight, and yet the program that contains it will compile and behave identically on every architecture.
@@ -157,7 +158,7 @@ let b: Char[4] = "Tom";    // {'T', 'o', 'm', 0}
 let c: Char[3] = "Tom";    // compile-time error: no room for the null terminator
 ```
 
-The `Char` type is a family, and its concrete type is selected according to the same rule as the other families. A character literal whose code point fits in a single UTF-8 code unit becomes `UTF8`. A character literal whose code point requires two UTF-8 code units but fits in a single UTF-16 code unit becomes `UTF16` on platforms that prefer UTF-16, and `UTF8` on platforms that prefer UTF-8. A character literal whose code point exceeds the range of UTF-16 becomes `UTF32`. Once a variable's `Char` type is selected, it is permanent. This rule ensures that a program using `Char` for text is portable across platforms while still allowing the compiler to choose the most compact representation.
+The `Char` type is a family, and its concrete type is selected according to the same rule as the other families: a variable declared `Char` becomes `UTF8`, on every platform, and the selection is permanent for the variable. A character value may be converted to another encoding with the `as` operator: `'e' as UTF16` re-encodes the code point into the target form. When the target is narrower than the code point and the value is known at compile time, the compiler reports an error; at runtime the code point is truncated to the target width, consistently with the wrapping rule for integer arithmetic. The fixed default keeps programs that use `Char` for text deterministic across platforms, while `as` gives the programmer explicit control wherever another encoding is required.
 
 ## Variables and Declarations
 
@@ -187,7 +188,17 @@ let y = 3.14;       // Real64
 let z = "hello";    // Char[]
 ```
 
-Variables in Paxsy are mutable by default. There is no `const` or `final` keyword for variables; immutability is achieved by simply not assigning to the variable after its initialisation. The compiler does not enforce immutability.
+Variables in Paxsy are mutable by default. A declaration may qualify its type with `const` to make the binding immutable:
+
+```
+let fixed_var: const Int = 0;
+let mutable_var: Int = 1;
+
+// fixed_var = 2;  // compile-time error: const binding cannot be reassigned
+mutable_var = 2;
+```
+
+A `const` binding must be initialised in its declaration and cannot be assigned again. For a struct or array value, `const` also prevents mutation through that binding. For a pointer, `const` qualifies the pointer value itself; the object addressed by the pointer retains its own mutability unless its pointee type is separately qualified. The qualifier is shallow and does not recursively make referenced objects immutable. Type-family resolution occurs before the qualifier is applied, so `const Int` resolves to the same concrete integer type that `Int` would select for the initializer.
 
 A variable declared without an initial value is uninitialised and cannot be read until it is assigned. The compiler reports an error if a variable is read before it has been assigned a value.
 
@@ -240,16 +251,24 @@ let third: Int32 = a[2];    // 30
 
 Accessing an index outside the bounds of the array results in undefined behaviour. The compiler may detect some cases at compile time and report them as errors, but the language does not guarantee any particular behaviour at runtime, and the programmer is responsible for preventing out-of-bounds access.
 
-A **slice** of an array is a new array containing copies of a contiguous range of the original array's elements. A slice is written by following the array name with a range expression in square brackets:
+Indexing an array with an enumeration (a range expression, described in the section on enumerations) yields a *view* into the original array: a pointer to the first selected element together with a count. No elements are copied. The view is an lvalue, so reading and writing through it access the original storage, and it carries its length in a `len` field. The type of a view is written with trailing `[..]`: the value of `a[2..5]` below has type `Int32[..]`, and an array coerces to a view wherever a view is expected.
 
 ```
 let a: Int32[10] = {0, 1, 2, 3, 4, 5, 6, 7, 8, 9};
-let s1 = a[2..5];    // {2, 3, 4, 5}
-let s2 = a[..<5];    // {0, 1, 2, 3, 4}
-let s3 = a[5>..];    // {6, 7, 8, 9}
+let s1 = a[2..5];    // view of elements 2 through 5, no copy
+s1[0] = 99;          // a[2] is now 99
+let s2 = a[..<5];    // view of elements 0 through 4
+let s3 = a[5>..];    // view of elements 6 through 9
 ```
 
-The syntax of range expressions is described in full in the section on operators. A slice produces a new array; modifying the slice does not modify the original array.
+Indexing an array with an ordinary array of integers yields a *gather*: a new array holding the selected elements, in the order given by the index array. Duplicates and reordering are permitted. A gather copies, because an arbitrary index list cannot be represented as a contiguous view.
+
+```
+let idx: Int32[3] = {4, 0, 2};
+let g = a[idx];      // new array {a[4], a[0], a[2]}
+```
+
+Indexing with an enumeration is free; the gather is the only form of indexing that allocates.
 
 ### Tuples
 
@@ -320,7 +339,7 @@ let x: Real64 = p.x;
 p.y = 3.0;
 ```
 
-The memory layout of a struct is determined by the order of its fields and by their alignment requirements. Each field is placed at the next offset that satisfies the field's alignment, and the total size of the struct is the smallest multiple of the struct's alignment that is at least as large as the sum of the field sizes and any padding. Consider the following struct:
+An ordinary struct uses the language's native layout: fields remain in declaration order, each field begins at the next offset satisfying its natural alignment, and the final size is rounded up to the maximum field alignment. This layout is deterministic for a given target ABI. Use `extern Struct` when a type must match the target platform's C ABI, and `packed Struct` when a byte-exact layout is required. These modifiers are part of the type declaration:
 
 ```
 comptime Example = Struct {
@@ -330,7 +349,35 @@ comptime Example = Struct {
 };
 ```
 
-The field `a` has size 1 and alignment 1, so it is placed at offset 0. The field `b` has size 4 and alignment 4, so it must be placed at an offset that is a multiple of 4; the smallest such offset that is at least 1 is 4. The field `c` has size 2 and alignment 2, so it must be placed at an offset that is a multiple of 2; the smallest such offset that is at least 8 is 8. The total size before rounding is 10, but the struct's alignment is the maximum of its fields' alignments, which is 4, so the total size is rounded up to 12. The layout is therefore: byte 0 holds `a`, bytes 1 through 3 are padding, bytes 4 through 7 hold `b`, bytes 8 and 9 hold `c`, and bytes 10 and 11 are trailing padding. The compiler is permitted to reorder fields to reduce padding, but it is not required to, and the language does not guarantee a specific layout beyond the requirement that fields are placed in an order that respects their alignment.
+The field `a` has size 1 and alignment 1, so it is placed at offset 0. The field `b` has size 4 and alignment 4, so it must be placed at an offset that is a multiple of 4; the smallest such offset that is at least 1 is 4. The field `c` has size 2 and alignment 2, so it must be placed at an offset that is a multiple of 2; the smallest such offset that is at least 8 is 8. The total size before rounding is 10, but the struct's alignment is the maximum of its fields' alignments, which is 4, so the total size is rounded up to 12. The layout is therefore: byte 0 holds `a`, bytes 1 through 3 are padding, bytes 4 through 7 hold `b`, bytes 8 and 9 hold `c`, and bytes 10 and 11 are trailing padding. The compiler never reorders fields, at any optimisation level. Field offsets and total size are stable for a given target ABI, but may differ between ABIs. Ordinary structs are appropriate for language-native data. Use `extern Struct` for C ABI compatibility and `packed Struct` for byte-exact formats or hardware register maps. The compile-time builtin `offsetof` yields the offset of any field (see the section on compile-time builtins).
+
+#### Extern structs
+
+An `extern Struct` uses the target platform's C ABI layout and calling convention rules for its fields. Field order is preserved; field alignment, inter-field padding, tail padding, and aggregate alignment follow the C ABI selected by the compilation target. This is the form intended for foreign-function interfaces, operating-system structures, and hardware or binary interfaces whose layout is defined by a platform ABI:
+
+```
+comptime Vector = extern Struct {
+    x: Real32,
+    y: Real32,
+    z: Real32,
+    w: Real32,
+};
+```
+
+Every field of an extern struct must have a representation supported by the target ABI. Its `sizeof`, `alignof`, and `offsetof` results are target-specific compile-time constants. An extern struct is layout-compatible with the corresponding C structure when the field types and target ABI agree.
+
+#### Packed structs
+
+A `packed Struct` places fields consecutively in declaration order without inter-field or trailing padding. Its alignment is one byte. The size is the sum of the storage sizes of its fields. Field access may therefore be unaligned; the compiler generates accesses that preserve the specified byte layout:
+
+```
+comptime PacketHeader = packed Struct {
+    kind: UInt8,
+    length: UInt32,
+};
+```
+
+In this example, `kind` is at offset 0, `length` is at offset 1, and the total size is 5 bytes. `packed` controls byte layout; it does not introduce C-style bit fields. Fields must have a statically known storage size. `extern` and `packed` are mutually exclusive modifiers.
 
 A struct value is copied when it is assigned to another variable or passed to a function. The copy is a shallow copy; pointer fields point to the same objects in both copies. Struct values may be stored in the `.data` section if they are initialised at compile time, in the `.bss` section if they are uninitialised, or on the stack if they are local variables.
 
@@ -394,7 +441,7 @@ Reading a field other than the one most recently written reinterprets the underl
 
 ### Enums
 
-An **enum** is a type whose values are a fixed set of named constants. An enum is defined with the `Enum` keyword inside a `comptime` declaration:
+An **enum** is a type whose values are a fixed set of named constants. An enum is declared with `Enum` inside a `comptime` type declaration. The optional integer type immediately following `Enum` selects the enum's underlying representation. An empty body is valid and declares an enum with no named variants:
 
 ```
 comptime Color = Enum {
@@ -402,31 +449,33 @@ comptime Color = Enum {
     Green,
     Blue,
 };
-```
 
-Each variant of the enum is an identifier. By default, the variants are assigned consecutive integer values starting from zero, and the underlying type is `Int32`. Explicit values may be given:
+comptime E = Enum Int32 {};
 
-```
-comptime Status = Enum {
-    Ok = 0,
-    NotFound = 1,
-    Error = 2,
+comptime State = Enum Int32 {
+    Ready = 1,
+    Running = 2,
+    Stopped = 3,
 };
 ```
 
-A variable of enum type is declared like any other variable, and its value is one of the variants:
+When the underlying type is omitted, it defaults to `Int32`. An explicit underlying type must be a fixed-width integer type (`Int8`, `Int16`, `Int32`, `Int64`, `Int128`, `Int256`, or the corresponding unsigned type). Each variant's value must be representable by that type. Variants without an explicit value receive the next integer after the preceding variant; the first implicit value is zero. Explicit values may be mixed with implicit values. Duplicate numeric values are permitted and represent aliases for the same underlying value.
+
+The underlying type determines the enum's size, alignment, signedness, and representable range. `sizeof(E)` and `alignof(E)` are identical to those of the selected underlying integer type. A variable of enum type is declared like any other variable:
 
 ```
-let c: Color = Color.Green;
+let state: E = E.Running;
 ```
 
-Enums are compared with `==` and combined with the other comparison operators. They are used with the `match` construct, which is described in full in the section on control flow.
+Enum values support equality and ordering comparisons through their underlying integer values. They are used with the `match` construct, which is described in the control-flow section. An enum value may be converted to its underlying integer type with `as`; converting an integer to an enum requires an explicit `as` cast and preserves the numeric value, whether or not a named variant has that value.
 
 ## Operators
 
 Paxsy provides a rich set of operators for arithmetic, bitwise manipulation, comparison, logical combination, casting, and memory access. The following subsections describe each category in turn, and the section concludes with a table of precedence and associativity.
 
 The arithmetic operators are `+` for addition, `-` for subtraction, `*` for multiplication, `/` for division, and `%` for modulus. They apply to the integer and floating-point types. For integer types, division truncates toward zero and modulus has the sign of the dividend. For floating-point types, division produces the result of dividing the two operands, rounded to the nearest representable value with ties broken toward the even significand, and the modulus operator is not defined for floating-point operands. The compound assignment operators `+=`, `-=`, `*=`, `/=`, and `%=` perform the corresponding operation and assign the result to the left operand.
+
+For integer types, the operations `+`, `-`, `*`, unary `-`, and their compound forms wrap: the result is the low N bits of the exact mathematical result, interpreted as an N-bit two's-complement value. For example, `127 as Int8 + 1` yields `-128`, and `255 as UInt8 + 1` yields `0`. Wrapping applies on every platform and at every optimisation level; the language has no trapping arithmetic. Division and remainder keep the rules stated above and are unaffected by wrapping; division by zero remains undefined, as before.
 
 Automatic type promotion occurs during arithmetic operations when the two operands have different arithmetic types. The narrower operand is promoted to the wider type before the operation is performed. The following example demonstrates:
 
@@ -601,9 +650,9 @@ match value {
 }
 ```
 
-The value is not enclosed in parentheses. Each `case` introduces a pattern followed by a block of statements in curly braces. The pattern may be a literal, a named constant, an enum variant, or a list of these joined by the `or` keyword. The else branch is optional. When it is present, it handles any value that does not match any of the cases. When it is absent and no case matches, the match construct produces no effect. There is no fallthrough: after the block of a matching case is executed, control leaves the match construct. The break statement is not used and is not needed in a match. The match construct may be used as an expression, in which case the value of the construct is the value produced by the executed block; all blocks must produce a value of the same type, and the else branch is required when the construct is used as an expression, because the construct must produce a value on every path.
+The value is not enclosed in parentheses. Each `case` introduces a pattern followed by a block of statements in curly braces. The pattern may be a literal, a named constant, an enum variant, a list of these joined by the `or` keyword, or a boolean guard expression. The else branch is optional. When it is present, it handles any value that does not match any of the cases. When it is absent and no case matches, the match construct produces no effect. There is no fallthrough: after the block of a matching case is executed, control leaves the match construct. The break statement is not used and is not needed in a match. The match construct may be used as an expression, in which case the value of the construct is the value produced by the executed block; all blocks must produce a value of the same type, and the else branch is required when the construct is used as an expression, because the construct must produce a value on every path.
 
-The `or` keyword inside a `case` introduces a list of alternative patterns, not a logical expression. Each alternative in the list is a distinct value. The `or` keyword is not the logical operator inside a case list; it has no truth value and cannot be combined with `and` or `not`.
+The `or` keyword inside a `case` joins a list of alternative constant patterns; each alternative is a distinct value, and the list form is not a logical expression. A `case` may instead hold a boolean guard: an arbitrary expression of type `Bool`, which may mention the matched value and any visible variable, and which matches when it evaluates to true. A case that contains any operator — a comparison, a logical `and`/`or`/`not` over subexpressions, arithmetic — is a guard, and the whole case is evaluated as one expression; the list form and the guard form may not be mixed within a single case. Cases are evaluated top to bottom, and the block of the first matching case runs.
 
 ### The while Loop
 
@@ -656,7 +705,55 @@ for 0.. |i| {
 }
 ```
 
-A range may also be written with `<` and `>` modifiers to control inclusivity. The modifier `<` before a boundary excludes that boundary, and the modifier `>` includes it (the default). The forms `0..<10`, `..<5`, and `5>..` are all valid.
+A range may also be written with `<` and `>` modifiers to control inclusivity. The modifier `<` before a boundary excludes that boundary, and the modifier `>` includes it (the default). The forms `0..<10`, `..<5`, and `5>..` are all valid. A range may carry a step and may mark its end with `..=` to guarantee inclusion; the full semantics of ranges are given in the section on enumerations.
+
+The `for` loop also iterates the elements of an array or a view directly: `for a |x| { ... }` visits each element of `a` in order, and `for a[2..5] |x| { ... }` visits the elements of the view without copying them.
+
+### Enumerations
+
+A range expression such as `0..10` is a value in its own right, called an
+**enumeration**. An enumeration generates the sequence of values from its
+start to its end and may be used anywhere a sequence is wanted: as the
+source of a `for` loop, as an array index producing a view, or as the
+source of a gather index array. Both boundaries are inclusive by
+default, and the forms `0..<10`, `0>..10`, and `0>..<10` exclude the
+marked boundary.
+
+```
+0..10           // 0, 1, 2, ..., 10
+0..<10          // 0, 1, 2, ..., 9
+'a'..'z'        // 'a', 'b', ..., 'z'
+0.0..10.0       // 0.0, 1.0, ..., 10.0
+```
+
+An enumeration may carry a `step` and may mark its end with `..=` to
+guarantee that the end value is emitted even when the step grid does not
+land on it:
+
+```
+0..10 step 2    // 0, 2, 4, 6, 8, 10
+0..9 step 2     // 0, 2, 4, 6, 8
+0..=9 step 2    // 0, 2, 4, 6, 8, 9
+0.0..1.0 step 0.1
+```
+
+The `step` must be a positive constant expression: an integer for
+integer and character ranges, a `Real` constant for real ranges. The
+k-th element of an enumeration is computed as `start + k*step`, never by
+repeated addition, so floating-point enumerations do not accumulate
+rounding error. With a plain `..` bound, the last emitted value is the
+largest `start + k*step` that does not exceed the end; with `..=`, the
+end itself is appended if the grid has not reached it.
+
+Both boundaries of an enumeration must have the same type; `0..10.0` or
+`'a'..0.0` is a compile-time error. Character enumerations follow the
+code table of the concrete encoding of their bounds: `'a'..'z'` over
+UTF-8 bounds enumerates characters in increasing code-point order.
+Enumerations are ascending; an enumeration whose start exceeds its end
+is empty. An enumeration with an omitted boundary is open-ended; such a
+value may appear only as the source of a `for` loop, where the body must
+terminate it with `break`, and may not be stored in a variable or used
+as an index.
 
 ### Labels, break, and continue
 
@@ -686,7 +783,7 @@ while i < 1000000 {
 }
 ```
 
-The `pass` statement should not be used as a placeholder for code that has not yet been written. The language does not require a statement in every branch, and a comment is a more appropriate way to record a missing implementation.
+Use `pass` only when an intentional no-op or machine `NOP` is part of the program. It is not a substitute for an unfinished branch; complete the branch before treating the program as ready.
 
 ## Functions
 
@@ -829,6 +926,37 @@ let x: Int32 = select_value(Int32, true, 10, 20);
 let y: Real64 = select_value(Real64, false, 1.0, 2.0);
 ```
 
+### Anonymous Functions and Closures
+
+An **anonymous function** (closure) is a function without a name,
+written with its parameter list between vertical bars, followed either
+by a single expression or by a block:
+
+```
+let f = |x: Int32| x * factor;
+let g = |x: Int32| { return x * factor; };
+let h: func(x: Int32): Int32 = |x| x * factor;
+```
+
+The single-expression form needs no `return`; the block form is an
+ordinary block and returns normally. When the closure's type is known
+from the context, the parameter types may be omitted, as in the third
+example above.
+
+A closure captures the variables of its enclosing scope **by value**, at
+the point it is created — the same rule that governs `routine` and
+`async`. The capture is a copy: mutating a captured variable inside the
+closure does not affect the outer variable, and the closure remains
+valid after the enclosing scope has exited. A closure that captures
+nothing coerces to an ordinary function pointer and may be passed
+anywhere a function value is expected, including to foreign code. A
+closure that captures carries its environment with it and may be
+stored, passed, and called like any other value.
+
+Closures are the idiomatic way to supply callbacks: the sink argument of
+`std::log::set_output`, the comparator of `std::sort`, and template
+callbacks all accept closures.
+
 ## Memory Management
 
 Paxsy provides two forms of memory: the stack and the heap. The stack is a region of memory that grows and shrinks as functions are called and return; it holds local variables, parameters, and saved return addresses. The heap is a region of memory that the program manages explicitly through the `alloc` and `free` operators.
@@ -905,6 +1033,31 @@ func process(): Void! {
 ```
 
 The `free p` statement is executed when the function exits, regardless of which path it takes. If the function returns an error, the deferred statement still runs.
+
+A deferred statement may itself return an error. If the enclosing function has an error-bearing return type, the first error produced during cleanup becomes the function's result when the function was otherwise returning successfully. If the function is already propagating an error, that original error is preserved while all remaining deferred statements still execute. When several cleanup statements fail during an otherwise successful exit, the first cleanup error in execution order is returned. A deferred fallible operation in a function with a non-error return type must handle its error locally with `catch`.
+
+The `errdefer` statement schedules a statement to run only when the
+enclosing function exits with an error, whether by `return error ...`
+or by a `try` propagating out. On a normal exit, `errdefer` statements do
+not run; on an error exit, the scheduled `defer` and `errdefer`
+statements run together in last-in-first-out order. `errdefer` is the
+idiomatic way to release a resource that a function has acquired when the
+function fails, particularly when a successful return hands ownership of
+the resource to the caller:
+
+```
+func duplicate(buf: &UInt8, len: Int32): &UInt8! {
+    let out: &UInt8 = alloc UInt8[len];
+    if out == 0 {
+        return error 1;
+    }
+    errdefer free out;
+    for 0..(len - 1) |i| {
+        out[i] = buf[i];
+    }
+    return out;    // success: errdefer does not run; the caller owns out
+}
+```
 
 A `defer` statement may be prefixed with `volatile`, which prevents the compiler from removing or reordering the deferred statement:
 
@@ -1001,6 +1154,28 @@ comptime let x = 1 + 2;
 
 This evaluates the statement at compile time and substitutes the result. The distinction between `comptime` and ordinary code is fundamental to Paxsy: code marked `comptime` runs before the program starts, has no effect on the program's runtime state, and leaves no trace in the final binary except for the values it produces.
 
+### Compile-Time Builtins
+
+Three builtin functions are evaluated at compile time and may be used
+anywhere a constant is required, including array sizes, `comptime`
+constants, and enum values:
+
+```
+sizeof(Int32)            // 4: size in bytes of a type
+sizeof(Point)            // size of a struct, padding included
+sizeof(x)                // size of x's type; x is not evaluated
+alignof(Real64)          // 8: alignment requirement of a type
+offsetof(Point, y)       // byte offset of a field within its struct
+```
+
+`sizeof` accepts a type or an expression and returns the size in bytes;
+`alignof` accepts a type and returns its alignment requirement;
+`offsetof` accepts a struct type and one of its field names and returns
+the field's byte offset. For ordinary and packed structs the result is
+defined by the language layout rules; for extern structs it is defined
+by the selected target ABI (see the section on structs). The results have type `UInt64` and are
+compile-time constants.
+
 ## Modules and Imports
 
 A **module** is a named collection of declarations that can be imported by other parts of the program. A module is introduced by the `module` keyword followed by a name and a body in curly braces:
@@ -1070,7 +1245,7 @@ The set of modules a project can import is declared in the project configuration
 
 A module declared in the configuration file may be either a package installed system-wide or a local source directory. The name that appears after the `use` directive in source code is resolved by the compiler against the aliases declared in the configuration file, and a reference to a module that is not declared there is a compile-time error.
 
-The toolchain manual, `usage.md`, describes the `[modules]` and `[dependencies]` sections of the configuration file in full, including the syntax of aliases, version constraints, and the mechanism by which external packages are resolved and loaded.
+The `ToolchainUserManual.md` describes the `[modules]` and `[dependencies]` sections of the configuration file, including aliases, version constraints, and package resolution.
 
 ### Accessing Module Members Inside the Same File
 
@@ -1363,12 +1538,8 @@ The producer routine sends `MAX_JOBS` jobs on the `jobs` channel and then closes
 
 The program illustrates the interaction of Paxsy's concurrency model with its error handling model: errors do not propagate across channels automatically but are represented as ordinary values of the channel's element type. The `catch` block converts a `Result!` into a `JobOutcome` that can be sent on the channel, and the coordinator handles the outcome as a normal value. This design keeps error handling explicit and predictable in concurrent code, at the cost of requiring the programmer to decide how errors should be represented at each boundary.
 
-## Postscript
+## Language Design Summary
 
-Paxsy is a language built around a small number of firm design commitments. It compiles to native code, provides manual memory management, treats errors as values, evaluates code at compile time when asked, and offers two complementary models of concurrency, both of which communicate through typed channels rather than shared memory. The language is statically typed, with a type system that infers the most compact representation for values from the way they are written and then fixes that choice permanently. The type families `Int`, `UInt`, `Real`, and `Char`, together with `Auto`, give the programmer both control and convenience without forcing a choice between the two.
+Paxsy combines static typing, explicit memory management, compile-time type construction, and channel-based concurrency. Variables are mutable by default; `const` expresses an immutable binding when a value must not be reassigned. Struct layout is explicit through ordinary, `extern`, and `packed` forms. Enums have a defined integer representation, selected explicitly when ABI or storage requirements demand it.
 
-Several features that are common in other systems languages are deliberately absent. There is no garbage collector, because Paxsy targets domains where pauses and unpredictable memory usage are unacceptable. There is no `null` keyword, because the zero pointer covers the cases that a null value would otherwise need to cover, without introducing a special value that must be checked at every use. There are no lifetimes, because Paxsy does not attempt to prove memory safety through a borrow checker; instead, it relies on explicit ownership conventions and the discipline of the programmer. There is no function overloading, because the full name of a function is its identity, and a single name should refer to a single function. These absences are not gaps; they are the result of choices about what a systems language should be.
-
-The concurrency model is similarly deliberate. Lightweight processes are cooperative, so a routine that never yields cannot starve its peers; native threads are parallel, so CPU-bound work can use multiple cores. Both capture by value, so no two entities share mutable state, and both communicate through channels, so the flow of data is explicit in the source code. The result is a language in which concurrent programs are written the same way as sequential programs, with the additional vocabulary of channels and routines, and in which the compiler can reason about the behaviour of concurrent code without the complexity of a full memory model for shared mutable state.
-
-Paxsy is intended to be read as much as it is written. The syntax is regular, the semantics are precise, and the language rewards a programmer who takes the time to understand its rules. A program written in Paxsy is a statement about what the machine should do, expressed in a form that the machine can execute efficiently and that a human can understand. That is the goal of the language, and every feature described in this document serves that goal.
+The language's error model uses error-bearing result types rather than exceptions. Memory allocation and release are explicit, and resource lifetimes are expressed with `defer` and `errdefer`. The concurrency model separates cooperative routines from native threads and uses typed channels for message passing. These rules define the programming model independently of any particular standard-library module or target platform.
