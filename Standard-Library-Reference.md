@@ -1,12 +1,12 @@
 ## Preface
 
-The Paxsy standard library provides the essential building blocks from which programs are constructed. It covers console input and output, string and Unicode manipulation, dynamic arrays, low-level memory operations, mathematics, randomness, regular expressions, timekeeping, the filesystem, the operating system interface, networking, data formats, cryptography, database connectivity, logging, desktop graphics, audio, low-level threading and synchronisation, compression, and terminal control. Functionality that is specific to a particular application domain, a particular database engine, or a particular piece of hardware is left to external packages, so that the standard library remains small, portable, and dependable.
+The Paxsy standard library provides the essential building blocks from which programs are constructed. It covers console input and output, string and Unicode manipulation, dynamic arrays, low-level memory operations, mathematics, randomness, regular expressions, timekeeping, the filesystem, the operating-system interface, networking, data formats, cryptography, database connectivity, logging, framebuffer graphics, audio, low-level threading and synchronisation, compression, and terminal control. Pure language facilities are usable across targets; operating-system and device modules expose the platform interfaces named in their descriptions. Application-specific integrations and database-engine drivers are supplied as packages.
 
 Every entity in the library is reachable through the `std::` namespace. A program that wishes to print to the console calls `std::inout::println`, and a program that wishes to read a file calls `std::file::read_file`. The `use` directive may bring a module or a single symbol into the current scope so that the fully qualified name is not required at every call site, but this reference always writes fully qualified names so that each function's origin is unambiguous.
 
 Functions that can fail return a type suffixed with `!`, and the error value is an integer code. The library does not define a single global error enumeration; instead, each module declares constants for the errors that its functions can produce. A caller who wishes to distinguish between errors compares the error code with the relevant constants, and a caller who wishes to propagate the error uses `try`. A caller who wishes to handle the error locally uses `catch`.
 
-Every resource that the library creates has a corresponding function that releases it. A file handle opened with `std::file::open` is closed with `std::file::close`; a graphics buffer created with `std::graphics::create_buffer` is destroyed with `std::graphics::destroy_buffer`; a dynamic array created with `std::array::create` is released with the language's built-in `free`. The idiomatic way to ensure that a resource is released on every exit path, including error paths, is to schedule the release with a `defer` statement placed immediately after the resource is acquired.
+Every owning resource created by the library has a corresponding release operation. A file handle opened with `std::file::File.open` is closed with `std::file::File.close`; a graphics context created with `std::graphics::create_context` is destroyed with `std::graphics::destroy_context`; a dynamic array created with `std::array::make` is released with `std::array::destroy`. The idiomatic way to ensure that a resource is released on every exit path, including error paths, is to schedule the release with a `defer` statement placed immediately after the resource is acquired.
 
 Opaque handle types such as those returned by file, socket, and graphics functions are declared with `comptime` as type aliases for pointers to opaque internal types; the internal types are not exported and their contents are not part of the public interface.
 
@@ -14,52 +14,93 @@ All prose, all code, and all code comments in the library and in this reference 
 
 ## Module Overview
 
-The following table lists every module in the standard library, the responsibility that it fulfils, the modules that it depends upon, and its platform availability. A module whose availability is marked **All** is implemented in a platform-independent way. A module whose availability is marked **Native** relies on services provided by the operating system or by a hardware subsystem; its API is consistent across platforms, but the functions may return errors on platforms that lack the underlying capability. A module whose availability is marked **Abstract** defines an interface whose implementation is provided by an external package.
+The following table lists every module in the standard library, the responsibility that it fulfils, and the modules that it depends upon.
 
-| Module | Responsibility | Dependencies | Platform |
-| --- | --- | --- | --- |
-| `std::inout` | Console input and output | — | All |
-| `std::string` | String manipulation | `std::unicode` (optional) | All |
-| `std::unicode` | Unicode and encoding | — | All |
-| `std::array` | Dynamic arrays | — | All |
-| `std::mem` | Low-level memory operations | — | All |
-| `std::math` | Mathematics and vector/matrix types | — | All |
-| `std::random` | Pseudorandom number generation | — | All |
-| `std::regex` | Regular expressions | `std::string` | All |
-| `std::time` | Wall-clock time and sleeping | `std::sys` | All |
-| `std::clock` | High-resolution monotonic timers | — | All |
-| `std::file` | File operations | `std::path` (optional) | All |
-| `std::path` | Path manipulation | — | All |
-| `std::dir` | Directory operations | `std::path` | All |
-| `std::sys` | System calls | — | All |
-| `std::env` | Environment and arguments | — | All |
-| `std::process` | Child processes | `std::sys` | Native |
-| `std::net` | Low-level networking | — | Native |
-| `std::http` | HTTP client and server | `std::net`, `std::url`, `std::string` | Native |
-| `std::url` | URL parsing and encoding | `std::string` | All |
-| `std::json` | JSON parsing and serialisation | `std::string`, `std::array` | All |
-| `std::serialize` | Binary serialisation | `std::mem` | All |
-| `std::hash` | Non-cryptographic hashing | — | All |
-| `std::crypto` | Cryptographic primitives | — | All |
-| `std::db` | Database connectivity | — | Abstract |
-| `std::log` | Application logging | `std::inout` (optional) | All |
-| `std::window` | Desktop windows | — | Native |
-| `std::input` | Keyboard and mouse input | `std::window` | Native |
-| `std::graphics` | 2D and 3D rendering | `std::window`, `std::image` | Native |
-| `std::image` | Image loading and manipulation | — | Native |
-| `std::audio` | Audio playback | — | Native |
-| `std::thread` | Low-level native threads | `std::sync` | Native |
-| `std::sync` | Synchronisation primitives | — | Native |
-| `std::compression` | Data compression | — | All |
-| `std::terminal` | Terminal control | `std::inout` | Native |
+| Module | Responsibility | Dependencies |
+| --- | --- | --- |
+| `std::inout` | Console input and output | `std::sys`, `std::heap` |
+| `std::console` | Formatted terminal output | `std::sys`, `std::string`, `std::fmt` |
+| `std::string` | String manipulation | `std::mem` |
+| `std::str` | Owning heap string | `std::heap`, `std::string`, `std::mem` |
+| `std::unicode` | UTF-8 validation and decoding | — |
+| `std::bytes` | Growable byte buffer | `std::heap`, `std::string` |
+| `std::array` | Growable typed array | `std::heap` |
+| `std::mem` | Low-level memory operations | — |
+| `std::heap` | Heap allocator (heap, arena, pool) | `std::sys`, `std::mem` |
+| `std::bit` | Bit manipulation | — |
+| `std::math` | Scalar mathematics | — |
+| `std::trig` | Trigonometry | `std::math` |
+| `std::linalg` | Vectors, matrices, quaternions, transformations | `std::math`, `std::trig` |
+| `std::camera` | Camera and projection matrices | `std::linalg` |
+| `std::random` | Pseudorandom numbers and sampling | `std::sys`, `std::time` |
+| `std::regex` | Regular expressions | `std::heap`, `std::string` |
+| `std::time` | Clocks, sleeping, and measurement | `std::sys` |
+| `std::datetime` | Calendar dates and times | `std::str`, `std::time` |
+| `std::file` | File operations and locking | `std::sys` |
+| `std::fs` | High-level filesystem operations | `std::file`, `std::heap`, `std::string` |
+| `std::path` | Path manipulation | `std::string`, `std::mem` |
+| `std::dir` | Directory listing | `std::sys` |
+| `std::dirs` | Directory creation and removal | `std::sys` |
+| `std::io` | Buffered readers and writers | `std::sys`, `std::heap`, `std::mem` |
+| `std::poll` | Descriptor polling | `std::sys`, `std::heap` |
+| `std::stat` | File metadata | `std::sys` |
+| `std::sys` | System calls | — |
+| `std::err` | Error code names and messages | — |
+| `std::args` | Command-line arguments | `std::sys` |
+| `std::env` | Environment variables | `std::sys` |
+| `std::process` | Child processes | `std::sys` |
+| `std::pipe` | Pipes and captured output | `std::sys`, `std::heap`, `std::process` |
+| `std::lock` | Advisory file locks | `std::sys` |
+| `std::rlimit` | Resource limits | `std::sys` |
+| `std::sched` | CPU affinity | `std::sys` |
+| `std::sysrand` | System randomness | `std::sys` |
+| `std::net` | TCP, UDP, DNS, and socket timeouts | `std::sys`, `std::heap` |
+| `std::http` | HTTP client | `std::net`, `std::heap`, `std::string`, `std::fmt` |
+| `std::url` | URL parsing and serialisation | `std::heap`, `std::string`, `std::mem` |
+| `std::json` | JSON parsing | `std::heap`, `std::string` |
+| `std::json_write` | JSON serialisation | `std::heap`, `std::string`, `std::bytes` |
+| `std::serialize` | Portable binary encoding of supported value types | `std::mem` |
+| `std::hash` | Checksums (CRC-32, Adler-32) | — |
+| `std::sha256` | SHA-256 digest | `std::mem` |
+| `std::sha512` | SHA-512 digest | `std::mem` |
+| `std::hmac` | HMAC-SHA-256 | `std::heap`, `std::sha256` |
+| `std::pbkdf2` | Password-based key derivation | `std::heap`, `std::hmac` |
+| `std::db` | Database connectivity | — |
+| `std::log` | Application logging | `std::sys`, `std::string` |
+| `std::window` | Off-screen framebuffer surfaces | `std::heap`, `std::graphics` |
+| `std::input` | Keyboard, mouse, and gamepad events | `std::sys`, `std::time` |
+| `std::graphics` | Framebuffer rendering | `std::sys` |
+| `std::image` | Image creation and BMP import/export | `std::heap`, `std::file`, `std::sys` |
+| `std::audio` | Audio playback | `std::sys` |
+| `std::thread` | Low-level native threads | `std::sys`, `std::heap` |
+| `std::atomic` | Atomic operations and memory ordering | — |
+| `std::sync` | Mutex | `std::atomic` |
+| `std::inflate` | DEFLATE decompression | `std::mem` |
+| `std::term` | Terminal raw mode | — |
+| `std::test` | Test assertions | — |
+| `std::fmt` | Number formatting and parsing | — |
+| `std::csv` | CSV parsing and writing | `std::string`, `std::str` |
+| `std::encoding` | Hexadecimal, Base64, and percent encoding | `std::heap`, `std::string` |
+| `std::ini` | INI configuration parsing | `std::map`, `std::mem` |
+| `std::template` | String template rendering | `std::map`, `std::fmt` |
+| `std::text` | Text processing: split, join, trim, replace | `std::heap`, `std::str`, `std::string` |
+| `std::list` | Doubly linked list (typed) | `std::heap` |
+| `std::deque` | Double-ended queue (typed) | `std::heap` |
+| `std::ring` | Fixed-capacity byte ring | `std::heap`, `std::mem` |
+| `std::pqueue` | Priority queue (typed, comparator) | `std::heap` |
+| `std::map` | String-keyed hash map (typed values) | `std::heap`, `std::mem`, `std::string` |
+| `std::set` | String hash set | `std::heap`, `std::mem`, `std::string` |
+| `std::algorithm` | Generic algorithms over views | — |
 
-A module whose availability is marked **Native** may return an error when its functions are invoked on a platform that does not provide the underlying service. For example, a program that attempts to create a desktop window on a system without a graphical display receives an error from `std::window::create`. The error code identifies the reason for the failure, and the caller is expected to handle it in whatever way is appropriate for the program.
+Binary serialization is provided by `std::serialize`. Text encodings such as hexadecimal, Base64, and URL percent encoding are provided by `std::encoding`.
+
+The operating-system modules expose the Linux system interfaces described by their APIs. Device modules operate on the corresponding Linux device interfaces: framebuffer rendering uses `/dev/fb0`, input uses evdev, and audio uses OSS-compatible `/dev/dsp`. Their functions return the operating-system error code when a device or permission is unavailable. Database access is driver-based: packages implement the `std::db` interface for their database engine.
 
 ## Console Input and Output
 
-The `std::inout` module provides access to the program's standard input, standard output, and standard error streams. These streams are the program's default channels for text-based interaction with the user and with the surrounding environment. The module is platform-independent: the same functions operate on every supported platform, and the underlying implementation is responsible for translating the operations into whatever the platform requires.
+The `std::inout` module provides access to the program's standard input, standard output, and standard error streams. These streams are the program's default channels for text-based interaction with the user and with the surrounding environment. The public API is stable across the supported targets; the implementation maps each operation to the target operating system's standard descriptors.
 
-The functions in this module are the standard way to display information to the user and to read information from the user. They are buffered, so a program that calls them repeatedly does not incur the overhead of a system call for each invocation.
+The functions in this module are the standard way to display information to the user and to read information from the user. Each call performs a direct write with a short-write retry loop; programs that emit many small writes should use `std::io::Writer` to batch them.
 
 ### Functions
 
@@ -150,7 +191,7 @@ Example: the following function reads all input and prints its length:
 func count_input(): Void! {
     let data = try std::inout::read();
     defer free data;
-    let n = std::string::length(data);
+    let n = std::string::len(data);
     try std::inout::println("Read {n} characters.");
 }
 ```
@@ -159,15 +200,15 @@ Ownership: the caller owns the returned string and must release it with `free` w
 
 ## String Manipulation
 
-The `std::string` module provides functions for working with null-terminated strings of `Char` values. The functions in this module treat strings as sequences of code units and do not assume any particular character encoding for the operations that do not require one. Functions that perform case conversion and Unicode-aware processing coordinate with the `std::unicode` module.
+The `std::string` module provides functions for working with null-terminated strings of `Char` values. The functions in this module treat strings as sequences of code units and do not assume any particular character encoding for the operations that do not require one. Functions that produce a new string write into a caller-supplied buffer and report error 36 (`ENAMETOOLONG`) when the buffer is too small, so callers never have to guess output sizes. Case conversion is ASCII-only; Unicode-aware processing belongs to the `std::unicode` module.
 
-Unless a function is explicitly described as modifying its argument, the functions in this module are pure: they read their arguments and return a new value without modifying the original. Functions that allocate a new string return a `Char[]!`; the caller owns the returned string and must release it.
+Unless a function is explicitly described as modifying its argument, the functions in this module are pure: they read their arguments and return a new value without modifying the original.
 
 ### Functions
 
-#### `std::string::length`
+#### `std::string::len`
 
-Signature: `std::string::length(s: Char[]) -> Int32`
+Signature: `std::string::len(s: Char[]) -> UInt64`
 
 Returns the number of code units in the string `s`, excluding the null terminator. For a string of UTF-8 code units, this is the number of bytes, which is not necessarily the number of characters.
 
@@ -179,7 +220,47 @@ Example: the following function checks whether a string is empty:
 
 ```
 func is_empty(s: Char[]): Bool {
-    return std::string::length(s) == 0;
+    return std::string::len(s) == 0;
+}
+```
+
+#### `std::string::copy`
+
+Signature: `std::string::copy(dst: Char[], src: Char[], cap: UInt64) -> UInt64!`
+
+Copies `src`, terminator included, into `dst`.
+
+Parameters: `dst` is the destination buffer; `src` is the string to copy; `cap` is the destination capacity in bytes.
+
+Returns: the number of bytes copied.
+
+Errors: error 36 is returned when `cap` is too small for the string and its terminator; `dst` is left unmodified.
+
+Example: the following function copies a path into a fixed buffer:
+
+```
+func save_path(dst: Char[], src: Char[]): UInt64! {
+    return try std::string::copy(dst, src, 4096);
+}
+```
+
+#### `std::string::concat`
+
+Signature: `std::string::concat(out: Char[], a: Char[], b: Char[], cap: UInt64) -> UInt64!`
+
+Writes the concatenation of `a` and `b`, NUL-terminated, into `out`.
+
+Parameters: `out` is the destination buffer; `a` and `b` are the strings to join; `cap` is the destination capacity.
+
+Returns: the written length.
+
+Errors: error 36 is returned when `cap` cannot hold the result.
+
+Example: the following function joins two names with a slash:
+
+```
+func join_name(out: Char[], a: Char[], b: Char[]): UInt64! {
+    return try std::string::concat(out, a, b, 4096);
 }
 ```
 
@@ -187,13 +268,13 @@ func is_empty(s: Char[]): Bool {
 
 Signature: `std::string::compare(a: Char[], b: Char[]) -> Int32`
 
-Compares two strings lexicographically. The comparison is performed code unit by code unit. The function returns a negative value if `a` is less than `b`, zero if the two strings are equal, and a positive value if `a` is greater than `b`.
+Compares two strings lexicographically. The comparison is performed code unit by code unit, treating bytes as unsigned. The function returns a negative value if `a` is less than `b`, zero if the two strings are equal, and a positive value if `a` is greater than `b`.
 
 Parameters: `a` and `b` are the strings to compare.
 
 Returns: a negative, zero, or positive integer according to the ordering.
 
-Example: the following function sorts two strings by placing the smaller first:
+Example: the following function reports the ordering of two strings:
 
 ```
 func order(a: Char[], b: Char[]): Void {
@@ -203,113 +284,41 @@ func order(a: Char[], b: Char[]): Void {
 }
 ```
 
-#### `std::string::search`
+#### `std::string::find_substring`
 
-Signature: `std::string::search(haystack: Char[], needle: Char[]) -> Int32!`
+Signature: `std::string::find_substring(haystack: Char[], needle: Char[]) -> UInt64`
 
-Returns the index of the first occurrence of `needle` within `haystack`, or `-1` if `needle` does not appear. The search is performed over code units and may split a multi-byte character if the needle is not aligned to a character boundary.
+Returns the offset of the first occurrence of `needle` within `haystack`. The search is performed over code units and may split a multi-byte character if the needle is not aligned to a character boundary. An empty needle matches at offset zero.
 
 Parameters: `haystack` is the string to search within; `needle` is the string to search for.
 
-Returns: the zero-based index of the first occurrence, or `-1` if the needle is not found.
-
-Errors: `std::string::ERR_INVALID_UTF8` is returned if either string contains an invalid UTF-8 sequence.
+Returns: the zero-based offset of the first occurrence, or the length of `haystack` when the needle is absent. The result is always a valid insertion or split point.
 
 Example: the following function reports whether a substring is present:
 
 ```
-func contains(text: Char[], word: Char[]): Bool! {
-    let idx = try std::string::search(text, word);
-    return idx >= 0;
+func contains(text: Char[], word: Char[]): Bool {
+    return std::string::find_substring(text, word) < std::string::len(text);
 }
 ```
 
-#### `std::string::substring`
+#### `std::string::find_char`
 
-Signature: `std::string::substring(s: Char[], start: Int32, end: Int32) -> Char[]!`
+Signature: `std::string::find_char(s: Char[], ch: Char) -> UInt64`
 
-Returns a new string containing the code units of `s` from index `start` (inclusive) to index `end` (exclusive). The indices are zero-based and must satisfy `0 <= start <= end <= length(s)`.
+Returns the offset of the first occurrence of `ch` in `s`, or the length of `s` when the byte is absent.
 
-Parameters: `s` is the source string; `start` is the starting index; `end` is the ending index.
+Parameters: `s` is the string to search; `ch` is the byte to find.
 
-Returns: a newly allocated `Char[]` containing the requested substring.
+Returns: the offset of the first occurrence, or the length of `s`.
 
-Errors: `std::string::ERR_OUT_OF_RANGE` is returned if the indices are invalid.
-
-Example: the following function extracts the first three characters of a string:
+Example: the following function finds the first comma in a line:
 
 ```
-func prefix3(s: Char[]): Char[]! {
-    return try std::string::substring(s, 0, 3);
+func comma_at(line: Char[]): UInt64 {
+    return std::string::find_char(line, ',');
 }
 ```
-
-Ownership: the caller owns the returned string and must release it with `free`.
-
-#### `std::string::split`
-
-Signature: `std::string::split(s: Char[], delimiter: Char) -> Char[][]`
-
-Splits `s` into an array of substrings separated by `delimiter`. The delimiter itself is not included in the returned substrings. If `s` is empty, an empty array is returned. If `s` contains no delimiter, an array containing a single copy of `s` is returned.
-
-Parameters: `s` is the string to split; `delimiter` is the character that separates the parts.
-
-Returns: an array of substrings. The caller owns the array and each of its elements.
-
-Example: the following function splits a comma-separated list and prints each element:
-
-```
-func print_parts(line: Char[]): Void! {
-    let parts = std::string::split(line, ',');
-    for 0..std::array::length(Char[], parts) - 1 |i| {
-        try std::inout::println(parts[i]);
-    }
-}
-```
-
-#### `std::string::trim`
-
-Signature: `std::string::trim(s: Char[]) -> Char[]`
-
-Returns a new string that is a copy of `s` with leading and trailing whitespace removed. Whitespace is defined as the space character, the tab character, the newline character, and the carriage return character.
-
-Parameters: `s` is the string to trim.
-
-Returns: a newly allocated string containing the trimmed contents.
-
-Example: the following function trims a line of input before processing it:
-
-```
-func process_line(line: Char[]): Void! {
-    let clean = std::string::trim(line);
-    defer free clean;
-    try std::inout::println("Processing: {clean}");
-}
-```
-
-Ownership: the caller owns the returned string and must release it with `free`.
-
-#### `std::string::replace`
-
-Signature: `std::string::replace(s: Char[], old: Char[], new: Char[]) -> Char[]!`
-
-Returns a new string in which every non-overlapping occurrence of `old` in `s` has been replaced by `new`. If `old` is empty, the original string is returned unchanged.
-
-Parameters: `s` is the source string; `old` is the substring to find; `new` is the replacement.
-
-Returns: a newly allocated string containing the result.
-
-Errors: `std::string::ERR_INVALID_ARGUMENT` is returned if any argument is invalid.
-
-Example: the following function replaces tabs with spaces:
-
-```
-func detab(line: Char[]): Char[]! {
-    return try std::string::replace(line, "\t", "    ");
-}
-```
-
-Ownership: the caller owns the returned string and must release it with `free`.
 
 #### `std::string::starts_with`
 
@@ -347,163 +356,279 @@ func has_extension(name: Char[], ext: Char[]): Bool {
 }
 ```
 
-#### `std::string::to_upper`
+#### `std::string::slice_into`
 
-Signature: `std::string::to_upper(s: Char[]) -> Char[]!`
+Signature: `std::string::slice_into(s: Char[], start: UInt64, count: UInt64, out: Char[], cap: UInt64) -> UInt64!`
 
-Returns a new string in which every character of `s` has been converted to its uppercase form according to the Unicode case-mapping rules. The conversion is performed by the `std::unicode` module and may change the number of code units if the string contains characters whose uppercase mapping has a different length.
+Writes the `count` code units starting at offset `start` of `s`, NUL-terminated, into `out`.
 
-Parameters: `s` is the string to convert.
+Parameters: `s` is the source string; `start` is the starting offset; `count` is the number of code units; `out` is the destination buffer; `cap` is its capacity.
 
-Returns: a newly allocated string containing the uppercase form.
+Returns: the written length.
 
-Errors: `std::string::ERR_INVALID_UTF8` is returned if the input is not valid UTF-8.
+Errors: error 36 is returned when the range runs past the end of `s` or when `cap` is too small.
 
-Example: the following function shouts a message:
+Example: the following function extracts the first three characters of a string:
 
 ```
-func shout(message: Char[]): Char[]! {
-    return try std::string::to_upper(message);
+func prefix3(s: Char[], out: Char[]): UInt64! {
+    return try std::string::slice_into(s, 0, 3, out, 64);
 }
 ```
 
-Ownership: the caller owns the returned string and must release it with `free`.
+#### `std::string::trim_into`
 
-#### `std::string::to_lower`
+Signature: `std::string::trim_into(s: Char[], out: Char[], cap: UInt64) -> UInt64!`
 
-Signature: `std::string::to_lower(s: Char[]) -> Char[]!`
+Writes `s` with leading and trailing ASCII whitespace removed, NUL-terminated, into `out`. Whitespace is the six-byte ASCII set: space, tab, newline, carriage return, vertical tab, and form feed.
 
-Returns a new string in which every character of `s` has been converted to its lowercase form according to the Unicode case-mapping rules.
+Parameters: `s` is the string to trim; `out` is the destination buffer; `cap` is its capacity.
 
-Parameters: `s` is the string to convert.
+Returns: the written length.
 
-Returns: a newly allocated string containing the lowercase form.
+Errors: error 36 is returned when `cap` is too small.
 
-Errors: `std::string::ERR_INVALID_UTF8` is returned if the input is not valid UTF-8.
+Example: the following function trims a line of input before processing it:
+
+```
+func process_line(line: Char[], out: Char[]): UInt64! {
+    return try std::string::trim_into(line, out, 4096);
+}
+```
+
+#### `std::string::to_upper_into`
+
+Signature: `std::string::to_upper_into(s: Char[], out: Char[], cap: UInt64) -> UInt64!`
+
+Writes the ASCII-uppercased form of `s` into `out`, NUL-terminated. Bytes above `0x7F` pass through unchanged.
+
+Parameters: `s` is the string to convert; `out` is the destination buffer; `cap` is its capacity.
+
+Returns: the written length.
+
+Errors: error 36 is returned when `cap` is too small.
+
+Example: the following function uppercases a command name:
+
+```
+func shout(s: Char[], out: Char[]): UInt64! {
+    return try std::string::to_upper_into(s, out, 256);
+}
+```
+
+#### `std::string::to_lower_into`
+
+Signature: `std::string::to_lower_into(s: Char[], out: Char[], cap: UInt64) -> UInt64!`
+
+Writes the ASCII-lowercased form of `s` into `out`, NUL-terminated. Bytes above `0x7F` pass through unchanged.
+
+Parameters: `s` is the string to convert; `out` is the destination buffer; `cap` is its capacity.
+
+Returns: the written length.
+
+Errors: error 36 is returned when `cap` is too small.
 
 Example: the following function normalises a command name to lowercase:
 
 ```
-func normalise_command(cmd: Char[]): Char[]! {
-    return try std::string::to_lower(cmd);
+func normalise_command(cmd: Char[], out: Char[]): UInt64! {
+    return try std::string::to_lower_into(cmd, out, 256);
 }
 ```
 
-Ownership: the caller owns the returned string and must release it with `free`.
+## Number Formatting and Parsing
 
-#### `std::string::parse_int`
+The `std::fmt` module formats numbers into caller-supplied buffers and
+parses numbers out of strings. String interpolation covers most
+formatting needs directly; `std::fmt` is for writing into fixed buffers,
+for building protocols field by field, and for the parsing direction
+that interpolation does not cover.
 
-Signature: `std::string::parse_int(s: Char[]) -> Int64!`
+### Constants
 
-Parses a signed integer from the decimal string `s`. The string may contain an optional leading `+` or `-` sign followed by one or more decimal digits. Leading and trailing whitespace are not permitted.
+Error 22 (`std::fmt::ERR_INVALID_NUMBER`) reports malformed input and
+error 34 (`std::fmt::ERR_OUT_OF_RANGE`) reports a value that does not
+fit the target type; `std::fmt::ERR_BUFFER_TOO_SMALL` (36) is returned
+by the fixed-precision real formatter when the buffer is too small.
 
-Parameters: `s` is the string to parse.
+### Functions
 
-Returns: the parsed integer value as an `Int64`.
+#### `std::fmt::u64_dec`, `std::fmt::i64_dec`, `std::fmt::u64_hex`
 
-Errors: `std::string::ERR_INVALID_INT` is returned if the string is not a valid decimal integer or if the value does not fit in an `Int64`.
+Signatures: `std::fmt::u64_dec(value: UInt64, buf: Char[]) -> UInt64`,
+`std::fmt::i64_dec(value: Int64, buf: Char[]) -> UInt64`,
+`std::fmt::u64_hex(value: UInt64, buf: Char[]) -> UInt64`
 
-Example: the following function reads a number from the user:
+Write the decimal or hexadecimal representation of `value` into `buf`
+and return the digit count. The decimal buffers need 20 bytes, the
+hexadecimal buffer 16; the hexadecimal form is lowercase and not
+prefixed.
+
+#### `std::fmt::real_to_str`, `std::fmt::real_to_str_fixed`
+
+Signatures: `std::fmt::real_to_str(value: Real64, buf: Char[]) -> UInt64`,
+`std::fmt::real_to_str_fixed(value: Real64, digits: UInt64, buf: Char[]) -> UInt64!`
+
+`real_to_str` writes the shortest string that reads back to `value`;
+the buffer needs 32 bytes. `real_to_str_fixed` writes exactly `digits`
+digits after the decimal point, rounding half to even.
+
+Errors: `std::fmt::ERR_BUFFER_TOO_SMALL` from `real_to_str_fixed`.
+
+#### `std::fmt::parse_u64_dec`, `std::fmt::parse_i64_dec`, `std::fmt::parse_u64_hex`, `std::fmt::parse_real`
+
+Signatures: `std::fmt::parse_u64_dec(src: Char[]) -> UInt64!`,
+`std::fmt::parse_i64_dec(src: Char[]) -> Int64!`,
+`std::fmt::parse_u64_hex(src: Char[]) -> UInt64!`,
+`std::fmt::parse_real(src: Char[]) -> Real64!`
+
+Parse a number from the start of `src`. Leading whitespace is not
+skipped; trailing characters after a well-formed number are not an
+error, so the caller can continue parsing where the number ends.
+
+Errors: `std::fmt::ERR_INVALID_NUMBER` on malformed input;
+`std::fmt::ERR_OUT_OF_RANGE` on overflow.
+
+Example:
 
 ```
-func read_number(): Int64! {
-    let line = try std::inout::readln();
-    defer free line;
-    return try std::string::parse_int(line);
+func render_seq(seq: UInt64, buf: Char[]): UInt64 {
+    return std::fmt::u64_dec(seq, buf);
 }
 ```
 
-#### `std::string::parse_uint`
+## Owning Strings
 
-Signature: `std::string::parse_uint(s: Char[]) -> UInt64!`
+The `std::string` module operates on borrowed `Char[]` values and
+caller-supplied buffers, which is the right discipline for embedded and
+kernel code. The `std::str` module adds `Str`, the owning,
+heap-allocated, growable string that ordinary programs build text with.
+A `Str` owns its backing allocation, tracks its length, and always keeps
+a zero byte at `data[len]`, so it interoperates with every function that
+takes a `Char[]`: pass `s.data`, or the borrow returned by `as_chars`.
 
-Parses an unsigned integer from the decimal string `s`. The string may contain an optional leading `+` sign followed by one or more decimal digits. Negative values are not permitted.
-
-Parameters: `s` is the string to parse.
-
-Returns: the parsed integer value as a `UInt64`.
-
-Errors: `std::string::ERR_INVALID_INT` is returned if the string is not a valid unsigned decimal integer or if the value does not fit in a `UInt64`.
-
-Example: the following function parses a port number:
+### Types
 
 ```
-func read_port(s: Char[]): UInt64! {
-    return try std::string::parse_uint(s);
+comptime Str = Struct {
+    data: &Char,     // backing allocation
+    len: UInt64,     // number of UTF-8 bytes
+    cap: UInt64,     // payload capacity in bytes, excluding terminator
+};
+```
+
+### Constants
+
+`std::str::ERR_OUT_OF_MEMORY` (12) is returned when a growth allocation
+fails; `std::str::ERR_OUT_OF_RANGE` (34) is returned when a view range
+runs past the end of the string.
+
+### Functions
+
+#### `std::str::make`, `std::str::destroy`
+
+Signatures: `std::str::make() -> Str`,
+`std::str::destroy(s: &Str) -> Void`
+
+`make` returns an empty string; `destroy` releases the backing
+allocation and returns the value to the state produced by `make`. The
+caller of `make` owns the value and schedules `destroy` with `defer`,
+or with `errdefer` when a function hands the string out on success.
+
+#### `std::str::from`, `std::str::clone`
+
+Signatures: `std::str::from(s: Char[]) -> Str!`,
+`std::str::clone(s: &Str) -> Str!`
+
+Return a new owning string containing a copy of the content.
+
+Errors: `std::str::ERR_OUT_OF_MEMORY`.
+
+Ownership: the caller owns the result and releases it with `destroy`.
+
+#### `std::str::reserve`
+
+Signature: `std::str::reserve(s: &Str, want: UInt64) -> Void!`
+
+Ensures the string can hold `want` UTF-8 bytes, doubling the backing
+allocation until it suffices. The allocation reserves one additional
+byte for the trailing zero; `cap` excludes that terminator. The length is unchanged.
+
+Errors: `std::str::ERR_OUT_OF_MEMORY`.
+
+#### `std::str::append`, `std::str::append_str`
+
+Signatures: `std::str::append(s: &Str, suffix: Char[]) -> Void!`,
+`std::str::append_str(s: &Str, suffix: &Str) -> Void!`
+
+Append borrowed content to the end of the string. The terminator at
+`data[len]` is maintained.
+
+Errors: `std::str::ERR_OUT_OF_MEMORY`.
+
+#### `std::str::concat`
+
+Signature: `std::str::concat(a: Char[], b: Char[]) -> Str!`
+
+Returns a new owning string containing `a` followed by `b`.
+
+Ownership: the caller owns the result and releases it with `destroy`.
+
+#### `std::str::compare`
+
+Signature: `std::str::compare(a: &Str, b: &Str) -> Int32`
+
+Compares two strings lexicographically over code units, treating bytes
+as unsigned. Returns a negative value when `a` orders before `b`, zero
+when they are equal, and a positive value otherwise.
+
+#### `std::str::find_substring`
+
+Signature: `std::str::find_substring(s: &Str, needle: Char[]) -> UInt64`
+
+Returns the offset of the first occurrence of `needle`, or `s.len` when
+it is absent.
+
+#### `std::str::clear`
+
+Signature: `std::str::clear(s: &Str) -> Void`
+
+Sets `len` to zero while keeping the backing allocation for reuse. The string's zero terminator is restored at `data[0]`.
+
+#### `std::str::as_chars`, `std::str::view`
+
+Signatures: `std::str::as_chars(s: &Str) -> Char[]`,
+`std::str::view(s: &Str, range) -> Char[]`
+
+`as_chars` borrows the whole content as a NUL-terminated `Char[]`;
+`view` borrows the window selected by `range`, also NUL-terminated at
+the end of the window. Both alias the backing storage: the borrow stays
+valid until the string is mutated or destroyed. No copy is made.
+
+Errors: `std::str::ERR_OUT_OF_RANGE` from `view` when the range runs
+past the end.
+
+Example:
+
+```
+func summarise(path: Char[]): std::str::Str! {
+    let blob = try std::file::read_file(path);
+    defer free blob;
+
+    let summary = std::str::from(std::bytes::as_str(&blob.data));
+    errdefer std::str::destroy(&summary);
+    try std::str::append(&summary, "  (");
+    try std::str::append(&summary, "bytes)");
+    return summary;
 }
 ```
 
-#### `std::string::parse_real`
-
-Signature: `std::string::parse_real(s: Char[]) -> Real64!`
-
-Parses a floating-point number from the string `s`. The string may contain an optional sign, a decimal point, and an exponent introduced by `e` or `E`.
-
-Parameters: `s` is the string to parse.
-
-Returns: the parsed value as a `Real64`.
-
-Errors: `std::string::ERR_INVALID_REAL` is returned if the string is not a valid floating-point number.
-
-Example: the following function parses a scientific measurement:
-
-```
-func read_measurement(s: Char[]): Real64! {
-    return try std::string::parse_real(s);
-}
-```
-
-#### `std::string::format_int`
-
-Signature: `std::string::format_int(value: Int64) -> Char[]!`
-
-Returns a new string containing the decimal representation of `value`. Negative values are prefixed with `-`.
-
-Parameters: `value` is the integer to format.
-
-Returns: a newly allocated string containing the decimal representation.
-
-Errors: `std::string::ERR_ALLOC` is returned if the allocation of the result fails.
-
-Example: the following function prints a counter value:
-
-```
-func print_counter(n: Int64): Void! {
-    let s = try std::string::format_int(n);
-    defer free s;
-    try std::inout::println("Counter: {s}");
-}
-```
-
-Ownership: the caller owns the returned string and must release it with `free`.
-
-#### `std::string::format_real`
-
-Signature: `std::string::format_real(value: Real64) -> Char[]!`
-
-Returns a new string containing a decimal representation of `value`. The representation uses the shortest form that preserves the value, which may include an exponent.
-
-Parameters: `value` is the floating-point number to format.
-
-Returns: a newly allocated string containing the representation.
-
-Errors: `std::string::ERR_ALLOC` is returned if the allocation of the result fails.
-
-Example: the following function prints a measurement:
-
-```
-func print_measurement(v: Real64): Void! {
-    let s = try std::string::format_real(v);
-    defer free s;
-    try std::inout::println("Measured: {s}");
-}
-```
-
-Ownership: the caller owns the returned string and must release it with `free`.
+Ownership: every value produced by `from`, `clone`, and `concat` must
+reach exactly one `destroy`.
 
 ## Unicode Processing
 
-The `std::unicode` module provides functions for converting between Unicode encodings, for normalising strings, for classifying characters, and for mapping characters between cases. The functions in this module treat strings as sequences of code units and return errors when the input is not valid in the expected encoding.
+The `std::unicode` module provides functions for validating, decoding, counting, and re-encoding UTF-8 text, together with ASCII case helpers. The functions treat strings as sequences of code units and report error 22 (`UNICODE_ERR_INVALID`) when the input is not valid UTF-8 in the place where validity is required.
 
 ### Types
 
@@ -513,531 +638,1440 @@ comptime CodePoint = UInt32;
 
 The `CodePoint` type is an alias for `UInt32`. It represents a Unicode code point, which is a value in the range 0 through 0x10FFFF, excluding the surrogate range 0xD800 through 0xDFFF.
 
+### Functions
+
+#### `std::unicode::validate`
+
+Signature: `std::unicode::validate(s: Char[], len: UInt64) -> Bool`
+
+Reports whether the `len` bytes at `s` form a valid UTF-8 sequence.
+
+Parameters: `s` is the text; `len` is its length in bytes.
+
+Returns: `true` when the text is valid UTF-8.
+
+Example: the following function rejects invalid input before processing:
+
+```
+func checked(s: Char[], len: UInt64): Bool {
+    return std::unicode::validate(s, len);
+}
+```
+
+#### `std::unicode::is_ascii`
+
+Signature: `std::unicode::is_ascii(s: Char[], len: UInt64) -> Bool`
+
+Reports whether every byte of the `len` bytes at `s` is below `0x80`.
+
+Parameters: `s` is the text; `len` is its length in bytes.
+
+Returns: `true` when the text is pure ASCII.
+
+Example: the following function selects the fast path for ASCII text:
+
+```
+func fast_path(s: Char[], len: UInt64): Bool {
+    return std::unicode::is_ascii(s, len);
+}
+```
+
+#### `std::unicode::decode_at`
+
+Signature: `std::unicode::decode_at(s: Char[], len: UInt64, pos: &UInt64) -> CodePoint!`
+
+Decodes one code point at the byte offset `*pos` and advances `*pos` past its bytes.
+
+Parameters: `s` is the text; `len` is its length in bytes; `pos` points to the current byte offset, which is advanced on success.
+
+Returns: the decoded code point.
+
+Errors: `std::unicode::ERR_INVALID` (22) is returned when the bytes at `*pos` do not form a valid UTF-8 sequence or the offset reaches the end of the text.
+
+Example: the following function counts code points without allocating:
+
+```
+func count_cps(s: Char[], len: UInt64): UInt64! {
+    let n: UInt64 = 0;
+    let pos: UInt64 = 0;
+    while pos < len {
+        try std::unicode::decode_at(s, len, &pos);
+        n += 1;
+    }
+    return n;
+}
+```
+
+#### `std::unicode::count`
+
+Signature: `std::unicode::count(s: Char[], len: UInt64) -> UInt64!`
+
+Returns the number of code points in the `len` bytes at `s`.
+
+Parameters: `s` is the text; `len` is its length in bytes.
+
+Returns: the code point count.
+
+Errors: `std::unicode::ERR_INVALID` (22) is returned when the text is not valid UTF-8.
+
+Example: the following function reports the character count of a string:
+
+```
+func char_count(s: Char[], len: UInt64): UInt64! {
+    return try std::unicode::count(s, len);
+}
+```
+
+#### `std::unicode::byte_offset_of`
+
+Signature: `std::unicode::byte_offset_of(s: Char[], len: UInt64, n: UInt64) -> UInt64!`
+
+Returns the byte offset of the `n`-th code point of the text.
+
+Parameters: `s` is the text; `len` is its length in bytes; `n` is the code point index.
+
+Returns: the byte offset at which the `n`-th code point starts, or `len` when the text holds fewer than `n` code points.
+
+Errors: `std::unicode::ERR_INVALID` (22) is returned when the text is not valid UTF-8.
+
+Example: the following function drops the first character of a string:
+
+```
+func drop_first(s: Char[], len: UInt64): UInt64! {
+    return try std::unicode::byte_offset_of(s, len, 1);
+}
+```
+
+#### `std::unicode::encode`
+
+Signature: `std::unicode::encode(cp: CodePoint, out: Char[]) -> UInt64!`
+
+Encodes one code point as UTF-8 into `out`, which must have room for up to four bytes.
+
+Parameters: `cp` is the code point; `out` is the destination buffer.
+
+Returns: the number of bytes written, from one to four.
+
+Errors: `std::unicode::ERR_INVALID` (22) is returned when `cp` is outside the valid range or is a surrogate.
+
+Example: the following function writes a check mark:
+
+```
+func write_check(out: Char[]): UInt64! {
+    return try std::unicode::encode(0x2713, out);
+}
+```
+
+#### `std::unicode::upper_ascii` and `std::unicode::lower_ascii`
+
+Signatures: `std::unicode::upper_ascii(c: Char) -> Char` and `std::unicode::lower_ascii(c: Char) -> Char`
+
+Map one ASCII letter between `a-z` and `A-Z`; every other byte is returned unchanged.
+
+Parameters: `c` is the byte.
+
+Returns: the mapped byte.
+
+Example: the following function compares two ASCII letters case-insensitively:
+
+```
+func same_letter(a: Char, b: Char): Bool {
+    return std::unicode::upper_ascii(a) == std::unicode::upper_ascii(b);
+}
+```
+
+## Text Processing
+
+The `std::string` module answers questions about a string; the
+`std::text` module transforms strings: splitting, joining, trimming,
+case conversion, replacement, repetition, and padding. Functions that
+produce a new string return an owning `std::str::Str`; the caller
+releases it with `std::str::destroy`, usually scheduled with `defer` or
+`errdefer`. Case conversion is ASCII-only; Unicode-aware processing
+belongs to `std::unicode`.
+
 ### Constants
 
-The module defines constants that identify the categories to which a code point belongs. The constants are bit masks that may be combined.
-
-| Constant | Value | Meaning |
-| --- | --- | --- |
-| `CLASS_LETTER` | 0x01 | Letter |
-| `CLASS_DIGIT` | 0x02 | Decimal digit |
-| `CLASS_SPACE` | 0x04 | Whitespace |
-| `CLASS_PUNCT` | 0x08 | Punctuation |
-| `CLASS_SYMBOL` | 0x10 | Symbol |
-| `CLASS_CONTROL` | 0x20 | Control character |
+`std::text::ERR_OUT_OF_MEMORY` (12) is returned when an allocation
+fails. Errors produced by a caller-supplied closure are propagated
+unchanged by `split_each`.
 
 ### Functions
 
-#### `std::unicode::utf8_to_utf16`
+#### `std::text::split_each`
 
-Signature: `std::unicode::utf8_to_utf16(src: Char[]) -> UTF16[]!`
+Signature: `std::text::split_each(s: Char[], sep: Char[], f: func(part: Char[]): Void!) -> Void!`
 
-Converts a UTF-8 encoded string to an array of UTF-16 code units.
+Calls `f` once for each part of `s` between occurrences of `sep`. An
+empty `sep` is a compile-time error. No allocation is performed by the
+split itself; a part is valid only for the duration of the call.
 
-Parameters: `src` is the UTF-8 string to convert.
+Errors: any error returned by `f` stops the iteration and propagates.
 
-Returns: a newly allocated array of UTF-16 code units.
-
-Errors: `std::unicode::ERR_INVALID_UTF8` is returned if the input is not valid UTF-8.
-
-Example: the following function converts a string to UTF-16 for interoperability with a UTF-16 API:
+Example:
 
 ```
-func to_utf16(s: Char[]): UTF16[]! {
-    return try std::unicode::utf8_to_utf16(s);
-}
+try std::text::split_each(line, ",", |field| {
+    return try std::inout::println("field: {field}");
+});
 ```
 
-Ownership: the caller owns the returned array and must release it with `free`.
+#### `std::text::split`
 
-#### `std::unicode::utf8_to_utf32`
+Signature: `std::text::split(s: Char[], sep: Char[]) -> std::array::Array!`
 
-Signature: `std::unicode::utf8_to_utf32(src: Char[]) -> UTF32[]!`
+Returns an `std::array::Array` whose element type is `std::str::Str`, holding the parts. The element type is fixed to `Str` by this function; each element owns its own backing allocation.
+Convenience over `split_each` for callers that need random access.
 
-Converts a UTF-8 encoded string to an array of UTF-32 code units.
+Errors: `std::text::ERR_OUT_OF_MEMORY`.
 
-Parameters: `src` is the UTF-8 string to convert.
+Ownership: the caller owns the array and every element; each element
+must reach `std::str::destroy`, and the array must reach
+`std::array::destroy`.
 
-Returns: a newly allocated array of UTF-32 code units.
+#### `std::text::join`
 
-Errors: `std::unicode::ERR_INVALID_UTF8` is returned if the input is not valid UTF-8.
+Signature: `std::text::join(parts: std::str::Str[..], sep: Char[]) -> Str!`
 
-Example: the following function converts a string for processing that requires code point access:
+Returns a new owning string holding the parts separated by `sep`.
 
-```
-func to_utf32(s: Char[]): UTF32[]! {
-    return try std::unicode::utf8_to_utf32(s);
-}
-```
+Errors: `std::text::ERR_OUT_OF_MEMORY`.
 
-Ownership: the caller owns the returned array and must release it with `free`.
+#### `std::text::trim`, `std::text::to_upper`, `std::text::to_lower`
 
-#### `std::unicode::utf16_to_utf8`
+Signatures: `std::text::trim(s: Char[]) -> Str!`,
+`std::text::to_upper(s: Char[]) -> Str!`,
+`std::text::to_lower(s: Char[]) -> Str!`
 
-Signature: `std::unicode::utf16_to_utf8(src: UTF16[]) -> Char[]!`
+Return a new owning string with leading and trailing ASCII whitespace
+removed (`trim`) or with ASCII case converted (`to_upper`, `to_lower`).
+Bytes above `0x7F` pass through unchanged.
 
-Converts an array of UTF-16 code units to a UTF-8 string.
+#### `std::text::replace`
 
-Parameters: `src` is the UTF-16 array to convert.
+Signature: `std::text::replace(s: Char[], from: Char[], to: Char[]) -> Str!`
 
-Returns: a newly allocated UTF-8 string.
+Returns a new owning string in which every occurrence of `from` is
+replaced by `to`.
 
-Errors: `std::unicode::ERR_INVALID_UTF16` is returned if the input is not valid UTF-16.
+#### `std::text::repeat`
 
-Example: the following function converts a UTF-16 string to UTF-8 for display:
+Signature: `std::text::repeat(s: Char[], n: UInt64) -> Str!`
 
-```
-func from_utf16(s: UTF16[]): Char[]! {
-    return try std::unicode::utf16_to_utf8(s);
-}
-```
+Returns a new owning string containing `s` concatenated `n` times.
 
-Ownership: the caller owns the returned string and must release it with `free`.
+#### `std::text::pad_start`, `std::text::pad_end`
 
-#### `std::unicode::utf32_to_utf8`
+Signatures: `std::text::pad_start(s: Char[], width: UInt64, fill: Char) -> Str!`,
+`std::text::pad_end(s: Char[], width: UInt64, fill: Char) -> Str!`
 
-Signature: `std::unicode::utf32_to_utf8(src: UTF32[]) -> Char[]!`
+Pad the string with `fill` on the left or the right until it is `width`
+characters long; a string that is already at least `width` characters is
+copied unchanged.
 
-Converts an array of UTF-32 code units to a UTF-8 string.
-
-Parameters: `src` is the UTF-32 array to convert.
-
-Returns: a newly allocated UTF-8 string.
-
-Errors: `std::unicode::ERR_INVALID_UTF32` is returned if the input contains invalid code points.
-
-Example: the following function converts a UTF-32 string back to UTF-8:
+Example:
 
 ```
-func from_utf32(s: UTF32[]): Char[]! {
-    return try std::unicode::utf32_to_utf8(s);
-}
+let clean = try std::text::trim(raw);
+defer std::str::destroy(&clean);
+let loud = try std::text::to_upper(std::str::as_chars(&clean));
+defer std::str::destroy(&loud);
+try std::inout::println("{std::str::as_chars(&loud)}");
 ```
 
-Ownership: the caller owns the returned string and must release it with `free`.
+## Binary-to-Text Encodings
 
-#### `std::unicode::normalize_nfc`
+The `std::encoding` module converts between raw bytes and the three
+textual encodings a program meets most often: hexadecimal, Base64, and
+percent-encoding for URL components. Each encode function returns an
+owning `std::str::Str`; each decode function validates its input and
+reports error 22 on malformed text. (URL parsing and serialisation live
+in `std::url`; only the component encoding lives here.)
 
-Signature: `std::unicode::normalize_nfc(src: Char[]) -> Char[]!`
+### Constants
 
-Normalises a UTF-8 string to Unicode Normalization Form C, in which characters are composed where possible.
-
-Parameters: `src` is the string to normalise.
-
-Returns: a newly allocated string in NFC form.
-
-Errors: `std::unicode::ERR_INVALID_UTF8` is returned if the input is not valid UTF-8.
-
-Example: the following function normalises a user-supplied string for comparison:
-
-```
-func canonical(s: Char[]): Char[]! {
-    return try std::unicode::normalize_nfc(s);
-}
-```
-
-Ownership: the caller owns the returned string and must release it with `free`.
-
-#### `std::unicode::normalize_nfd`
-
-Signature: `std::unicode::normalize_nfd(src: Char[]) -> Char[]!`
-
-Normalises a UTF-8 string to Unicode Normalization Form D, in which characters are decomposed.
-
-Parameters: `src` is the string to normalise.
-
-Returns: a newly allocated string in NFD form.
-
-Errors: `std::unicode::ERR_INVALID_UTF8` is returned if the input is not valid UTF-8.
-
-Example: the following function decomposes a string for comparison that ignores diacritics:
-
-```
-func decomposed(s: Char[]): Char[]! {
-    return try std::unicode::normalize_nfd(s);
-}
-```
-
-Ownership: the caller owns the returned string and must release it with `free`.
-
-#### `std::unicode::char_class`
-
-Signature: `std::unicode::char_class(cp: CodePoint) -> UInt8!`
-
-Returns a bit mask describing the categories to which the code point belongs. The bits are the constants described in the constants table above.
-
-Parameters: `cp` is the code point to classify.
-
-Returns: a bit mask of the categories to which the code point belongs.
-
-Errors: `std::unicode::ERR_INVALID_CODE_POINT` is returned if the code point is outside the valid range or is a surrogate.
-
-Example: the following function checks whether a code point is a letter:
-
-```
-func is_letter(cp: std::unicode::CodePoint): Bool! {
-    let cls = try std::unicode::char_class(cp);
-    return (cls & std::unicode::CLASS_LETTER) != 0;
-}
-```
-
-#### `std::unicode::to_upper_cp`
-
-Signature: `std::unicode::to_upper_cp(cp: CodePoint) -> CodePoint!`
-
-Returns the uppercase mapping of the code point. If the code point has no uppercase mapping, the same code point is returned.
-
-Parameters: `cp` is the code point to map.
-
-Returns: the uppercase mapping.
-
-Errors: `std::unicode::ERR_INVALID_CODE_POINT` is returned if the input is invalid.
-
-Example: the following function uppercases a single code point:
-
-```
-func upper_cp(cp: std::unicode::CodePoint): std::unicode::CodePoint! {
-    return try std::unicode::to_upper_cp(cp);
-}
-```
-
-#### `std::unicode::to_lower_cp`
-
-Signature: `std::unicode::to_lower_cp(cp: CodePoint) -> CodePoint!`
-
-Returns the lowercase mapping of the code point. If the code point has no lowercase mapping, the same code point is returned.
-
-Parameters: `cp` is the code point to map.
-
-Returns: the lowercase mapping.
-
-Errors: `std::unicode::ERR_INVALID_CODE_POINT` is returned if the input is invalid.
-
-Example: the following function lowercases a single code point:
-
-```
-func lower_cp(cp: std::unicode::CodePoint): std::unicode::CodePoint! {
-    return try std::unicode::to_lower_cp(cp);
-}
-```
-
-## Dynamic Arrays
-
-The `std::array` module provides functions for creating and manipulating dynamic arrays. A dynamic array is a contiguous sequence of values of a single element type, stored on the heap, whose size can change during the lifetime of the array. The metadata that describes the array, including its current length and its capacity, is stored by the allocator and is not visible to the program.
-
-All functions that may reallocate the array return a possibly new pointer. After a call to such a function, the previous pointer must not be used. The idiomatic pattern is to assign the result of the function back to the same variable.
-
-Every function in this module takes the element type as its first argument. The argument is a compile-time constant — a type name such as `Int32` — and the compiler substitutes it into the function body before generating code. Because the argument is known at compile time, the substitution has no runtime cost, and the resulting function is specialised to the element type that was supplied at the call site.
+`std::encoding::ERR_INVALID_DATA` (22) is returned by the decode
+functions on malformed input; `std::encoding::ERR_OUT_OF_MEMORY` (12) is
+returned when an allocation fails.
 
 ### Functions
 
-#### `std::array::create`
+#### `std::encoding::hex_encode`, `std::encoding::hex_decode`
 
-Signature: `std::array::create(comptime T, size: Int32) -> &T!`
+Signatures: `std::encoding::hex_encode(data: &Void, len: UInt64) -> Str!`,
+`std::encoding::hex_decode(text: Char[]) -> Str!`
 
-Allocates a heap array capable of holding `size` elements of type `T`. The elements are uninitialised.
+`hex_encode` returns the lowercase hexadecimal representation of the
+bytes. `hex_decode` accepts uppercase and lowercase input and returns
+the decoded bytes as a string value whose `len` is the byte count.
 
-Parameters: `T` is the element type, passed as a compile-time argument; `size` is the initial number of elements.
+Errors: `std::encoding::ERR_INVALID_DATA` when the input length is odd
+or a character is not a hex digit; `std::encoding::ERR_OUT_OF_MEMORY`.
 
-Returns: a pointer to the first element of the array.
+#### `std::encoding::base64_encode`, `std::encoding::base64_decode`
 
-Errors: `std::array::ERR_ALLOC` is returned if the allocation fails.
+Signatures: `std::encoding::base64_encode(data: &Void, len: UInt64) -> Str!`,
+`std::encoding::base64_decode(text: Char[]) -> Str!`
 
-Example: the following function creates an array of ten integers:
+Standard Base64 (RFC 4648, with `+` and `/`). `base64_decode` requires
+canonical padding and rejects characters outside the alphabet.
 
-```
-func make_array(): &Int32! {
-    return try std::array::create(Int32, 10);
-}
-```
+#### `std::encoding::url_encode`, `std::encoding::url_decode`
 
-Ownership: the caller owns the array and must release it with `free` when it is no longer needed.
+Signatures: `std::encoding::url_encode(component: Char[]) -> Str!`,
+`std::encoding::url_decode(text: Char[]) -> Str!`
 
-#### `std::array::length`
+Percent-encoding for a single URL component: bytes outside the
+unreserved set `A-Z a-z 0-9 - _ . ~` become `%` followed by two
+uppercase hex digits. `url_decode` requires every `%` to be followed by
+exactly two hex digits; any other byte, including `+`, is copied
+unchanged.
 
-Signature: `std::array::length(comptime T, arr: &T) -> Int32!`
+Errors: `std::encoding::ERR_INVALID_DATA` from `url_decode` on a
+malformed escape.
 
-Returns the number of elements currently stored in the array.
+Ownership: the caller owns every returned string and releases it with
+`std::str::destroy`.
 
-Parameters: `T` is the element type, passed as a compile-time argument; `arr` is the array whose length is to be measured.
-
-Returns: the number of elements.
-
-Errors: `std::array::ERR_INVALID_ARRAY` is returned if the pointer is not a valid dynamic array.
-
-Example: the following function prints the length of an array:
-
-```
-func print_length(arr: &Int32): Void! {
-    let n = try std::array::length(Int32, arr);
-    try std::inout::println("Length: {n}");
-}
-```
-
-#### `std::array::append`
-
-Signature: `std::array::append(comptime T, arr: &T, value: T) -> &T!`
-
-Appends `value` to the end of the array, reallocating if necessary.
-
-Parameters: `T` is the element type, passed as a compile-time argument; `arr` is the array to append to; `value` is the value to append.
-
-Returns: a pointer to the array, which may or may not be the same as `arr`.
-
-Errors: `std::array::ERR_ALLOC` is returned if the reallocation fails.
-
-Example: the following function builds an array of the first ten squares:
+Example:
 
 ```
-func make_squares(): &Int32! {
-    let arr = try std::array::create(Int32, 0);
-    for 1..10 |i| {
-        arr = try std::array::append(Int32, arr, i * i);
+let digest: Char[32];
+std::sha256::sha256(data, len, &digest[0]);
+let hex = try std::encoding::hex_encode(&digest[0], 32);
+defer std::str::destroy(&hex);
+try std::inout::println("sha256: {std::str::as_chars(&hex)}");
+```
+
+## Byte Buffers
+
+The `std::bytes` module provides `ByteBuffer`, a growable array of
+bytes whose backing store lives on the heap and doubles geometrically as
+bytes are appended. Amortised doubling keeps every append constant-time
+on average and bounds the wasted space to half of the capacity. Byte
+buffers are the right container for byte-oriented input and output —
+accumulating text, holding decoded content, feeding the JSON writer —
+while typed element storage lives in `std::array`.
+
+The buffer stores raw bytes because the type of the data is frequently
+not known at compile time; typed containers can be built on top by
+storing fixed-size records as byte ranges, or by using the typed
+containers `std::array`, `std::list`, `std::map`, `std::set`,
+`std::deque`, `std::ring`, and `std::pqueue`.
+
+The length/capacity split follows the usual convention: `len` is the
+number of bytes the caller may read, `cap` is the payload capacity of
+the current heap allocation excluding the trailing zero byte, and
+`len` never exceeds `cap`. The allocation contains at least `cap + 1`
+bytes whenever the buffer is exposed as a NUL-terminated string. The
+backing store is managed through the allocator's `realloc`, so growth
+preserves the stored bytes without an explicit copy.
+
+### Types
+
+```
+comptime ByteBuffer = Struct {
+    data: &Char,
+    len: UInt64,
+    cap: UInt64,
+};
+```
+
+### Constants
+
+`std::bytes::ERR_OUT_OF_MEMORY` (12) is returned when a growth
+allocation fails; `std::bytes::ERR_OUT_OF_RANGE` (34) is returned when
+an index is not less than `len`.
+
+### Functions
+
+#### `std::bytes::make`
+
+Signature: `std::bytes::make() -> ByteBuffer`
+
+Returns an empty buffer. No memory is allocated until the first
+operation that needs capacity.
+
+#### `std::bytes::reserve`
+
+Signature: `std::bytes::reserve(v: &ByteBuffer, want: UInt64) -> Void!`
+
+Ensures the buffer can hold `want` bytes, growing the backing allocation
+by doubling until it suffices. The length is unchanged; this is useful
+when the final size is known in advance.
+
+Errors: `std::bytes::ERR_OUT_OF_MEMORY`.
+
+#### `std::bytes::push`
+
+Signature: `std::bytes::push(v: &ByteBuffer, b: Char) -> Void!`
+
+Appends a single byte to the end of the buffer.
+
+#### `std::bytes::append`
+
+Signature: `std::bytes::append(v: &ByteBuffer, src: Char[], count: UInt64) -> Void!`
+
+Appends `count` bytes copied from `src`.
+
+#### `std::bytes::append_string`
+
+Signature: `std::bytes::append_string(v: &ByteBuffer, s: Char[]) -> Void!`
+
+Appends the string `s`, terminator excluded, and stores a zero byte at
+offset `len` without counting it, so the content doubles as a
+NUL-terminated string of length `len`.
+
+#### `std::bytes::byte_at`, `std::bytes::set_byte`
+
+Signatures: `std::bytes::byte_at(v: &ByteBuffer, i: UInt64) -> Char`,
+`std::bytes::set_byte(v: &ByteBuffer, i: UInt64, b: Char) -> Void!`
+
+Read or overwrite the byte at index `i`.
+
+Errors: `std::bytes::ERR_OUT_OF_RANGE` from `set_byte` when `i` is not
+less than `len`.
+
+#### `std::bytes::as_str`
+
+Signature: `std::bytes::as_str(v: &ByteBuffer) -> Char[]`
+
+Borrows the content of the buffer as a string. The buffer always keeps
+a zero byte at offset `len`, so the returned pointer is a valid `Char[]`
+of length `len` for as long as the buffer is not mutated or destroyed.
+No copy is made.
+
+#### `std::bytes::clear`
+
+Signature: `std::bytes::clear(v: &ByteBuffer) -> Void`
+
+Sets `len` to zero while keeping the backing allocation for reuse. Element bytes are discarded without invoking destructors.
+
+#### `std::bytes::destroy`
+
+Signature: `std::bytes::destroy(v: &ByteBuffer) -> Void`
+
+Releases the backing allocation and returns the buffer to the state
+produced by `make`. The buffer must not be used afterwards except
+through `make`-style reassignment.
+
+Example:
+
+```
+func build_report(parts: Char[3][]): std::bytes::ByteBuffer! {
+    let v = std::bytes::make();
+    errdefer std::bytes::destroy(&v);
+    try std::bytes::reserve(&v, 4096);
+    for parts |part| {
+        try std::bytes::append_string(&v, part);
+        try std::bytes::push(&v, '\n');
     }
-    return arr;
+    return v;   // success: ownership passes to the caller
 }
 ```
 
-Ownership: the returned pointer replaces the previous pointer. The caller must use the returned pointer and must release the array with `free` when done.
+Ownership: the caller of `make` owns the buffer; `destroy` (usually
+scheduled with `defer` or `errdefer`) releases it.
 
-#### `std::array::resize`
+## Typed Arrays
 
-Signature: `std::array::resize(comptime T, arr: &T, new_size: Int32) -> &T!`
+### Generic Container Value Semantics
 
-Changes the length of the array to `new_size`. If the array grows, the new elements are uninitialised. If the array shrinks, the removed elements are discarded.
+The typed containers (`std::array`, `std::list`, `std::deque`,
+`std::pqueue`, and the value portion of `std::map`) store bytewise copies
+of their element values. They preserve the bit representation and
+alignment of `T`; they do not discover or invoke user-defined destructors.
+A container may therefore hold scalars, plain records, and non-owning
+handles directly. When an element contains an owning pointer or resource
+handle, the program must define whether ownership is transferred into
+the container or remains with an external owner, and must release each
+resource exactly once before the corresponding value is discarded.
 
-Parameters: `T` is the element type, passed as a compile-time argument; `arr` is the array to resize; `new_size` is the new length.
 
-Returns: a pointer to the array, which may or may not be the same as `arr`.
+The `std::array` module provides `Array`, a growable array that stores
+elements of any type inline, using the compile-time builtins `sizeof`
+and `alignof` (see the language specification) for element size and
+alignment. Elements are copied as their in-memory value representation;
+container operations do not invoke destructors or recursively release
+resources referenced by an element. Values containing owning pointers
+or handles must therefore follow an explicit transfer/lifetime policy
+chosen by the caller. `clear` and `destroy` release container storage,
+not resources referenced by stored values; remove/pop operations return
+the stored value representation to the caller. It
+is the typed counterpart of `std::bytes` and the default choice for an
+ordered collection whose size is not known at compile time. For
+containers with specialised access patterns, see `std::list`,
+`std::deque`, `std::ring`, and `std::pqueue`.
 
-Errors: `std::array::ERR_ALLOC` is returned if the reallocation fails.
-
-Example: the following function ensures that an array has at least twenty elements:
+### Types
 
 ```
-func grow(arr: &Int32): &Int32! {
-    return try std::array::resize(Int32, arr, 20);
-}
+comptime Array = Struct {
+    data: &Void,        // element storage
+    len: UInt64,        // number of elements
+    cap: UInt64,        // element capacity of the backing allocation
+    elem_size: UInt64,  // sizeof(T), recorded at creation
+    elem_align: UInt64, // alignof(T), recorded at creation
+};
 ```
 
-Ownership: the returned pointer replaces the previous pointer.
+Element `i` of an array created with element type `T` occupies the byte
+range `[i * elem_size, (i + 1) * elem_size)` of `data`. The allocation
+is aligned to `elem_align`, which is `alignof(T)`. The functions below
+perform this arithmetic on the caller's behalf, and `slice` returns a
+view that does.
+
+### Constants
+
+`std::array::ERR_OUT_OF_MEMORY` (12) is returned when a growth
+allocation fails; `std::array::ERR_OUT_OF_RANGE` (34) is returned when
+an index is out of bounds or an operation requires a non-empty array.
+
+### Functions
+
+#### `std::array::make`
+
+Signature: `std::array::make(comptime T) -> Array`
+
+Returns an empty array that stores elements of type `T`. No memory is
+allocated until the first operation that needs capacity.
+
+#### `std::array::from`
+
+Signature: `std::array::from(comptime T, items: T[..]) -> Array!`
+
+Returns a new array containing a copy of the elements of the view
+`items`.
+
+Errors: `std::array::ERR_OUT_OF_MEMORY`.
 
 #### `std::array::reserve`
 
-Signature: `std::array::reserve(comptime T, arr: &T, capacity: Int32) -> &T!`
+Signature: `std::array::reserve(v: &Array, want: UInt64) -> Void!`
 
-Ensures that the array has a capacity of at least `capacity` elements. The length is unchanged. This function is useful when the program knows in advance how many elements the array will eventually hold, because it avoids repeated reallocations as the array grows.
+Ensures the array can hold `want` elements, doubling the backing
+allocation until it suffices. The length is unchanged.
 
-Parameters: `T` is the element type, passed as a compile-time argument; `arr` is the array to reserve space in; `capacity` is the requested capacity.
+Errors: `std::array::ERR_OUT_OF_MEMORY`.
 
-Returns: a pointer to the array, which may or may not be the same as `arr`.
+#### `std::array::push`, `std::array::pop`
 
-Errors: `std::array::ERR_ALLOC` is returned if the reallocation fails.
+Signatures: `std::array::push(comptime T, v: &Array, item: T) -> Void!`,
+`std::array::pop(comptime T, v: &Array) -> T!`
 
-Example: the following function reserves space before appending many elements:
+Append an element to the end, or remove and return the last element.
 
-```
-func build(): &Int32! {
-    let arr = try std::array::create(Int32, 0);
-    arr = try std::array::reserve(Int32, arr, 100);
-    for 1..100 |i| {
-        arr = try std::array::append(Int32, arr, i);
-    }
-    return arr;
-}
-```
+Errors: `std::array::ERR_OUT_OF_MEMORY` from `push`;
+`std::array::ERR_OUT_OF_RANGE` from `pop` when the array is empty.
 
-Ownership: the returned pointer replaces the previous pointer.
+#### `std::array::get`, `std::array::set`
 
-#### `std::array::insert`
+Signatures: `std::array::get(comptime T, v: &Array, i: UInt64) -> T!`,
+`std::array::set(comptime T, v: &Array, i: UInt64, item: T) -> Void!`
 
-Signature: `std::array::insert(comptime T, arr: &T, index: Int32, value: T) -> &T!`
+Read or overwrite the element at index `i`.
 
-Inserts `value` at position `index`, shifting the elements at positions `index` and beyond one place to the right. The index must be between 0 and the current length, inclusive.
+Errors: `std::array::ERR_OUT_OF_RANGE` when `i` is not less than `len`.
 
-Parameters: `T` is the element type, passed as a compile-time argument; `arr` is the array to insert into; `index` is the position at which to insert; `value` is the value to insert.
+#### `std::array::insert`, `std::array::remove`
 
-Returns: a pointer to the array, which may or may not be the same as `arr`.
+Signatures:
+`std::array::insert(comptime T, v: &Array, i: UInt64, item: T) -> Void!`,
+`std::array::remove(comptime T, v: &Array, i: UInt64) -> T!`
 
-Errors: `std::array::ERR_INDEX_OUT_OF_RANGE` is returned if `index` is invalid. `std::array::ERR_ALLOC` is returned if the reallocation fails.
+Insert an element before index `i` (which may equal `len`), shifting the
+following elements up, or remove and return the element at index `i`,
+shifting the following elements down.
 
-Example: the following function inserts a value at the beginning of an array:
-
-```
-func prepend(arr: &Int32, value: Int32): &Int32! {
-    return try std::array::insert(Int32, arr, 0, value);
-}
-```
-
-Ownership: the returned pointer replaces the previous pointer.
-
-#### `std::array::remove`
-
-Signature: `std::array::remove(comptime T, arr: &T, index: Int32) -> &T!`
-
-Removes the element at position `index`, shifting the elements that follow it one place to the left.
-
-Parameters: `T` is the element type, passed as a compile-time argument; `arr` is the array to remove from; `index` is the position of the element to remove.
-
-Returns: a pointer to the array, which may or may not be the same as `arr`.
-
-Errors: `std::array::ERR_INDEX_OUT_OF_RANGE` is returned if `index` is invalid.
-
-Example: the following function removes the second element of an array:
-
-```
-func remove_second(arr: &Int32): &Int32! {
-    return try std::array::remove(Int32, arr, 1);
-}
-```
-
-Ownership: the returned pointer replaces the previous pointer.
+Errors: `std::array::ERR_OUT_OF_MEMORY` from `insert`;
+`std::array::ERR_OUT_OF_RANGE` when `i` is greater than `len` (insert)
+or not less than `len` (remove).
 
 #### `std::array::slice`
 
-Signature: `std::array::slice(comptime T, arr: &T, start: Int32, end: Int32) -> &T!`
+Signature: `std::array::slice(comptime T, v: &Array, range) -> T[..]`
 
-Returns a new dynamic array that contains copies of the elements of `arr` from position `start` (inclusive) to position `end` (exclusive).
+Returns a view of the selected live elements without copying. The view
+is invalidated by any operation that mutates the array or its backing
+allocation.
 
-Parameters: `T` is the element type, passed as a compile-time argument; `arr` is the source array; `start` is the starting index; `end` is the ending index.
+#### `std::array::clear`, `std::array::destroy`
 
-Returns: a newly allocated dynamic array containing the requested elements.
+Signatures: `std::array::clear(v: &Array) -> Void`,
+`std::array::destroy(v: &Array) -> Void`
 
-Errors: `std::array::ERR_INDEX_OUT_OF_RANGE` is returned if the indices are invalid. `std::array::ERR_ALLOC` is returned if the allocation fails.
+`clear` sets `len` to zero while keeping the backing allocation for
+reuse; `destroy` releases the allocation and returns the array to the
+state produced by `make`. Neither operation invokes element destructors.
 
-Example: the following function extracts the middle portion of an array:
+Example:
 
 ```
-func middle(arr: &Int32): &Int32! {
-    let n = try std::array::length(Int32, arr);
-    return try std::array::slice(Int32, arr, 1, n - 1);
+func top_scores(raw: Int32[..]): std::array::Array! {
+    let scores = std::array::make(Int32);
+    errdefer std::array::destroy(&scores);
+    for raw |s| {
+        if s >= 0 {
+            try std::array::push(Int32, &scores, s);
+        }
+    }
+    if scores.len > 1 {
+        std::algorithm::sort(Int32, std::array::slice(
+            Int32, &scores, 0..(scores.len - 1)), |a, b| a > b);
+    }
+    return scores;
 }
 ```
 
-Ownership: the caller owns the returned array and must release it with `free`. The original array is unchanged.
+Ownership: the caller of `make` owns the array; `destroy` (usually
+scheduled with `defer` or `errdefer`) releases it.
 
-#### `std::array::clear`
+## Linked Lists
 
-Signature: `std::array::clear(comptime T, arr: &T) -> &T!`
+The `std::list` module provides `List`, a doubly linked list storing
+elements of any type inline, using `sizeof` for the element size. A list
+offers constant-time insertion and removal at both ends and at a known
+position, at the cost of pointer chasing on indexed access; prefer
+`std::array` or `std::deque` when indexed access dominates.
 
-Removes all elements from the array, setting its length to zero. The capacity is not reduced, so subsequent appends do not need to reallocate.
-
-Parameters: `T` is the element type, passed as a compile-time argument; `arr` is the array to clear.
-
-Returns: a pointer to the array, which is the same as `arr`.
-
-Errors: `std::array::ERR_INVALID_ARRAY` is returned if the pointer is not a valid dynamic array.
-
-Example: the following function empties an array before reusing it:
+### Types
 
 ```
-func reset(arr: &Int32): Void! {
-    arr = try std::array::clear(Int32, arr);
+comptime List = Struct {
+    head: &Node,
+    tail: &Node,
+    len: UInt64,
+    elem_size: UInt64,
+    elem_align: UInt64,
+};
+
+comptime Node = Struct {
+    prev: &Node,
+    next: &Node,
+    data: &Void,    // elem_size bytes holding one element
+};
+```
+
+### Constants
+
+`std::list::ERR_OUT_OF_MEMORY` (12) is returned when a node allocation
+fails; `std::list::ERR_OUT_OF_RANGE` (34) is returned when an index is
+not less than `len` or an operation requires a non-empty list.
+
+### Functions
+
+#### `std::list::make`, `std::list::make_in_pool`, `std::list::destroy`
+
+Signatures: `std::list::make(comptime T) -> List`,
+`std::list::make_in_pool(comptime T, pool: &std::heap::Pool) -> List`,
+`std::list::destroy(l: &List) -> Void`
+
+Return an empty list storing elements of type `T`. Nodes of a list made
+with `make` come from the heap; nodes of a list made with `make_in_pool`
+come from the supplied `std::heap::Pool`, which must outlive the list
+and whose `block_size` and alignment must be sufficient for the node header and an aligned `T` payload. The list records both `sizeof(T)` and `alignof(T)`.
+
+`destroy` releases every node (heap lists only) and returns the list to
+the state produced by `make`.
+
+#### `std::list::push_back`, `std::list::push_front`, `std::list::pop_back`, `std::list::pop_front`
+
+Signatures:
+`std::list::push_back(comptime T, l: &List, v: T) -> Void!`,
+`std::list::push_front(comptime T, l: &List, v: T) -> Void!`,
+`std::list::pop_back(comptime T, l: &List) -> T!`,
+`std::list::pop_front(comptime T, l: &List) -> T!`
+
+Append or remove elements at the two ends.
+
+Errors: `std::list::ERR_OUT_OF_MEMORY` from the push functions;
+`std::list::ERR_OUT_OF_RANGE` from the pop functions when the list is
+empty.
+
+#### `std::list::front`, `std::list::back`, `std::list::get`
+
+Signatures: `std::list::front(comptime T, l: &List) -> T!`,
+`std::list::back(comptime T, l: &List) -> T!`,
+`std::list::get(comptime T, l: &List, i: UInt64) -> T!`
+
+Read the first element, the last element, or the element at index `i`.
+Indexed access walks the list and takes time proportional to `i`.
+
+Errors: `std::list::ERR_OUT_OF_RANGE`.
+
+#### `std::list::insert`, `std::list::remove_at`
+
+Signatures:
+`std::list::insert(comptime T, l: &List, i: UInt64, v: T) -> Void!`,
+`std::list::remove_at(comptime T, l: &List, i: UInt64) -> T!`
+
+Insert before index `i` (which may equal `len`) or remove and return
+the element at index `i`.
+
+Errors: `std::list::ERR_OUT_OF_MEMORY` from `insert`;
+`std::list::ERR_OUT_OF_RANGE` when `i` is greater than `len` (insert)
+or not less than `len` (remove_at).
+
+#### `std::list::clear`
+
+Signature: `std::list::clear(l: &List) -> Void`
+
+Removes every node (heap lists only) and resets `len` to zero. Element bytes are discarded without invoking destructors.
+
+Ownership: the caller of `make` owns the list; `destroy` (usually
+scheduled with `defer` or `errdefer`) releases it.
+
+Example:
+
+```
+let queue = std::list::make(Job);
+defer std::list::destroy(&queue);
+try std::list::push_back(Job, &queue, first);
+while queue.len > 0 {
+    let job = try std::list::pop_front(Job, &queue);
+    run(job);
 }
 ```
 
-Ownership: the array remains owned by the caller. The elements are discarded, but the memory is retained until the array is released with `free`.
+## Double-Ended Queues
+
+The `std::deque` module provides `Deque`, a growable circular buffer
+storing elements of any type inline. It offers constant-time push and
+pop at both ends and constant-time indexed access, at slightly more
+per-element overhead than `std::array`.
+
+### Types
+
+```
+comptime Deque = Struct {
+    data: &Void,
+    head: UInt64,       // index of the first element
+    len: UInt64,
+    cap: UInt64,
+    elem_size: UInt64,
+    elem_align: UInt64,
+};
+```
+
+### Constants
+
+`std::deque::ERR_OUT_OF_MEMORY` (12) is returned when a growth
+allocation fails; `std::deque::ERR_OUT_OF_RANGE` (34) is returned when
+an index is not less than `len` or an operation requires a non-empty
+deque.
+
+### Functions
+
+#### `std::deque::make`, `std::deque::destroy`
+
+Signatures: `std::deque::make(comptime T) -> Deque`,
+`std::deque::destroy(d: &Deque) -> Void`
+
+#### `std::deque::push_back`, `std::deque::push_front`, `std::deque::pop_back`, `std::deque::pop_front`
+
+Signatures mirror the `std::list` push and pop functions with `Deque`
+in place of `List`. Errors: 12 from the push functions, 34 from the pop
+functions when the deque is empty.
+
+#### `std::deque::get`, `std::deque::set`
+
+Signatures: `std::deque::get(comptime T, d: &Deque, i: UInt64) -> T!`,
+`std::deque::set(comptime T, d: &Deque, i: UInt64, v: T) -> Void!`
+
+Read or overwrite the element at index `i` in constant time.
+Errors: `std::deque::ERR_OUT_OF_RANGE`.
+
+#### `std::deque::slice`
+
+Signature: `std::deque::slice(comptime T, d: &Deque, range) -> T[..]`
+
+Returns a view of the selected live elements without copying. The view
+is invalidated by any operation that mutates the deque.
+
+#### `std::deque::clear`
+
+Signature: `std::deque::clear(d: &Deque) -> Void`
+
+Sets `len` to zero while keeping the backing allocation for reuse. Element bytes are discarded without invoking destructors.
+
+Ownership: the caller of `make` owns the deque; `destroy` (usually
+scheduled with `defer` or `errdefer`) releases it.
+
+## Byte Rings
+
+The `std::ring` module provides `ByteRing`, a fixed-capacity FIFO of
+bytes. The ring never allocates after creation and never grows: a push
+on a full ring reports `ERR_WOULD_BLOCK` rather than blocking, which
+makes rings the right buffer between a producer and a consumer that must
+not allocate — network and pipe plumbing, serial ports, audio buffers.
+
+### Types
+
+```
+comptime ByteRing = Struct {
+    data: &Char,
+    read_pos: UInt64,   // index of the oldest byte
+    len: UInt64,
+    cap: UInt64,
+};
+```
+
+### Constants
+
+`std::ring::ERR_OUT_OF_MEMORY` (12) is returned when the backing block
+cannot be allocated; `std::ring::ERR_WOULD_BLOCK` (11) is returned by
+the single-byte push and pop when the ring is full or empty;
+`std::ring::ERR_INVALID_SIZE` (22) is returned when `cap` is zero.
+
+### Functions
+
+#### `std::ring::make`, `std::ring::destroy`
+
+Signatures: `std::ring::make(cap: UInt64) -> ByteRing!`,
+`std::ring::destroy(r: &ByteRing) -> Void`
+
+Allocate or release the backing block.
+
+#### `std::ring::push`, `std::ring::pop`
+
+Signatures: `std::ring::push(r: &ByteRing, b: Char) -> Void!`,
+`std::ring::pop(r: &ByteRing) -> Char!`
+
+Push a byte onto the back or pop the oldest byte from the front.
+
+Errors: `std::ring::ERR_WOULD_BLOCK` when the ring is full (`push`) or
+empty (`pop`).
+
+#### `std::ring::write`, `std::ring::read`
+
+Signatures: `std::ring::write(r: &ByteRing, src: Char[], count: UInt64) -> UInt64`,
+`std::ring::read(r: &ByteRing, dst: Char[], count: UInt64) -> UInt64`
+
+Transfer up to `count` bytes (limited by the free or available space)
+and return the number transferred. The bulk forms never fail.
+
+#### `std::ring::clear`
+
+Signature: `std::ring::clear(r: &ByteRing) -> Void`
+
+Sets the ring length to zero; the capacity is unchanged.
+
+Ownership: the caller of `make` owns the ring; `destroy` (usually
+scheduled with `defer`) releases the backing block.
+
+Example:
+
+```
+let buf = try std::ring::make(4096);
+defer std::ring::destroy(&buf);
+try std::ring::push(&buf, b);
+let n = std::ring::read(&buf, scratch, 4096);
+```
+
+## Priority Queues
+
+The `std::pqueue` module provides `PQueue`, a binary-heap priority queue
+storing elements of any type inline, ordered by a caller-supplied
+comparator. The comparator is fixed when the queue is made and
+determines which end `pop` returns: with `less`, `pop` returns the
+smallest element.
+
+### Types
+
+```
+comptime PQueue = Struct {
+    data: &Void,
+    len: UInt64,
+    cap: UInt64,
+    elem_size: UInt64,
+    elem_align: UInt64,
+    less: func(a: &Void, b: &Void): Bool,   // internal form of the comparator
+};
+```
+
+### Constants
+
+`std::pqueue::ERR_OUT_OF_MEMORY` (12) is returned when a growth
+allocation fails; `std::pqueue::ERR_OUT_OF_RANGE` (34) is returned when
+an operation requires a non-empty queue.
+
+### Functions
+
+#### `std::pqueue::make`, `std::pqueue::destroy`
+
+Signatures:
+`std::pqueue::make(comptime T, less: func(a: T, b: T): Bool) -> PQueue`,
+`std::pqueue::destroy(q: &PQueue) -> Void`
+
+Return an empty queue ordered by `less`.
+
+#### `std::pqueue::push`
+
+Signature: `std::pqueue::push(comptime T, q: &PQueue, v: T) -> Void!`
+
+Insert an element. Errors: `std::pqueue::ERR_OUT_OF_MEMORY`.
+
+#### `std::pqueue::peek`, `std::pqueue::pop`
+
+Signatures: `std::pqueue::peek(comptime T, q: &PQueue) -> T!`,
+`std::pqueue::pop(comptime T, q: &PQueue) -> T!`
+
+Read, or remove and return, the extremal element according to the
+comparator.
+
+Errors: `std::pqueue::ERR_OUT_OF_RANGE` when the queue is empty.
+
+#### `std::pqueue::clear`
+
+Signature: `std::pqueue::clear(q: &PQueue) -> Void`
+
+Sets `len` to zero while keeping the backing allocation for reuse. Element bytes are discarded without invoking destructors.
+
+Ownership: the caller of `make` owns the queue; `destroy` (usually
+scheduled with `defer` or `errdefer`) releases it.
+
+Example:
+
+```
+let q = std::pqueue::make(Task, |a, b| a.deadline < b.deadline);
+defer std::pqueue::destroy(&q);
+try std::pqueue::push(Task, &q, task);
+let next = try std::pqueue::pop(Task, &q);
+```
+
+## Hash Maps
+
+The `std::map` module provides `Map`, a hash table keyed by strings with
+values of any type stored inline. Lookups average constant time. The map
+grows geometrically; iteration order is unspecified.
+
+### Types
+
+```
+comptime Map = Struct {
+    buckets: &Void,
+    count: UInt64,
+    capacity: UInt64,
+    value_size: UInt64,
+    value_align: UInt64,
+};
+```
+
+### Constants
+
+`std::map::ERR_OUT_OF_MEMORY` (12) is returned when a growth allocation
+fails; `std::map::ERR_KEY_NOT_FOUND` (2) is returned by `get` when the
+key is absent.
+
+### Functions
+
+#### `std::map::make`, `std::map::destroy`
+
+Signatures: `std::map::make(comptime T) -> Map`,
+`std::map::destroy(m: &Map) -> Void`
+
+#### `std::map::put`
+
+Signature: `std::map::put(comptime T, m: &Map, key: Char[], value: T) -> Void!`
+
+Inserts the key and a bytewise copy of `value`, replacing the stored value when the key is already present. Keys are copied into the map. The map does not run a destructor for replaced or removed values; callers manage resources referenced by values explicitly.
+
+Errors: `std::map::ERR_OUT_OF_MEMORY`.
+
+#### `std::map::get`, `std::map::has`, `std::map::remove`
+
+Signatures: `std::map::get(comptime T, m: &Map, key: Char[]) -> T!`,
+`std::map::has(m: &Map, key: Char[]) -> Bool`,
+`std::map::remove(m: &Map, key: Char[]) -> Bool`
+
+`get` returns the value for `key`; `has` reports whether the key is
+present; `remove` removes the entry and reports whether it was present.
+
+Errors: `std::map::ERR_KEY_NOT_FOUND` from `get`.
+
+#### `std::map::each`
+
+Signature: `std::map::each(comptime T, m: &Map, f: func(key: Char[], value: T): Void!) -> Void!`
+
+Calls `f` once for every entry. Iteration order is unspecified and may
+change after any mutation. Errors returned by `f` stop the iteration and
+propagate.
+
+#### `std::map::clear`
+
+Signature: `std::map::clear(m: &Map) -> Void`
+
+Removes every entry and releases its copied key storage while keeping the bucket array for reuse. Stored values are bytewise records; no value destructor is invoked.
+
+Ownership: the caller of `make` owns the map; `destroy` releases the map and its key/bucket storage. Values stored in the map are shallow bytewise copies, and resources referenced by those values remain the caller's responsibility.
+
+Example:
+
+```
+let cfg = std::map::make(Int32);
+defer std::map::destroy(&cfg);
+try std::map::put(Int32, &cfg, "port", 8080);
+let port = try std::map::get(Int32, &cfg, "port");
+try std::map::each(Int32, &cfg, |key, value| {
+    return try std::inout::println("{key}={value}");
+});
+```
+
+## Hash Sets
+
+The `std::set` module provides `Set`, a hash table of strings with the
+same performance profile as `std::map`. Use it for membership tests and
+deduplication.
+
+### Constants
+
+`std::set::ERR_OUT_OF_MEMORY` (12) is returned when a growth allocation
+fails.
+
+### Functions
+
+#### `std::set::make`, `std::set::destroy`
+
+Signatures: `std::set::make() -> Set`,
+`std::set::destroy(s: &Set) -> Void`
+
+#### `std::set::add`, `std::set::has`, `std::set::remove`
+
+Signatures: `std::set::add(s: &Set, key: Char[]) -> Bool`,
+`std::set::has(s: &Set, key: Char[]) -> Bool`,
+`std::set::remove(s: &Set, key: Char[]) -> Bool`
+
+`add` inserts the key and returns `true` when it was not already
+present; keys are copied into the set. `remove` returns `true` when the
+key was present.
+
+Errors: `std::set::ERR_OUT_OF_MEMORY` from `add`.
+
+#### `std::set::each`, `std::set::clear`
+
+Signatures:
+`std::set::each(s: &Set, f: func(key: Char[]): Void!) -> Void!`,
+`std::set::clear(s: &Set) -> Void`
+
+`each` visits every element; iteration order is unspecified. `clear`
+removes every element while keeping the bucket array for reuse.
+
+Ownership: the caller of `make` owns the set; `destroy` (usually
+scheduled with `defer`) releases it.
+
+## Generic Algorithms
+
+The `std::algorithm` module provides the classical elementwise
+algorithms over views. Every function works on any element type via a
+compile-time parameter and operates in place on the view — no
+allocation, no copying of the container. Ordering-sensitive algorithms
+take a comparator closure; the natural order for the arithmetic types is
+available as `std::algorithm::natural` when no closure is wanted.
+
+### Constants
+
+`std::algorithm::ERR_OUT_OF_RANGE` (34) is returned when a position
+argument exceeds the length of the view.
+
+### Functions
+
+#### `std::algorithm::sort`
+
+Signature: `std::algorithm::sort(comptime T, items: T[..], less: func(a: T, b: T): Bool) -> Void`
+
+Sorts the view in place so that adjacent elements satisfy `less`.
+Introspective quicksort: O(n log n) comparisons, in-place.
+
+#### `std::algorithm::binary_search`
+
+Signature: `std::algorithm::binary_search(comptime T, items: T[..], key: T, less: func(a: T, b: T): Bool) -> UInt64`
+
+Returns the index of an element equal to `key` when the view is sorted
+according to `less`, or `items.len` when it is absent.
+
+#### `std::algorithm::find`
+
+Signature: `std::algorithm::find(comptime T, items: T[..], pred: func(v: T): Bool) -> UInt64`
+
+Returns the index of the first element for which `pred` is true, or
+`items.len` when there is none.
+
+#### `std::algorithm::count`
+
+Signature: `std::algorithm::count(comptime T, items: T[..], pred: func(v: T): Bool) -> UInt64`
+
+Returns the number of elements for which `pred` is true.
+
+#### `std::algorithm::reverse`, `std::algorithm::fill`
+
+Signatures: `std::algorithm::reverse(comptime T, items: T[..]) -> Void`,
+`std::algorithm::fill(comptime T, items: T[..], v: T) -> Void`
+
+Reverse the order of the elements, or overwrite every element with `v`.
+
+#### `std::algorithm::rotate`
+
+Signature: `std::algorithm::rotate(comptime T, items: T[..], mid: UInt64) -> Void!`
+
+Rotates the view so that the element at `mid` becomes the first
+element. Errors: `std::algorithm::ERR_OUT_OF_RANGE` when `mid` exceeds
+`items.len`.
+
+#### `std::algorithm::partition`
+
+Signature: `std::algorithm::partition(comptime T, items: T[..], pred: func(v: T): Bool) -> UInt64`
+
+Reorders the view so that elements satisfying `pred` precede the
+others, preserving no particular order within each side, and returns the
+index of the first element of the second side.
+
+Example:
+
+```
+let v = try std::array::from(Int32, raw);
+defer std::array::destroy(&v);
+std::algorithm::sort(
+    Int32, std::array::slice(Int32, &v, 0..(v.len - 1)), |a, b| a < b);
+let at = std::algorithm::binary_search(
+    Int32, std::array::slice(Int32, &v, 0..(v.len - 1)), 42, |a, b| a < b);
+```
 
 ## Low-Level Memory Operations
 
-The `std::mem` module provides functions for copying, moving, setting, and comparing blocks of memory. These operations are typically used when the type of the data is not known at compile time or when the data must be interpreted as a sequence of bytes. The functions in this module complement the built-in `alloc` and `free` operators, which manage the allocation and release of memory but do not provide ways to manipulate its contents.
+The `std::mem` module provides functions for copying, moving, setting, and comparing blocks of memory. These operations are typically used when the type of the data is not known at compile time or when the data must be interpreted as a sequence of bytes. The functions take raw addresses and byte counts, operate one byte at a time, and never touch memory outside the requested range. The byte-at-a-time loop is deliberate: it is correct for every alignment and overlap pattern and gives a clean baseline that hotter paths can replace later without changing call sites.
+
+The functions in this module complement the built-in allocation operators and the `std::heap` module, which manage memory but do not provide ways to manipulate its contents.
 
 ### Functions
 
 #### `std::mem::copy`
 
-Signature: `std::mem::copy(dest: &Char, src: &Char, count: Int32) -> Void!`
+Signature: `std::mem::copy(dest: &Void, src: &Void, count: UInt64) -> Void`
 
-Copies `count` bytes from the location pointed to by `src` to the location pointed to by `dest`. The two regions must not overlap; if they may overlap, use `std::mem::move` instead.
+Copies exactly `count` bytes from `src` to `dest`. The regions must not overlap; use `std::mem::move` for overlapping regions.
 
-Parameters: `dest` is the destination pointer; `src` is the source pointer; `count` is the number of bytes to copy.
+Parameters: `dest` is the destination pointer; `src` is the source pointer; `count` is the number of bytes.
 
-Returns: a `Void` value on success.
-
-Errors: `std::mem::ERR_INVALID_POINTER` is returned if either pointer is zero.
-
-Example: the following function copies the contents of one buffer into another:
+Example: the following function copies one buffer into another:
 
 ```
-func copy_buffer(dst: &Char, src: &Char, n: Int32): Void! {
-    return try std::mem::copy(dst, src, n);
+func copy_buffer(dst: &Void, src: &Void, n: UInt64): Void {
+    std::mem::copy(dst, src, n);
 }
 ```
 
 #### `std::mem::move`
 
-Signature: `std::mem::move(dest: &Char, src: &Char, count: Int32) -> Void!`
+Signature: `std::mem::move(dest: &Void, src: &Void, count: UInt64) -> Void`
 
-Copies `count` bytes from `src` to `dest`, handling the case in which the two regions overlap. If the regions overlap, the copy is performed in such a way that the original data is preserved.
+Copies exactly `count` bytes from `src` to `dest`, behaving as if the source were first copied to a temporary buffer. Overlapping regions are handled by choosing the transfer direction from the relative order of the two addresses.
 
-Parameters: `dest` is the destination pointer; `src` is the source pointer; `count` is the number of bytes to copy.
-
-Returns: a `Void` value on success.
-
-Errors: `std::mem::ERR_INVALID_POINTER` is returned if either pointer is zero.
+Parameters: `dest` is the destination pointer; `src` is the source pointer; `count` is the number of bytes.
 
 Example: the following function shifts a buffer one byte to the right:
 
 ```
-func shift_right(buf: &Char, n: Int32): Void! {
-    return try std::mem::move(buf + 1, buf, n);
+func shift_right(buf: &Void, n: UInt64): Void {
+    std::mem::move((buf as UInt64 + 1) as &Void, buf, n);
 }
 ```
 
 #### `std::mem::set`
 
-Signature: `std::mem::set(ptr: &Char, value: Char, count: Int32) -> Void!`
+Signature: `std::mem::set(ptr: &Void, value: Char, count: UInt64) -> Void`
 
-Fills `count` bytes starting at `ptr` with the byte value `value`.
+Writes `value` into every byte of the `count`-byte region at `ptr`.
 
-Parameters: `ptr` is the starting pointer; `value` is the byte value to write; `count` is the number of bytes to write.
+Parameters: `ptr` is the starting pointer; `value` is the byte value; `count` is the number of bytes.
 
-Returns: a `Void` value on success.
+Example: the following function fills a buffer with a marker byte:
 
-Errors: `std::mem::ERR_INVALID_POINTER` is returned if `ptr` is zero.
+```
+func mark(buf: &Void, n: UInt64): Void {
+    std::mem::set(buf, 0xAA, n);
+}
+```
+
+#### `std::mem::zero`
+
+Signature: `std::mem::zero(ptr: &Void, count: UInt64) -> Void`
+
+Writes zero into every byte of the `count`-byte region at `ptr`. This is `std::mem::set` with a zero value, factored out because zeroing is by far the most common fill.
+
+Parameters: `ptr` is the starting pointer; `count` is the number of bytes.
 
 Example: the following function zeroes a buffer:
 
 ```
-func zero_buffer(buf: &Char, n: Int32): Void! {
-    return try std::mem::set(buf, 0, n);
+func zero_buffer(buf: &Void, n: UInt64): Void {
+    std::mem::zero(buf, n);
 }
 ```
 
 #### `std::mem::compare`
 
-Signature: `std::mem::compare(a: &Char, b: &Char, count: Int32) -> Int32!`
+Signature: `std::mem::compare(a: &Void, b: &Void, count: UInt64) -> Int32`
 
-Compares `count` bytes starting at `a` with `count` bytes starting at `b`. Returns a negative value if the first differing byte of `a` is less than the corresponding byte of `b`, a positive value if it is greater, and zero if all bytes are equal.
+Compares the two `count`-byte regions lexicographically bytewise. Returns a negative value if `a` orders before `b`, zero if the regions are byte-identical, and a positive value otherwise.
 
-Parameters: `a` and `b` are the pointers to the memory blocks; `count` is the number of bytes to compare.
-
-Returns: a negative, zero, or positive integer according to the ordering.
-
-Errors: `std::mem::ERR_INVALID_POINTER` is returned if either pointer is zero.
+Parameters: `a` and `b` are the pointers to the memory blocks; `count` is the number of bytes.
 
 Example: the following function checks whether two buffers are identical:
 
 ```
-func buffers_equal(a: &Char, b: &Char, n: Int32): Bool! {
-    return try std::mem::compare(a, b, n) == 0;
+func buffers_equal(a: &Void, b: &Void, n: UInt64): Bool {
+    return std::mem::compare(a, b, n) == 0;
+}
+```
+
+#### `std::mem::find_byte`
+
+Signature: `std::mem::find_byte(ptr: &Void, value: Char, count: UInt64) -> UInt64`
+
+Returns the offset of the first byte within the `count`-byte region at `ptr` that equals `value`, or `count` when no byte matches.
+
+Parameters: `ptr` is the region; `value` is the byte; `count` is the region size.
+
+Example: the following function finds the first zero byte in a block:
+
+```
+func first_zero(buf: &Void, n: UInt64): UInt64 {
+    return std::mem::find_byte(buf, 0, n);
+}
+```
+
+## Heap Allocation
+
+The `std::heap` module exposes the allocator behind the language's `alloc`
+and `free` operators, together with region and pool allocators for bulk
+work. A program that simply needs memory uses the `alloc` and `free`
+operators; `std::heap` is for programs that must control the allocation
+strategy — an arena for per-request scratch memory, a pool for
+fixed-size objects — or that must resize an allocation in place.
+
+### Types
+
+```
+comptime HeapStats = Struct {
+    allocated: UInt64,    // bytes currently handed out
+    blocks: UInt64,       // number of live allocations
+};
+
+comptime Arena = Struct {
+    base: &Void,          // backing block
+    offset: UInt64,       // bump pointer, in bytes
+    cap: UInt64,          // capacity of the backing block
+};
+
+comptime Pool = Struct {
+    block_size: UInt64,   // size of one element block
+    capacity: UInt64,     // number of blocks
+    free_list: &Void,     // head of the free list
+    storage: &Void,       // backing block holding all blocks
+};
+```
+
+### Constants
+
+`std::heap::ERR_OUT_OF_MEMORY` (12) is returned when an allocation
+cannot be satisfied. `std::heap::ERR_INVALID_SIZE` (22) is returned when
+a requested size is zero or cannot be represented.
+
+### Functions
+
+#### `std::heap::alloc`
+
+Signature: `std::heap::alloc(size: UInt64) -> &Void!`
+
+Allocates `size` bytes of uninitialised heap memory.
+
+Parameters: `size` is the requested size in bytes; it must be greater
+than zero.
+
+Returns: a pointer to the new block on success.
+
+Errors: `std::heap::ERR_OUT_OF_MEMORY`, `std::heap::ERR_INVALID_SIZE`.
+
+Ownership: the caller owns the block and releases it with
+`std::heap::free`. The `alloc` operator of the language calls this
+allocator and reports failure as the zero pointer instead of an error.
+
+#### `std::heap::free`
+
+Signature: `std::heap::free(ptr: &Void) -> Void`
+
+Releases a block obtained from `std::heap::alloc` or
+`std::heap::realloc`. Freeing the zero pointer is a no-op; freeing any
+other pointer not obtained from this allocator is undefined behaviour.
+
+#### `std::heap::realloc`
+
+Signature: `std::heap::realloc(ptr: &Void, size: UInt64) -> &Void!`
+
+Resizes a live block, preserving its content up to the smaller of the
+old and new sizes.
+
+Returns: a pointer to the resized block, which may differ from `ptr`.
+
+Errors: `std::heap::ERR_OUT_OF_MEMORY`; on error the original block
+remains live and unchanged.
+
+#### `std::heap::usable_size`
+
+Signature: `std::heap::usable_size(ptr: &Void) -> UInt64`
+
+Returns the actual size of a live block, which may exceed the size that
+was requested.
+
+#### `std::heap::stats`
+
+Signature: `std::heap::stats() -> HeapStats`
+
+Returns the current allocation counters of the heap.
+
+#### `std::heap::arena_create`, `std::heap::arena_alloc`, `std::heap::arena_reset`, `std::heap::arena_destroy`
+
+Signatures:
+`std::heap::arena_create(cap: UInt64) -> Arena!`
+`std::heap::arena_alloc(a: &Arena, size: UInt64) -> &Void!`
+`std::heap::arena_reset(a: &Arena) -> Void`
+`std::heap::arena_destroy(a: &Arena) -> Void`
+
+An arena is a bump allocator over one backing block. `arena_create`
+allocates the backing block; `arena_alloc` bumps the offset and returns
+the new region; `arena_reset` marks the whole arena free at once without
+releasing the backing block; `arena_destroy` releases the block.
+Individual arena allocations are not freed.
+
+Errors: `std::heap::ERR_OUT_OF_MEMORY` when the backing block cannot be
+allocated or the arena is full.
+
+Ownership: the arena owns its backing block; `arena_destroy` must be
+scheduled with `defer` immediately after a successful
+`arena_create`.
+
+#### `std::heap::pool_create`, `std::heap::pool_alloc`, `std::heap::pool_free`, `std::heap::pool_destroy`
+
+Signatures:
+`std::heap::pool_create(block_size: UInt64, capacity: UInt64) -> Pool!`
+`std::heap::pool_alloc(p: &Pool) -> &Void!`
+`std::heap::pool_free(p: &Pool, ptr: &Void) -> Void`
+`std::heap::pool_destroy(p: &Pool) -> Void`
+
+A pool is a free-list allocator of fixed-size blocks with constant-time
+allocation and release. It suits linked structures whose nodes never
+change size; the `std::list` module builds its nodes over a pool when
+one is supplied.
+
+Errors: `std::heap::ERR_OUT_OF_MEMORY` when the pool is exhausted.
+
+Ownership: the pool owns its backing block; `pool_destroy` must be
+scheduled with `defer` immediately after a successful `pool_create`.
+
+Example:
+
+```
+func process_requests(): Void! {
+    let arena = try std::heap::arena_create(1 << 20);
+    defer std::heap::arena_destroy(&arena);
+
+    for 0..99 |i| {
+        let scratch = try std::heap::arena_alloc(&arena, 4096);
+        handle(scratch);
+        std::heap::arena_reset(&arena);
+    }
+}
+```
+
+## Bit Manipulation
+
+The `std::bit` module provides the bit-level operations that are awkward
+to express with shifts and masks: counting, scanning, rotating, byte
+reversal, and single-bit access. Every function takes a compile-time
+unsigned integer type and operates on values of that type. Positions are
+zero-based: bit 0 is the least significant bit.
+
+### Constants
+
+`std::bit::ERR_OUT_OF_RANGE` (34) is returned by the single-bit
+functions when the bit position is not less than the width of the type.
+
+### Functions
+
+#### `std::bit::popcount`
+
+Signature: `std::bit::popcount(comptime T, v: T) -> UInt64`
+
+Returns the number of set bits in `v`.
+
+#### `std::bit::clz`, `std::bit::ctz`
+
+Signatures: `std::bit::clz(comptime T, v: T) -> UInt64`,
+`std::bit::ctz(comptime T, v: T) -> UInt64`
+
+Return the number of leading (most significant) or trailing (least
+significant) zero bits. When `v` is zero the width of `T` is returned.
+
+#### `std::bit::rotl`, `std::bit::rotr`
+
+Signatures: `std::bit::rotl(comptime T, v: T, n: UInt64) -> T`,
+`std::bit::rotr(comptime T, v: T, n: UInt64) -> T`
+
+Rotate the bits of `v` left or right. `n` may exceed the width of `T`;
+it is reduced modulo the width, so a rotation by the width is the
+identity.
+
+#### `std::bit::byteswap`
+
+Signature: `std::bit::byteswap(comptime T, v: T) -> T`
+
+Reverses the order of the bytes of `v`; `T` must be `UInt16`, `UInt32`,
+`UInt64`, `UInt128`, or `UInt256`.
+
+#### `std::bit::test`, `std::bit::set`, `std::bit::clear`, `std::bit::flip`
+
+Signatures: `std::bit::test(comptime T, v: T, i: UInt64) -> Bool!`,
+`std::bit::set(comptime T, v: T, i: UInt64) -> T!`,
+`std::bit::clear(comptime T, v: T, i: UInt64) -> T!`,
+`std::bit::flip(comptime T, v: T, i: UInt64) -> T!`
+
+Test, set, clear, or flip bit `i` of `v`.
+
+Errors: `std::bit::ERR_OUT_OF_RANGE` when `i` is not less than the width
+of `T`.
+
+Example:
+
+```
+comptime READY: UInt64 = 0x01;
+comptime ERROR: UInt64 = 0x02;
+
+let flags: UInt64 = 0;
+flags = try std::bit::set(UInt64, flags, 0);
+if try std::bit::test(UInt64, flags, 0) {
+    // ready
 }
 ```
 
 ## Mathematics
 
-The `std::math` module provides mathematical constants, scalar functions, and types for vectors, matrices, and quaternions. The types are used primarily in graphics and simulation, and the scalar functions are used throughout numerical code.
+The mathematics modules provide constants, scalar functions, and the value types of vector and matrix algebra: `std::math` holds the constants and the scalar functions, `std::trig` holds the trigonometric functions, `std::linalg` holds the vectors, the 3x3 and 4x4 matrices, and the quaternions, and `std::camera` holds the projection and view matrices built on top of them. The types are used primarily in graphics and simulation, and the scalar functions are used throughout numerical code.
 
 ### Constants
 
 | Constant | Value |
 | --- | --- |
-| `PI` | 3.14159265358979323846 |
-| `E` | 2.71828182845904523536 |
+| `std::math::PI` | 3.141592653589793 |
+| `std::math::E` | 2.718281828459045 |
+| `std::math::SQRT2` | 1.4142135623730951 |
+
+### Error Codes
+
+`std::math::MATH_ERR_DOMAIN` (22) reports a domain violation such as a negative square root argument. `std::math::MATH_ERR_RANGE` (34) reports a result that overflows the range of `Real64`.
 
 ### Types
 
-The module defines the following types. Each type is a struct that groups the fields that constitute the value.
+The following types are defined by `std::linalg`. Each type is a struct that groups the fields that constitute the value.
 
 ```
 comptime Vec2 = Struct {
@@ -1079,29 +2113,31 @@ comptime Quat = Struct {
 };
 ```
 
-### Scalar Functions
+A `Mat4` stores four `Vec4` rows (`m0` is the first row) in row-major order; vectors are columns in products, so `m * v` pairs each row of `m` with `v` through the dot product.
 
-The module provides the following scalar functions. Each function returns a `Real64` unless otherwise noted. Functions that can fail return a `Real64!`.
+### Scalar Functions (`std::math`)
 
-- `std::math::abs(x: Real64) -> Real64` returns the absolute value of `x`.
+Each function returns a `Real64` unless otherwise noted. Functions that can fail return a `Real64!`.
+
+- `std::math::bits_of(v: Real64) -> UInt64` reinterprets the 64 bits of a `Real64` as a `UInt64` without changing a single bit.
+- `std::math::real_of(bits: UInt64) -> Real64` reinterprets a `UInt64` bit pattern as a `Real64` without changing a single bit.
+- `std::math::abs(x: Real64) -> Real64` returns the absolute value of `x`, computed by clearing the sign bit of the IEEE 754 representation.
 - `std::math::fabs(x: Real64) -> Real64` returns the absolute value of `x`, equivalent to `abs`.
 - `std::math::min(a: Real64, b: Real64) -> Real64` returns the smaller of `a` and `b`.
 - `std::math::max(a: Real64, b: Real64) -> Real64` returns the larger of `a` and `b`.
-- `std::math::sqrt(x: Real64) -> Real64!` returns the square root of `x`, or an error if `x` is negative.
-- `std::math::pow(base: Real64, exp: Real64) -> Real64!` returns `base` raised to the power `exp`.
-- `std::math::sin(x: Real64) -> Real64` returns the sine of `x` radians.
-- `std::math::cos(x: Real64) -> Real64` returns the cosine of `x` radians.
-- `std::math::tan(x: Real64) -> Real64` returns the tangent of `x` radians.
-- `std::math::asin(x: Real64) -> Real64!` returns the arc sine of `x`, or an error if `x` is outside the range [-1, 1].
-- `std::math::acos(x: Real64) -> Real64!` returns the arc cosine of `x`, or an error if `x` is outside the range [-1, 1].
-- `std::math::atan(x: Real64) -> Real64` returns the arc tangent of `x`.
-- `std::math::atan2(y: Real64, x: Real64) -> Real64` returns the arc tangent of `y / x`, using the signs of the arguments to determine the quadrant.
 - `std::math::floor(x: Real64) -> Real64` returns the largest integer not greater than `x`.
 - `std::math::ceil(x: Real64) -> Real64` returns the smallest integer not less than `x`.
 - `std::math::round(x: Real64) -> Real64` returns the nearest integer to `x`, rounding halves away from zero.
-- `std::math::log(x: Real64) -> Real64!` returns the natural logarithm of `x`, or an error if `x` is not positive.
-- `std::math::log10(x: Real64) -> Real64!` returns the base-10 logarithm of `x`, or an error if `x` is not positive.
-- `std::math::exp(x: Real64) -> Real64` returns `e` raised to the power `x`.
+- `std::math::sqrt(x: Real64) -> Real64!` returns the square root of `x`, computed by Newton-Raphson iteration, or `MATH_ERR_DOMAIN` if `x` is not positive.
+- `std::math::exp(x: Real64) -> Real64!` returns `e` raised to the power `x`, or `MATH_ERR_RANGE` if the result overflows.
+- `std::math::ln(x: Real64) -> Real64!` returns the natural logarithm of `x`, or `MATH_ERR_DOMAIN` if `x` is not positive.
+- `std::math::log(x: Real64) -> Real64!` returns the natural logarithm of `x`; an alias of `ln`.
+- `std::math::log10(x: Real64) -> Real64!` returns the base-10 logarithm of `x`, or `MATH_ERR_DOMAIN` if `x` is not positive.
+- `std::math::pow(base: Real64, exp: Real64) -> Real64!` returns `base` raised to the power `exp`, or an error propagated from `ln` and `exp`.
+- `std::math::hypot(x: Real64, y: Real64) -> Real64` returns `sqrt(x*x + y*y)` without undue overflow.
+- `std::math::clamp(x: Real64, lo: Real64, hi: Real64) -> Real64` returns `x` bounded to the interval [`lo`, `hi`].
+- `std::math::lerp(a: Real64, b: Real64, t: Real64) -> Real64` returns the linear interpolation `a + t * (b - a)`.
+- `std::math::sign(x: Real64) -> Real64` returns -1.0, 0.0, or 1.0 according to the sign of `x`.
 
 Example: the following function computes the distance between two points using the scalar functions:
 
@@ -1113,218 +2149,234 @@ func distance_2d(ax: Real64, ay: Real64, bx: Real64, by: Real64): Real64! {
 }
 ```
 
-### Vector Constructors
+### Trigonometric Functions (`std::trig`)
 
-- `std::math::vec2(x: Real64, y: Real64) -> Vec2` constructs a `Vec2`.
-- `std::math::vec3(x: Real64, y: Real64, z: Real64) -> Vec3` constructs a `Vec3`.
-- `std::math::vec4(x: Real64, y: Real64, z: Real64, w: Real64) -> Vec4` constructs a `Vec4`.
+All angles are radians unless a function name says otherwise.
 
-### Vector Operations
+- `std::trig::sin(x: Real64) -> Real64` returns the sine of `x`.
+- `std::trig::cos(x: Real64) -> Real64` returns the cosine of `x`.
+- `std::trig::tan(x: Real64) -> Real64` returns the tangent of `x`, the quotient of `sin` and `cos`.
+- `std::trig::atan(x: Real64) -> Real64` returns the arc tangent of `x`.
+- `std::trig::atan2(y: Real64, x: Real64) -> Real64` returns the arc tangent of `y / x`, using the signs of the arguments to determine the quadrant.
+- `std::trig::asin(x: Real64) -> Real64!` returns the arc sine of `x`, or `MATH_ERR_DOMAIN` if `x` is outside the range [-1, 1].
+- `std::trig::acos(x: Real64) -> Real64!` returns the arc cosine of `x`, or `MATH_ERR_DOMAIN` if `x` is outside the range [-1, 1].
+- `std::trig::sinh(x: Real64) -> Real64` returns the hyperbolic sine of `x`.
+- `std::trig::cosh(x: Real64) -> Real64` returns the hyperbolic cosine of `x`.
+- `std::trig::tanh(x: Real64) -> Real64` returns the hyperbolic tangent of `x`.
+- `std::trig::deg_to_rad(deg: Real64) -> Real64` converts degrees to radians.
+- `std::trig::rad_to_deg(rad: Real64) -> Real64` converts radians to degrees.
 
-- `std::math::dot(a: Vec3, b: Vec3) -> Real64` returns the dot product of two vectors. Also available for `Vec2` and `Vec4`.
-- `std::math::cross(a: Vec3, b: Vec3) -> Vec3` returns the cross product of two three-dimensional vectors.
-- `std::math::normalize(v: Vec3) -> Vec3` returns a vector with the same direction as `v` and unit length. If `v` has zero length, the result is a zero vector. Also available for `Vec2` and `Vec4`.
-- `std::math::length(v: Vec3) -> Real64` returns the Euclidean length of `v`.
-- `std::math::distance(a: Vec3, b: Vec3) -> Real64` returns the distance between two points.
+### Vector Constructors and Operations (`std::linalg`)
 
-### Matrix Constructors
+- `std::linalg::vec2(x: Real64, y: Real64) -> Vec2` constructs a `Vec2`.
+- `std::linalg::vec3(x: Real64, y: Real64, z: Real64) -> Vec3` constructs a `Vec3`.
+- `std::linalg::vec4(x: Real64, y: Real64, z: Real64, w: Real64) -> Vec4` constructs a `Vec4`.
+- `std::linalg::dot2(a: Vec2, b: Vec2) -> Real64`, `std::linalg::dot3(a: Vec3, b: Vec3) -> Real64`, and `std::linalg::dot4(a: Vec4, b: Vec4) -> Real64` return the dot products.
+- `std::linalg::cross3(a: Vec3, b: Vec3) -> Vec3` returns the cross product of two three-dimensional vectors.
+- `std::linalg::length2(v: Vec2) -> Real64`, `std::linalg::length3(v: Vec3) -> Real64`, and `std::linalg::length4(v: Vec4) -> Real64` return the Euclidean lengths.
+- `std::linalg::distance(a: Vec3, b: Vec3) -> Real64` returns the distance between two points.
+- `std::linalg::normalize2(v: Vec2) -> Vec2`, `std::linalg::normalize3(v: Vec3) -> Vec3`, and `std::linalg::normalize4(v: Vec4) -> Vec4` return unit-length copies; the zero vector normalizes to itself.
 
-- `std::math::mat3(m00: Real64, m01: Real64, m02: Real64, m10: Real64, m11: Real64, m12: Real64, m20: Real64, m21: Real64, m22: Real64) -> Mat3` constructs a `Mat3` from nine scalar components in row-major order.
-- `std::math::mat4(...) -> Mat4` constructs a `Mat4` from sixteen scalar components in row-major order.
-- `std::math::identity_mat3() -> Mat3` returns the three-by-three identity matrix.
-- `std::math::identity_mat4() -> Mat4` returns the four-by-four identity matrix.
+### Matrix Constructors (`std::linalg`)
 
-### Matrix Operations
+- `std::linalg::mat4(...16 scalars...) -> Mat4` constructs a `Mat4` from sixteen scalar components in row-major order.
+- `std::linalg::identity_mat4() -> Mat4` returns the four-by-four identity matrix.
+- `std::linalg::mat3(...9 scalars...) -> Mat3` constructs a `Mat3` from nine scalar components in row-major order.
+- `std::linalg::identity_mat3() -> Mat3` returns the three-by-three identity matrix.
 
-- `std::math::mul(a: Mat4, b: Mat4) -> Mat4` returns the matrix product of `a` and `b`.
-- `std::math::mul_vec3(m: Mat4, v: Vec3) -> Vec3` multiplies the matrix `m` by the vector `v`, treating `v` as a four-component vector with a `w` component of one.
-- `std::math::mul_vec4(m: Mat4, v: Vec4) -> Vec4` multiplies the matrix `m` by the vector `v`.
-- `std::math::transpose(m: Mat4) -> Mat4` returns the transpose of `m`.
-- `std::math::inverse(m: Mat4) -> Mat4!` returns the inverse of `m`, or an error if `m` is singular.
+### Matrix Operations (`std::linalg`)
 
-### Transformation Functions
+- `std::linalg::mul4(a: Mat4, b: Mat4) -> Mat4` returns the matrix product of `a` and `b`, applying `a` after `b` to a column vector.
+- `std::linalg::mul_vec4(m: Mat4, v: Vec4) -> Vec4` multiplies the matrix `m` by the vector `v`.
+- `std::linalg::mul_vec3(m: Mat4, v: Vec3) -> Vec3` multiplies the matrix `m` by the vector `v`, promoting `v` with a `w` component of one.
+- `std::linalg::transpose4(m: Mat4) -> Mat4` returns the transpose of `m`.
+- `std::linalg::inverse4(m: Mat4) -> Mat4!` returns the inverse of `m`, computed by Gauss-Jordan elimination with partial pivoting, or error 22 if `m` is singular.
+- `std::linalg::mul3(a: Mat3, b: Mat3) -> Mat3`, `std::linalg::mul_vec3(m: Mat3, v: Vec3) -> Vec3`, `std::linalg::transpose3(m: Mat3) -> Mat3`, and `std::linalg::inverse3(m: Mat3) -> Mat3!` provide the same operations for `Mat3`.
 
-- `std::math::translate(offset: Vec3) -> Mat4` returns a matrix that translates by `offset`.
-- `std::math::rotate(angle: Real64, axis: Vec3) -> Mat4` returns a matrix that rotates by `angle` radians about `axis`.
-- `std::math::scale(factor: Vec3) -> Mat4` returns a matrix that scales by `factor`.
+### Transformation Functions (`std::linalg`)
 
-### Camera and Projection Functions
+Angles are degrees.
 
-- `std::math::perspective(fov: Real64, aspect: Real64, near: Real64, far: Real64) -> Mat4` returns a perspective projection matrix. The field of view is in radians.
-- `std::math::orthographic(left: Real64, right: Real64, bottom: Real64, top: Real64, near: Real64, far: Real64) -> Mat4` returns an orthographic projection matrix.
-- `std::math::look_at(eye: Vec3, center: Vec3, up: Vec3) -> Mat4` returns a view matrix that looks from `eye` toward `center` with the given up vector.
+- `std::linalg::translate4(x: Real64, y: Real64, z: Real64) -> Mat4` returns a matrix that translates by the given offsets.
+- `std::linalg::rotate4(angle: Real64, axis: Vec3) -> Mat4` returns a matrix that rotates by `angle` degrees about `axis`, normalized internally; a zero axis yields the identity.
+- `std::linalg::scale4(x: Real64, y: Real64, z: Real64) -> Mat4` returns a matrix that scales by the given factors.
 
-### Quaternion Functions
+### Quaternion Functions (`std::linalg`)
 
-- `std::math::quat(x: Real64, y: Real64, z: Real64, w: Real64) -> Quat` constructs a quaternion.
-- `std::math::quat_from_axis_angle(axis: Vec3, angle: Real64) -> Quat` constructs a quaternion that represents a rotation by `angle` radians about `axis`.
-- `std::math::quat_normalize(q: Quat) -> Quat` returns a quaternion with unit length.
-- `std::math::quat_mul(a: Quat, b: Quat) -> Quat` returns the product of two quaternions.
-- `std::math::quat_to_mat4(q: Quat) -> Mat4` converts a quaternion to a rotation matrix.
+Angles are degrees.
+
+- `std::linalg::quat(x: Real64, y: Real64, z: Real64, w: Real64) -> Quat` constructs a quaternion.
+- `std::linalg::quat_identity() -> Quat` returns the identity quaternion.
+- `std::linalg::quat_from_axis_angle(angle: Real64, axis: Vec3) -> Quat` constructs a quaternion representing a rotation by `angle` degrees about `axis`.
+- `std::linalg::quat_normalize(q: Quat) -> Quat` returns a unit quaternion; the zero quaternion normalizes to the identity.
+- `std::linalg::quat_mul(a: Quat, b: Quat) -> Quat` returns the Hamilton product, applying `a` after `b`.
+- `std::linalg::quat_to_mat4(q: Quat) -> Mat4` converts a quaternion to a rotation matrix, normalizing it first.
 
 Example: the following function builds a model-view-projection matrix for a rotating object:
 
 ```
-func make_mvp(angle: Real64, width: Real64, height: Real64): std::math::Mat4 {
-    let model = std::math::rotate(angle, std::math::vec3(0, 1, 0));
-    let view = std::math::look_at(
-        std::math::vec3(0, 0, 5),
-        std::math::vec3(0, 0, 0),
-        std::math::vec3(0, 1, 0)
+func make_mvp(angle: Real64, width: Real64, height: Real64): std::linalg::Mat4 {
+    let model = std::linalg::rotate4(angle, std::linalg::vec3(0.0, 1.0, 0.0));
+    let view = std::linalg::look_at(
+        std::linalg::vec3(0.0, 0.0, 5.0),
+        std::linalg::vec3(0.0, 0.0, 0.0),
+        std::linalg::vec3(0.0, 1.0, 0.0)
     );
-    let proj = std::math::perspective(
-        std::math::PI / 4,
+    let proj = std::linalg::perspective(
+        45.0,
         width / height,
         0.1,
         100.0
     );
-    return std::math::mul(proj, std::math::mul(view, model));
+    return std::linalg::mul4(proj, std::linalg::mul4(view, model));
+}
+```
+
+## Camera and Projection
+
+The `std::camera` module builds the viewing half of a model-view
+projection stack: perspective and orthographic projection matrices and
+the look-at view matrix. The types are `std::linalg::Mat4` and
+`std::linalg::Vec3`; this module depends on `std::linalg` and adds the
+camera domain to it. All angles are degrees.
+
+### Functions
+
+#### `std::camera::perspective`
+
+Signature: `std::camera::perspective(fov: Real64, aspect: Real64, near: Real64, far: Real64) -> Mat4`
+
+Returns a perspective projection matrix. The vertical field of view
+`fov` is in degrees; `aspect` is the viewport's width divided by its
+height; `near` and `far` are the distances to the clipping planes.
+
+#### `std::camera::orthographic`
+
+Signature: `std::camera::orthographic(left: Real64, right: Real64, bottom: Real64, top: Real64, near: Real64, far: Real64) -> Mat4`
+
+Returns an orthographic projection matrix covering the given volume.
+
+#### `std::camera::look_at`
+
+Signature: `std::camera::look_at(eye: Vec3, center: Vec3, up: Vec3) -> Mat4`
+
+Returns a view matrix that looks from `eye` toward `center` with the
+given up vector.
+
+Example:
+
+```
+func make_mvp(angle: Real64, width: Real64, height: Real64): std::linalg::Mat4 {
+    let model = std::linalg::rotate4(
+        angle, std::linalg::vec3(0.0, 1.0, 0.0));
+    let view = std::camera::look_at(
+        std::linalg::vec3(0.0, 0.0, 5.0),
+        std::linalg::vec3(0.0, 0.0, 0.0),
+        std::linalg::vec3(0.0, 1.0, 0.0));
+    let proj = std::camera::perspective(45.0, width / height, 0.1, 100.0);
+    return std::linalg::mul4(proj, std::linalg::mul4(view, model));
 }
 ```
 
 ## Pseudorandom Number Generation
 
-The `std::random` module provides pseudorandom number generators. A generator is created with a seed, which may be supplied by the program or drawn from system entropy. The functions that produce values from the generator take a pointer to the generator as their first parameter.
-
-### Types
-
-```
-comptime Rng = Struct {
-    // Opaque implementation details.
-};
-```
-
-The `Rng` type is opaque: its internal fields are not part of the public interface. A generator is created by one of the constructor functions and is passed by pointer to the functions that produce values.
+The `std::random` module provides a pseudorandom number generator built on a 64-bit state word. The generator is a module-level value: the `seed` and `auto_seed` functions initialise it, and the drawing functions read and advance the shared state. Programs that need independent sequences seed and draw in a controlled order, or use separate generator state of their own on top of the drawing primitives.
 
 ### Functions
 
-#### `std::random::new`
+#### `std::random::seed`
 
-Signature: `std::random::new(seed: UInt64) -> Rng`
+Signature: `std::random::seed(s: UInt64) -> Void`
 
-Creates a new generator that is initialised with the given seed. Two generators created with the same seed produce the same sequence of values.
+Initialises the generator with the given seed. Two runs seeded with the same value produce the same sequence of draws.
 
-Parameters: `seed` is the initial seed.
+Parameters: `s` is the initial seed.
 
-Returns: a new generator.
-
-Example: the following function creates a deterministic generator:
+Example: the following function creates a deterministic sequence:
 
 ```
-func deterministic_rng(): std::random::Rng {
-    return std::random::new(12345);
+func deterministic(): Void {
+    std::random::seed(12345);
 }
 ```
 
-#### `std::random::from_entropy`
+#### `std::random::auto_seed`
 
-Signature: `std::random::from_entropy() -> Rng`
+Signature: `std::random::auto_seed() -> Void!`
 
-Creates a new generator that is seeded from system entropy. The seed is drawn from a source that is unpredictable, so the sequence of values differs on each invocation. The function may block if insufficient entropy is available.
+Initialises the generator from system entropy, so the sequence differs on each invocation. May block if the system has not gathered entropy yet.
 
 Parameters: none.
 
-Returns: a new generator.
+Returns: a `Void` value on success.
 
-Example: the following function creates a generator for a game or simulation:
+Errors: the system-random module's error (19, `ENODEV`) is returned when the kernel has no randomness source to offer.
+
+Example: the following function seeds a game:
 
 ```
-func game_rng(): std::random::Rng {
-    return std::random::from_entropy();
+func seed_game(): Void! {
+    return try std::random::auto_seed();
 }
 ```
 
 #### `std::random::next_u64`
 
-Signature: `std::random::next_u64(rng: &Rng) -> UInt64`
+Signature: `std::random::next_u64() -> UInt64`
 
-Returns the next 64-bit unsigned integer from the generator.
+Advances the generator and returns the next 64-bit unsigned integer.
 
-Parameters: `rng` is a pointer to the generator.
+Parameters: none.
 
 Returns: the next value.
 
 Example: the following function draws a 64-bit value:
 
 ```
-func draw_u64(rng: &std::random::Rng): UInt64 {
-    return std::random::next_u64(rng);
+func draw_u64(): UInt64 {
+    return std::random::next_u64();
 }
 ```
 
-#### `std::random::next_i64`
+#### `std::random::below`
 
-Signature: `std::random::next_i64(rng: &Rng, min: Int64, max: Int64) -> Int64`
+Signature: `std::random::below(n: UInt64) -> UInt64`
 
-Returns a random integer drawn uniformly from the inclusive range `[min, max]`. If `min` is greater than `max`, the call results in undefined behaviour. The caller must ensure that the precondition `min <= max` is met; the compiler may detect some cases at compile time and report them as errors.
+Returns a random integer in the range `[0, n)`. The argument must be greater than zero.
 
-Parameters: `rng` is a pointer to the generator; `min` is the smallest value that may be returned; `max` is the largest value that may be returned.
+Parameters: `n` is the exclusive upper bound.
 
-Returns: a value in `[min, max]`.
+Returns: a value in `[0, n)`.
 
 Example: the following function rolls a six-sided die:
 
 ```
-func roll_die(rng: &std::random::Rng): Int64 {
-    return std::random::next_i64(rng, 1, 6);
+func roll_die(): UInt64 {
+    return std::random::below(6) + 1;
 }
 ```
 
-#### `std::random::next_real`
+#### `std::random::range`
 
-Signature: `std::random::next_real(rng: &Rng) -> Real64`
+Signature: `std::random::range(lo: UInt64, hi: UInt64) -> UInt64!`
 
-Returns a random floating-point value in the range `[0.0, 1.0)`.
+Returns a uniformly distributed value in the half-open interval [`lo`, `hi`).
 
-Parameters: `rng` is a pointer to the generator.
+Errors: `std::random::ERR_INVALID_RANGE` (22) when `hi <= lo`.
 
-Returns: a value in `[0.0, 1.0)`.
+#### `std::random::shuffle`
 
-Example: the following function draws a probability:
+Signature: `std::random::shuffle(comptime T, items: T[..]) -> Void`
 
-```
-func draw_probability(rng: &std::random::Rng): Real64 {
-    return std::random::next_real(rng);
-}
-```
+Shuffles the view in place with the Fisher-Yates algorithm. Every permutation is equally likely.
 
-#### `std::random::next_real_range`
+#### `std::random::choice`
 
-Signature: `std::random::next_real_range(rng: &Rng, min: Real64, max: Real64) -> Real64`
+Signature: `std::random::choice(comptime T, items: T[..]) -> T!`
 
-Returns a random floating-point value in the range `[min, max)`.
+Returns a uniformly distributed element of the view.
 
-Parameters: `rng` is a pointer to the generator; `min` is the lower bound; `max` is the upper bound.
-
-Returns: a value in `[min, max)`.
-
-Example: the following function draws a value in a custom range:
-
-```
-func draw_temperature(rng: &std::random::Rng): Real64 {
-    return std::random::next_real_range(rng, -10.0, 40.0);
-}
-```
-
-#### `std::random::bytes`
-
-Signature: `std::random::bytes(rng: &Rng, buffer: &Char, count: Int32) -> Void!`
-
-Fills the first `count` bytes of `buffer` with random values.
-
-Parameters: `rng` is a pointer to the generator; `buffer` is the pointer to the destination; `count` is the number of bytes to fill.
-
-Returns: a `Void` value on success.
-
-Errors: `std::random::ERR_INVALID_POINTER` is returned if `buffer` is zero.
-
-Example: the following function fills a key with random bytes:
-
-```
-func make_key(rng: &std::random::Rng, key: &Char, n: Int32): Void! {
-    return try std::random::bytes(rng, key, n);
-}
-```
+Errors: `std::random::ERR_OUT_OF_RANGE` (34) when the view is empty.
 
 ## Regular Expressions
 
@@ -1336,9 +2388,14 @@ The `std::regex` module provides functions for compiling regular expressions and
 comptime Regex = Struct {
     // Opaque implementation details.
 };
+
+comptime Match = Struct {
+    start: Int32,
+    end: Int32,
+};
 ```
 
-The `Regex` type is opaque. It is created by `std::regex::compile` and is passed by pointer to the functions that operate on it.
+The `Regex` type is opaque. It is created by `std::regex::compile` and is passed by pointer to the functions that operate on it; it owns two heap resources, the compiled instruction program and the character-class bitmap chain, which `std::regex::destroy` releases. The `Match` type describes one match span as byte offsets into the searched string.
 
 ### Functions
 
@@ -1359,6 +2416,24 @@ Example: the following function compiles a pattern that matches integers:
 ```
 func integer_pattern(): std::regex::Regex! {
     return try std::regex::compile("[0-9]+");
+}
+```
+
+#### `std::regex::destroy`
+
+Signature: `std::regex::destroy(re: &Regex) -> Void`
+
+Releases the instruction program and the character-class bitmap chain owned by `re`, then resets the value to the state produced by a fresh `compile` failure path. The value must not be used afterwards except by reassigning the result of `compile`.
+
+Parameters: `re` is the compiled regular expression.
+
+Example: the following function compiles, uses, and releases a pattern:
+
+```
+func scan_once(text: Char[]): Void! {
+    let re = try std::regex::compile("[a-z]+");
+    defer std::regex::destroy(&re);
+    try std::inout::println("Match at: {try std::regex::find(&re, text)}");
 }
 ```
 
@@ -1402,21 +2477,27 @@ func first_number(re: &std::regex::Regex, text: Char[]): Int32! {
 
 #### `std::regex::find_all`
 
-Signature: `std::regex::find_all(re: &Regex, text: Char[]) -> (Int32, Int32)[]!`
+Signature: `std::regex::find_all(re: &Regex, text: Char[]) -> &Match!`
 
-Returns an array of pairs that give the start and end indices of every non-overlapping substring of `text` that matches the regular expression.
+Returns every non-overlapping match of the regular expression in `text` as a heap array of `Match` records, terminated by a record with `start` and `end` both equal to -1.
 
 Parameters: `re` is the compiled regular expression; `text` is the string to search.
 
-Returns: an array of `(start, end)` pairs.
+Returns: the terminating `{-1, -1}`-ended array of match spans.
 
-Errors: `std::regex::ERR_MATCH` is returned if the match operation encounters an error.
+Errors: `std::regex::ERR_MATCH` is returned if the match operation encounters an error; the partial array is released before the error is reported.
 
-Example: the following function locates every number in a string:
+Example: the following function counts the numbers in a string:
 
 ```
-func all_numbers(re: &std::regex::Regex, text: Char[]): (Int32, Int32)[]! {
-    return try std::regex::find_all(re, text);
+func count_numbers(re: &std::regex::Regex, text: Char[]): UInt64! {
+    let ms = try std::regex::find_all(re, text);
+    defer free ms;
+    let n: UInt64 = 0;
+    while @( (ms as UInt64 + n * 8) as &Int32 ) != -1 {
+        n += 1;
+    }
+    return n;
 }
 ```
 
@@ -1426,7 +2507,7 @@ Ownership: the caller owns the returned array and must release it with `free`.
 
 Signature: `std::regex::replace(re: &Regex, text: Char[], replacement: Char[]) -> Char[]!`
 
-Returns a new string in which every match of the regular expression has been replaced by `replacement`. The replacement string may contain `$1`, `$2`, and so on, which refer to captured groups in the pattern.
+Returns a new string in which every match of the regular expression has been replaced by `replacement`. In `replacement`, `$0` expands to the whole match and `$1` through `$4` to captured groups; any other expansion, including groups the match did not set, produces nothing.
 
 Parameters: `re` is the compiled regular expression; `text` is the source string; `replacement` is the replacement pattern.
 
@@ -1446,533 +2527,545 @@ Ownership: the caller owns the returned string and must release it with `free`.
 
 #### `std::regex::split`
 
-Signature: `std::regex::split(re: &Regex, text: Char[]) -> Char[][]`
+Signature: `std::regex::split(re: &Regex, text: Char[]) -> &&Char!`
 
-Splits `text` at every match of the regular expression and returns an array of substrings. The substrings do not include the matched portions.
+Splits `text` at every match of the regular expression and returns a heap array of the substrings between the matches, terminated by a null pointer.
 
 Parameters: `re` is the compiled regular expression; `text` is the string to split.
 
-Returns: an array of substrings.
+Returns: the null-pointer-terminated array of substrings.
+
+Errors: `std::regex::ERR_MATCH` is returned if the match operation encounters an error; everything allocated so far is released first.
 
 Example: the following function splits a string on any run of whitespace:
 
 ```
-func split_words(re: &std::regex::Regex, text: Char[]): Char[][] {
-    return std::regex::split(re, text);
+func split_words(re: &std::regex::Regex, text: Char[]): &&Char! {
+    return try std::regex::split(re, text);
 }
 ```
 
-Ownership: the caller owns the returned array and its elements and must release them with `free`.
+Ownership: the caller owns the returned array and every element and must release them with `free`.
 
 ## Wall-Clock Time
 
-The `std::time` module provides functions for reading the current wall-clock time and for suspending the current thread for a specified duration.
+The `std::time` module provides the clocks of the system: the wall-clock and the monotonic clock for reading time, the suspension of the current thread for a specified duration, and the resolution of the monotonic clock for measuring intervals. The wall-clock counts real time and may move backward when the system time is adjusted; the monotonic clock always advances and is the appropriate source of timing information for measuring the duration of an operation.
+
+### Types
+
+```
+comptime TimeSpec = Struct {
+    sec: Int64,
+    nsec: UInt64,
+};
+```
+
+The `TimeSpec` type holds one clock reading: whole seconds and the nanosecond remainder.
+
+### Constants
+
+`std::time::ERR_NO_CLOCK` (19) is returned by `std::time::clock_resolution` when the system reports no monotonic clock; `std::time::ERR_OVERFLOW` (75) is returned when a timestamp cannot be represented as an unsigned nanosecond count.
 
 ### Functions
 
-#### `std::time::now`
+#### `std::time::realtime`
 
-Signature: `std::time::now() -> Int64!`
+Signature: `std::time::realtime() -> TimeSpec!`
 
-Returns the current time as the number of seconds since the Unix epoch, which is midnight on the first of January, 1970, Coordinated Universal Time.
+Reads the wall-clock clock, which counts real time and may move backward if the system time is adjusted. The return value holds whole seconds since the Unix epoch and the nanosecond remainder.
 
 Parameters: none.
 
-Returns: the current time in seconds.
+Returns: the current wall-clock reading.
 
-Errors: `std::time::ERR_UNAVAILABLE` is returned if the system does not provide a wall-clock time.
+Errors: the kernel's error is returned when the clock cannot be read.
 
-Example: the following function records the start of an operation:
+Example: the following function records the current time:
 
 ```
-func start_timer(): Int64! {
-    return try std::time::now();
+func now_ts(): std::time::TimeSpec! {
+    return try std::time::realtime();
 }
 ```
 
-#### `std::time::sleep`
+#### `std::time::monotonic`
 
-Signature: `std::time::sleep(seconds: UInt32) -> Void!`
+Signature: `std::time::monotonic() -> TimeSpec!`
 
-Suspends the current thread for `seconds` seconds. Other threads in the same program continue to run.
+Reads the monotonic clock, which never moves backward. Its zero point is unspecified; only differences between readings are meaningful.
 
-Parameters: `seconds` is the duration of the suspension.
+Parameters: none.
 
-Returns: a `Void` value on success.
+Returns: the current monotonic reading.
 
-Errors: `std::time::ERR_INTERRUPTED` is returned if the suspension is interrupted.
-
-Example: the following function pauses for one second:
+Example: the following function records a monotonic timestamp:
 
 ```
-func pause(): Void! {
-    return try std::time::sleep(1);
+func tick(): std::time::TimeSpec! {
+    return try std::time::monotonic();
 }
 ```
 
-#### `std::time::sleep_ms`
+#### `std::time::to_ns`
 
-Signature: `std::time::sleep_ms(milliseconds: UInt32) -> Void!`
+Signature: `std::time::to_ns(ts: TimeSpec) -> UInt64!`
 
-Suspends the current thread for `milliseconds` milliseconds.
+Folds a timespec into a single nanosecond count: `sec * 1_000_000_000 + nsec`. The conversion checks that `sec` is non-negative and that the multiplication and addition fit in `UInt64`; otherwise it returns `std::time::ERR_OVERFLOW`. Monotonicity guarantees ordering of clock readings, not immunity from integer overflow.
 
-Parameters: `milliseconds` is the duration of the suspension.
+Parameters: `ts` is the reading to fold.
+
+Returns: the nanosecond count.
+
+Example: the following function converts a reading:
+
+```
+func as_ns(ts: std::time::TimeSpec): UInt64! {
+    return try std::time::to_ns(ts);
+}
+```
+
+#### `std::time::monotonic_ns`
+
+Signature: `std::time::monotonic_ns() -> UInt64!`
+
+Reads the monotonic clock and folds it into a single nanosecond count. The conversion is checked and returns `ERR_OVERFLOW` if the count exceeds `UInt64`. Monotonic readings are ordered, but applications must still account for the finite range of the integer representation.
+
+Parameters: none.
+
+Returns: the monotonic clock in nanoseconds.
+
+Example: the following function measures an interval:
+
+```
+func measure(): UInt64! {
+    let start = try std::time::monotonic_ns();
+    // Perform the operation here.
+    return try std::time::monotonic_ns() - start;
+}
+```
+
+#### `std::time::sleep_ns`
+
+Signature: `std::time::sleep_ns(ns: UInt64) -> Void!`
+
+Suspends the current thread for the given number of nanoseconds. Other threads in the same program continue to run.
+
+Parameters: `ns` is the duration of the suspension.
 
 Returns: a `Void` value on success.
 
-Errors: `std::time::ERR_INTERRUPTED` is returned if the suspension is interrupted.
+Errors: the kernel's error is returned when the sleep cannot be performed.
 
 Example: the following function pauses for half a second:
 
 ```
 func short_pause(): Void! {
-    return try std::time::sleep_ms(500);
+    return try std::time::sleep_ns(500000000);
 }
 ```
 
-## Monotonic Clocks
+#### `std::time::clock_resolution`
 
-The `std::clock` module provides access to a high-resolution monotonic clock. Unlike the wall-clock functions, which can move backward if the system time is adjusted, the monotonic clock always advances. It is the appropriate source of timing information for measuring the duration of an operation.
+Signature: `std::time::clock_resolution() -> UInt64!`
 
-### Functions
+Returns the resolution of the monotonic clock in nanoseconds, estimated by sampling successive readings and keeping the smallest nonzero gap between them. The true resolution may be finer than any gap observed in a short run, so the result is an upper bound on what the clock can measure here.
 
-#### `std::clock::now`
+Errors: `std::time::ERR_NO_CLOCK` when no monotonic clock is available.
 
-Signature: `std::clock::now() -> UInt64!`
+## Calendar Dates and Times
 
-Returns the current value of the monotonic clock in nanoseconds. The zero point of the clock is unspecified; only differences between two readings are meaningful.
-
-Parameters: none.
-
-Returns: the current value in nanoseconds.
-
-Errors: `std::clock::ERR_UNAVAILABLE` is returned if no monotonic clock is available.
-
-Example: the following function records the start of a measurement:
-
-```
-func start_measurement(): UInt64! {
-    return try std::clock::now();
-}
-```
-
-#### `std::clock::resolution`
-
-Signature: `std::clock::resolution() -> UInt64!`
-
-Returns the resolution of the monotonic clock in nanoseconds. The resolution is the smallest interval that the clock can measure.
-
-Parameters: none.
-
-Returns: the resolution in nanoseconds.
-
-Errors: `std::clock::ERR_UNAVAILABLE` is returned if no monotonic clock is available.
-
-Example: the following function reports the clock's resolution:
-
-```
-func report_resolution(): Void! {
-    let r = try std::clock::resolution();
-    try std::inout::println("Clock resolution: {r} ns");
-}
-```
-
-#### `std::clock::elapsed`
-
-Signature: `std::clock::elapsed(start: UInt64, end: UInt64) -> UInt64`
-
-Returns the difference between two clock readings, in nanoseconds. The function assumes that `end` is later than `start`.
-
-Parameters: `start` is the earlier reading; `end` is the later reading.
-
-Returns: the elapsed time in nanoseconds.
-
-Example: the following function measures the duration of an operation:
-
-```
-func time_operation(): UInt64! {
-    let start = try std::clock::now();
-    // Perform the operation here.
-    let end = try std::clock::now();
-    return std::clock::elapsed(start, end);
-}
-```
-
-## File Operations
-
-The `std::file` module provides functions for opening, reading, writing, and otherwise manipulating files. A file is represented by an opaque value of type `File`, which is created by `open` or `create` and released by `close`.
+The `std::datetime` module converts between seconds since the Unix epoch and civil calendar fields — year, month, day, hour, minute, and second. It uses the proleptic Gregorian calendar and UTC. Epoch values follow the POSIX time scale; applications that need local civil time apply an explicit time-zone rule before formatting or interpreting a `DateTime`.
 
 ### Types
 
 ```
-comptime File = &FileDescriptor;
+comptime DateTime = Struct {
+    year: Int32,      // proleptic Gregorian year, e.g. 2026
+    month: Int32,     // 1 through 12
+    day: Int32,       // 1 through 31
+    hour: Int32,      // 0 through 23
+    minute: Int32,    // 0 through 59
+    second: Int32,    // 0 through 59
+};
 ```
-
-The `File` type is opaque. It is passed by value, and it must be released with `std::file::close` when it is no longer needed.
 
 ### Constants
 
-| Constant | Value | Meaning |
-| --- | --- | --- |
-| `SEEK_SET` | 0 | Seek from the beginning of the file |
-| `SEEK_CUR` | 1 | Seek from the current position |
-| `SEEK_END` | 2 | Seek from the end of the file |
-
-### Error Codes
-
-The module defines the following error codes.
-
-| Constant | Meaning |
-| --- | --- |
-| `ERR_NOT_FOUND` | The file does not exist |
-| `ERR_ACCESS_DENIED` | The program lacks permission |
-| `ERR_IO` | An I/O error occurred |
-| `ERR_IS_DIRECTORY` | The path names a directory |
+`std::datetime::ERR_INVALID_DATE` (22) is returned when a field value
+is outside its valid range, when a date does not exist in the given
+month (such as 30 February), or when ISO text does not parse;
+`std::datetime::ERR_OUT_OF_MEMORY` (12) is returned when a string
+allocation fails.
 
 ### Functions
 
-#### `std::file::open`
+#### `std::datetime::is_leap`, `std::datetime::days_in_month`
 
-Signature: `std::file::open(path: Char[]) -> File!`
+Signatures: `std::datetime::is_leap(year: Int32) -> Bool`,
+`std::datetime::days_in_month(year: Int32, month: Int32) -> Int32!`
 
-Opens the file at the given path for reading and writing. The file must already exist.
+`is_leap` reports whether `year` is a leap year. `days_in_month` returns
+the number of days in the given month of the given year, taking leap
+years into account.
 
-Parameters: `path` is the path of the file to open.
+Errors: `std::datetime::ERR_INVALID_DATE` from `days_in_month` when
+`month` is not in 1..12.
+
+#### `std::datetime::weekday`
+
+Signature: `std::datetime::weekday(dt: DateTime) -> Int32`
+
+Returns the day of the week of a valid date-time: 0 is Sunday and 6 is
+Saturday. The fields of `dt` below the day are ignored.
+
+#### `std::datetime::to_epoch`, `std::datetime::from_epoch`
+
+Signatures: `std::datetime::to_epoch(dt: DateTime) -> Int64!`,
+`std::datetime::from_epoch(sec: Int64) -> DateTime`
+
+Convert between the civil form and whole seconds since the Unix epoch
+(1970-01-01T00:00:00Z). The conversions are exact in both directions for
+every representable value.
+
+Errors: `std::datetime::ERR_INVALID_DATE` from `to_epoch` when a field
+is out of range or the date does not exist.
+
+#### `std::datetime::date_to_days`, `std::datetime::date_from_days`
+
+Signatures:
+`std::datetime::date_to_days(year: Int32, month: Int32, day: Int32) -> Int64!`,
+`std::datetime::date_from_days(days: Int64) -> (Int32, Int32, Int32)`
+
+The low-level building blocks behind the epoch conversions: the number
+of days since 1970-01-01 for a calendar date, and the calendar date
+(year, month, day) for a day count. Most programs use `to_epoch` and
+`from_epoch` instead.
+
+Errors: `std::datetime::ERR_INVALID_DATE` from `date_to_days` on an
+invalid date.
+
+#### `std::datetime::now`
+
+Signature: `std::datetime::now() -> DateTime!`
+
+Reads the wall clock and returns the current date and time in UTC.
+
+Errors: the kernel's error when the clock cannot be read.
+
+#### `std::datetime::add_seconds`, `std::datetime::add_days`
+
+Signatures:
+`std::datetime::add_seconds(dt: DateTime, n: Int64) -> DateTime`,
+`std::datetime::add_days(dt: DateTime, n: Int32) -> DateTime`
+
+Return the date-time `n` seconds or days after (or before, for negative
+`n`) the given value, normalizing across month and year boundaries.
+Arithmetic follows the POSIX time scale and normalizes across calendar boundaries.
+
+#### `std::datetime::format_iso`, `std::datetime::parse_iso`
+
+Signatures: `std::datetime::format_iso(dt: DateTime) -> Str!`,
+`std::datetime::parse_iso(text: Char[]) -> DateTime!`
+
+`format_iso` renders a date-time as `YYYY-MM-DDTHH:MM:SS` in UTC.
+`parse_iso` reads the same format, requiring exactly two digits per
+field and the `T` separator.
+
+Errors: `std::datetime::ERR_OUT_OF_MEMORY` from `format_iso`;
+`std::datetime::ERR_INVALID_DATE` from `parse_iso` on malformed text or
+a nonexistent date.
+
+Ownership: the caller owns the string returned by `format_iso` and
+releases it with `std::str::destroy`.
+
+Example:
+
+```
+let now = try std::datetime::now();
+let later = std::datetime::add_seconds(now, 3600);
+let text = try std::datetime::format_iso(later);
+defer std::str::destroy(&text);
+try std::inout::println("next hour: {std::str::as_chars(&text)}");
+```
+
+## File Operations
+
+The `std::file` module provides functions for opening, reading, writing, and otherwise manipulating files. A file is represented by a value of type `File`, which bundles the kernel file descriptor with the operations the kernel provides on it; opening and closing go through `std::sys::open` and `std::sys::close`, positional access through `std::sys::lseek`, and bulk transfers through the looping `read_all` and `write_all` helpers, which turn the kernel's partial-transfer contract into all-or-error.
+
+The module also provides `read_file`, the common convenience of slurping a whole file into memory: it sizes the file, allocates the exact buffer on the heap, reads the content in one loop, and appends a zero byte so textual content can be handled with the `std::string` module without a separate copy.
+
+Errors are the raw kernel `errno` values: 2 when the file does not exist, 13 when the program lacks permission, 21 when the path names a directory, and 5 for an I/O failure.
+
+### Types
+
+```
+comptime File = Struct {
+    fd: UInt64,
+};
+
+comptime Blob = Struct {
+    data: &Char,
+    len: UInt64,
+};
+```
+
+The `File` type identifies one open file by its descriptor. The `Blob` type is a heap-allocated byte buffer together with its valid length; the allocation always has room for `len + 1` bytes and the byte at offset `len` is always zero, so a `Blob` holding text is directly usable as a `Char[]`.
+
+### Functions
+
+#### `std::file::File.open`
+
+Signature: `std::file::File.open(path: Char[], flags: UInt32) -> File!`
+
+Opens the existing file at `path` with the given combination of the `std::sys::O_*` flags and returns it as a `File`. Common flag combinations: `std::sys::O_RDONLY` for reading, `std::sys::O_RDWR` for read-write access, `std::sys::O_CREAT | std::sys::O_TRUNC | std::sys::O_WRONLY` for replacing content.
+
+Parameters: `path` is the path of the file to open; `flags` is the open-mode bitmask.
 
 Returns: a handle to the file.
 
-Errors: `ERR_NOT_FOUND` is returned if the file does not exist. `ERR_ACCESS_DENIED` is returned if the program lacks permission. `ERR_IS_DIRECTORY` is returned if the path names a directory.
+Errors: 2 is returned if the file does not exist; 13 is returned if the program lacks permission; 21 is returned if the path names a directory.
 
 Example: the following function opens a file for reading:
 
 ```
 func open_for_read(path: Char[]): std::file::File! {
-    return try std::file::open(path);
+    return try std::file::File.open(path, std::sys::O_RDONLY);
 }
 ```
 
-Ownership: the caller owns the file handle and must release it with `std::file::close`.
+Ownership: the caller owns the file handle and must release it with `std::file::File.close`.
 
-#### `std::file::create`
+#### `std::file::File.create`
 
-Signature: `std::file::create(path: Char[]) -> File!`
+Signature: `std::file::File.create(path: Char[], mode: UInt32) -> File!`
 
-Creates a new file at the given path for reading and writing. If the file already exists, it is truncated to zero length.
+Creates a new file at `path`, truncating any existing file, with the given permission bits (the usual value is 420, octal 0644).
 
-Parameters: `path` is the path of the file to create.
+Parameters: `path` is the path of the file to create; `mode` is the permission bitmask.
 
-Returns: a handle to the file.
-
-Errors: `ERR_ACCESS_DENIED` is returned if the program lacks permission. `ERR_IO` is returned if the file cannot be created.
+Returns: a handle to the file, opened for writing.
 
 Example: the following function creates a file for writing:
 
 ```
 func create_output(path: Char[]): std::file::File! {
-    return try std::file::create(path);
+    return try std::file::File.create(path, 420);
 }
 ```
 
-Ownership: the caller owns the file handle and must release it with `std::file::close`.
+#### `std::file::File.read` and `std::file::File.write`
 
-#### `std::file::close`
+Signatures: `std::file::File.read(this: File, buf: &Void, cap: UInt64) -> UInt64!` and `std::file::File.write(this: File, buf: &Void, count: UInt64) -> UInt64!`
 
-Signature: `std::file::close(file: File) -> Void!`
-
-Closes the file handle and releases the resources associated with it. After this call, the handle must not be used.
-
-Parameters: `file` is the handle to close.
-
-Returns: a `Void` value on success.
-
-Errors: `ERR_IO` is returned if the file cannot be closed.
-
-Example: the following function closes a file:
-
-```
-func close_file(file: std::file::File): Void! {
-    return try std::file::close(file);
-}
-```
-
-#### `std::file::read`
-
-Signature: `std::file::read(file: File, buffer: &Char, count: Int32) -> Int32!`
-
-Reads up to `count` bytes from the file into `buffer`. The function returns the number of bytes actually read, which may be less than `count` if the end of the file is reached. A return value of zero indicates that the end of the file has been reached.
-
-Parameters: `file` is the file handle; `buffer` is the destination pointer; `count` is the maximum number of bytes to read.
-
-Returns: the number of bytes read.
-
-Errors: `ERR_IO` is returned if the read operation fails.
-
-Example: the following function reads the first block of a file:
-
-```
-func read_block(file: std::file::File, buf: &Char, n: Int32): Int32! {
-    return try std::file::read(file, buf, n);
-}
-```
-
-#### `std::file::write`
-
-Signature: `std::file::write(file: File, buffer: &Char, count: Int32) -> Int32!`
-
-Writes `count` bytes from `buffer` to the file. The function returns the number of bytes actually written, which may be less than `count`.
-
-Parameters: `file` is the file handle; `buffer` is the source pointer; `count` is the number of bytes to write.
-
-Returns: the number of bytes written.
-
-Errors: `ERR_IO` is returned if the write operation fails.
+Perform one kernel transfer. `read` stores up to `cap` bytes into `buf` and returns the byte count, which is smaller at end of file; zero means the end has been reached. `write` passes `count` bytes to the kernel and returns the number accepted, which may be smaller than requested.
 
 Example: the following function writes a string to a file:
 
 ```
-func write_string(file: std::file::File, s: Char[]): Int32! {
-    let n = std::string::length(s);
-    return try std::file::write(file, &s[0], n);
+func write_string(f: std::file::File, s: Char[]): UInt64! {
+    return try std::file::File.write(f, s as &Void, std::string::len(s));
 }
 ```
 
-#### `std::file::seek`
+#### `std::file::File.read_all` and `std::file::File.write_all`
 
-Signature: `std::file::seek(file: File, offset: Int32, whence: Int32) -> Int32!`
+Signatures: `std::file::File.read_all(this: File, buf: &Void, cap: UInt64) -> UInt64!` and `std::file::File.write_all(this: File, buf: &Void, count: UInt64) -> UInt64!`
 
-Moves the file's read/write position by `offset` bytes relative to the location identified by `whence`. The value of `whence` is one of the constants `SEEK_SET`, `SEEK_CUR`, or `SEEK_END`. The function returns the new absolute position.
+`read_all` reads until `buf` is exactly full or end of file is reached, and returns the total number of bytes stored; end of file is reported as a short total, never as an error. `write_all` writes every byte, looping past short writes, and returns the total written.
 
-Parameters: `file` is the file handle; `offset` is the offset; `whence` is the reference point.
-
-Returns: the new absolute position.
-
-Errors: `ERR_IO` is returned if the seek operation fails.
-
-Example: the following function rewinds a file to its beginning:
+Example: the following function copies a file in blocks:
 
 ```
-func rewind(file: std::file::File): Int32! {
-    return try std::file::seek(file, 0, std::file::SEEK_SET);
+func copy_file(src: Char[], dst: Char[]): Void! {
+    let f = try std::file::File.open(src, std::sys::O_RDONLY);
+    defer std::file::File.close(f);
+    let g = try std::file::File.create(dst, 420);
+    defer std::file::File.close(g);
+    let buf: Char[4096];
+    while true {
+        let n = try std::file::File.read(f, &buf[0] as &Void, 4096);
+        if n == 0 {
+            break;
+        }
+        try std::file::File.write_all(g, &buf[0] as &Void, n);
+    }
 }
 ```
 
-#### `std::file::read_file`
+#### `std::file::File.size`
 
-Signature: `std::file::read_file(path: Char[]) -> Char[]!`
+Signature: `std::file::File.size(this: File) -> UInt64!`
 
-Reads the entire contents of the file at the given path into a newly allocated `Char[]`. The returned string is null-terminated.
-
-Parameters: `path` is the path of the file to read.
-
-Returns: the contents of the file.
-
-Errors: `ERR_NOT_FOUND` is returned if the file does not exist. `ERR_ACCESS_DENIED` is returned if the program lacks permission. `ERR_IO` is returned if the read fails.
-
-Example: the following function reads a configuration file:
-
-```
-func read_config(path: Char[]): Char[]! {
-    return try std::file::read_file(path);
-}
-```
-
-Ownership: the caller owns the returned string and must release it with `free`.
-
-#### `std::file::write_file`
-
-Signature: `std::file::write_file(path: Char[], content: Char[]) -> Void!`
-
-Writes `content` to the file at the given path, overwriting any existing content.
-
-Parameters: `path` is the path of the file to write; `content` is the data to write.
-
-Returns: a `Void` value on success.
-
-Errors: `ERR_ACCESS_DENIED` is returned if the program lacks permission. `ERR_IO` is returned if the write fails.
-
-Example: the following function saves a string to a file:
-
-```
-func save(path: Char[], content: Char[]): Void! {
-    return try std::file::write_file(path, content);
-}
-```
-
-#### `std::file::size`
-
-Signature: `std::file::size(file: File) -> Int64!`
-
-Returns the size of the file in bytes.
-
-Parameters: `file` is the file handle.
-
-Returns: the size in bytes.
-
-Errors: `ERR_IO` is returned if the size cannot be determined.
+Returns the size of the file in bytes. The current file offset is preserved: the position is saved, moved to the end for measurement, and restored afterwards.
 
 Example: the following function reports the size of a file:
 
 ```
-func report_size(file: std::file::File): Void! {
-    let n = try std::file::size(file);
+func report_size(f: std::file::File): Void! {
+    let n = try std::file::File.size(f);
     try std::inout::println("File size: {n} bytes");
 }
 ```
 
-#### `std::file::metadata`
+#### `std::file::File.close`
 
-Signature: `std::file::metadata(path: Char[]) -> FileMetadata!`
+Signature: `std::file::File.close(this: File) -> Void!`
 
-Returns metadata about the file at the given path. The returned structure has fields `size` of type `Int64`, `permissions` of type `UInt32`, and `modified` of type `Int64`.
+Closes the underlying file descriptor. After this call, the `File` value must not be used.
 
-Parameters: `path` is the path of the file.
+#### `std::file::read_file`
 
-Returns: the file's metadata.
+Signature: `std::file::read_file(path: Char[]) -> Blob!`
 
-Errors: `ERR_NOT_FOUND` is returned if the file does not exist. `ERR_ACCESS_DENIED` is returned if the program lacks permission.
+Opens `path`, reads its entire content into a freshly allocated heap buffer, closes the file, and returns the buffer with its length.
 
-Example: the following function prints the modification time of a file:
+Parameters: `path` is the path of the file to read.
+
+Returns: the `Blob`; its `data` field is NUL-terminated at offset `len`, so text files are directly usable as `Char[]`.
+
+Errors: 2 is returned if the file does not exist; 13 is returned if the program lacks permission.
+
+Example: the following function reads a configuration file:
 
 ```
-func report_modified(path: Char[]): Void! {
-    let md = try std::file::metadata(path);
-    try std::inout::println("Modified: {md.modified}");
+func read_config(path: Char[]): std::file::Blob! {
+    return try std::file::read_file(path);
 }
 ```
 
-#### `std::file::remove`
+Ownership: the caller owns the returned buffer and must release it with `free`.
 
-Signature: `std::file::remove(path: Char[]) -> Void!`
+#### `std::file::lock_exclusive`, `std::file::lock_shared`, `std::file::unlock`
 
-Deletes the file at the given path.
+Signatures:
+- `std::file::lock_exclusive(f: File) -> Void!`,
+- `std::file::lock_shared(f: File) -> Void!`,
+- `std::file::unlock(f: File) -> Void!`
 
-Parameters: `path` is the path of the file to delete.
+Place advisory locks on an open file. An exclusive lock excludes every other locker; a shared lock excludes exclusive lockers only. A lock is released by `std::file::unlock` or by closing the file, and it never survives the process: an advisory lock coordinates cooperative programs and does not prevent uncooperative access.
 
-Returns: a `Void` value on success.
+Errors: the kernel's error.
 
-Errors: `ERR_NOT_FOUND` is returned if the file does not exist. `ERR_ACCESS_DENIED` is returned if the program lacks permission.
+## High-Level Filesystem Operations
 
-Example: the following function deletes a temporary file:
+The `std::file` module speaks in open handles; the `std::fs` module
+speaks in paths. It provides the one-shot operations a program reaches
+for constantly — testing existence, copying, moving, removing,
+atomically replacing content, measuring a tree, walking a tree — pairing
+acquisition and release internally so the caller needs no cleanup.
+
+### Constants
+
+`std::fs` reports the kernel's error codes directly: 2 when a path does
+not exist, 13 when permission is lacking, 17 when a directory already
+exists, 18 when a move crosses devices, 20 when a path component is not
+a directory, 21 when a file operation meets a directory, and 39 when a
+directory to remove is not empty.
+
+### Functions
+
+#### `std::fs::exists`
+
+Signature: `std::fs::exists(path: Char[]) -> Bool`
+
+Returns `true` when the path can be stat'ed. Any error — a missing
+path, a permission failure — returns `false`; use `std::stat` when the
+distinction matters.
+
+#### `std::fs::copy_file`
+
+Signature: `std::fs::copy_file(src: Char[], dst: Char[]) -> Void!`
+
+Copies the content of `src` to `dst`, replacing `dst` when it exists
+and creating it with mode 0644 when it does not. The copy is performed
+block by block; an error mid-copy leaves a partial `dst`.
+
+#### `std::fs::move_file`
+
+Signature: `std::fs::move_file(src: Char[], dst: Char[]) -> Void!`
+
+Renames `src` to `dst`. When the rename fails because the two paths
+live on different devices (error 18), the function falls back to
+copying the content and removing the source; in that case an error
+mid-copy leaves both paths partially updated.
+
+#### `std::fs::remove_file`
+
+Signature: `std::fs::remove_file(path: Char[]) -> Void!`
+
+Removes a file or an empty directory.
+
+#### `std::fs::write_file`
+
+Signature: `std::fs::write_file(path: Char[], data: Char[], len: UInt64) -> Void!`
+
+Writes `len` bytes of `data` to `path` atomically: the content is
+written to a temporary file in the same directory and renamed over the
+target, so a concurrent reader sees the old content or the new content,
+never a partial file.
+
+#### `std::fs::read_text`
+
+Signature: `std::fs::read_text(path: Char[]) -> Str!`
+
+Reads the whole file and returns it as an owning string. Convenience
+over `std::file::read_file` for text processing.
+
+Ownership: the caller owns the result and releases it with
+`std::str::destroy`.
+
+#### `std::fs::tree_size`
+
+Signature: `std::fs::tree_size(path: Char[]) -> UInt64!`
+
+Returns the total size in bytes of every regular file in the directory
+tree rooted at `path`. Symbolic links are counted as links, not
+followed; hard links are counted once per occurrence.
+
+#### `std::fs::walk`
+
+Signature: `std::fs::walk(root: Char[], f: func(path: Char[], kind: EntryKind): Void!) -> Void!`
+
+Calls `f` once for every entry in the directory tree rooted at `root`,
+including `root` itself, before the entries of a directory and before
+descending into it.
+
+### Types
 
 ```
-func delete_temp(path: Char[]): Void! {
-    return try std::file::remove(path);
-}
+comptime EntryKind = Enum {
+    Regular,
+    Directory,
+    Symlink,
+    Other,     // devices, sockets, and anything else
+};
 ```
 
-#### `std::file::rename`
+Errors returned by `f` stop the walk and propagate.
 
-Signature: `std::file::rename(old_path: Char[], new_path: Char[]) -> Void!`
-
-Renames or moves the file at `old_path` to `new_path`.
-
-Parameters: `old_path` is the current path; `new_path` is the new path.
-
-Returns: a `Void` value on success.
-
-Errors: `ERR_NOT_FOUND` is returned if the file does not exist. `ERR_ACCESS_DENIED` is returned if the program lacks permission.
-
-Example: the following function renames a log file:
+Example:
 
 ```
-func rotate_log(old_path: Char[], new_path: Char[]): Void! {
-    return try std::file::rename(old_path, new_path);
-}
-```
-
-#### `std::file::truncate`
-
-Signature: `std::file::truncate(file: File, new_size: Int64) -> Void!`
-
-Truncates the file to `new_size` bytes. If the file is larger, the excess data is discarded. If the file is smaller, the file is extended with zero bytes.
-
-Parameters: `file` is the file handle; `new_size` is the new size.
-
-Returns: a `Void` value on success.
-
-Errors: `ERR_IO` is returned if the truncation fails.
-
-Example: the following function reduces a file to one kilobyte:
-
-```
-func shrink(file: std::file::File): Void! {
-    return try std::file::truncate(file, 1024);
-}
-```
-
-#### `std::file::exists`
-
-Signature: `std::file::exists(path: Char[]) -> Bool`
-
-Returns `true` if the path names an existing regular file. A directory does not count as a file for this test.
-
-Parameters: `path` is the path to test.
-
-Returns: `true` if the path exists and names a regular file.
-
-Example: the following function checks whether a configuration file exists before reading it:
-
-```
-func config_exists(path: Char[]): Bool {
-    return std::file::exists(path);
-}
+try std::fs::walk("logs", |path, kind| {
+    if kind == EntryKind.Regular {
+        let size = try std::fs::tree_size(path);
+        try std::inout::println("{path}: {size}");
+    }
+    return {};
+});
 ```
 
 ## Path Manipulation
 
-The `std::path` module provides functions for constructing and decomposing file paths. The functions are aware of the conventions of the underlying platform and insert the correct separator when joining components.
+The `std::path` module provides purely lexical path operations: no function in this module checks whether a path exists — the question these functions answer is what the path says, not what the filesystem holds. Results are produced either as pointers into the input (`basename`, `extension`) or into caller-supplied buffers (`dirname_into`, `join_into`, `normalize_into`), following the bounded-copy discipline of the string module: error 36 (`ENAMETOOLONG`) when the buffer is too small, and a terminating zero is always written within the capacity on success. All functions assume the Unix `/` separator.
 
 ### Functions
-
-#### `std::path::join`
-
-Signature: `std::path::join(a: Char[], b: Char[]) -> Char[]`
-
-Joins two path components using the platform's path separator. If `a` ends with a separator, the separator is not duplicated.
-
-Parameters: `a` is the first component; `b` is the second component.
-
-Returns: the joined path.
-
-Example: the following function constructs a path to a file in a directory:
-
-```
-func file_in(dir: Char[], name: Char[]): Char[] {
-    return std::path::join(dir, name);
-}
-```
-
-Ownership: the caller owns the returned string and must release it with `free`.
-
-#### `std::path::normalize`
-
-Signature: `std::path::normalize(path: Char[]) -> Char[]`
-
-Returns a normalised form of `path` in which `.` components are removed and `..` components are resolved where possible. Redundant separators are collapsed.
-
-Parameters: `path` is the path to normalise.
-
-Returns: the normalised path.
-
-Example: the following function normalises a user-supplied path:
-
-```
-func canonical(path: Char[]): Char[] {
-    return std::path::normalize(path);
-}
-```
-
-Ownership: the caller owns the returned string and must release it with `free`.
 
 #### `std::path::basename`
 
 Signature: `std::path::basename(path: Char[]) -> Char[]`
 
-Returns the final component of `path`, which is the name of the file or directory.
-
-Parameters: `path` is the path.
-
-Returns: the final component.
+Returns a pointer to the final component of `path`, after stripping trailing separators; for a path of only separators the result is `"/"`. The pointer aliases the input and stays valid exactly as long as the input does.
 
 Example: the following function extracts the file name from a path:
 
@@ -1982,37 +3075,11 @@ func name_of(path: Char[]): Char[] {
 }
 ```
 
-Ownership: the caller owns the returned string and must release it with `free`.
-
-#### `std::path::dirname`
-
-Signature: `std::path::dirname(path: Char[]) -> Char[]`
-
-Returns the directory component of `path`, which is everything before the final separator.
-
-Parameters: `path` is the path.
-
-Returns: the directory component.
-
-Example: the following function extracts the directory from a path:
-
-```
-func dir_of(path: Char[]): Char[] {
-    return std::path::dirname(path);
-}
-```
-
-Ownership: the caller owns the returned string and must release it with `free`.
-
 #### `std::path::extension`
 
 Signature: `std::path::extension(path: Char[]) -> Char[]`
 
-Returns the file extension of `path`, including the leading dot. If the path has no extension, an empty string is returned.
-
-Parameters: `path` is the path.
-
-Returns: the extension.
+Returns a pointer to the extension of `path` — the bytes after the last dot of the basename, excluding a leading dot, so `.profile` has no extension. With no dot the result points at the terminator: an empty, still valid string. The pointer aliases the input.
 
 Example: the following function checks the extension of a path:
 
@@ -2022,278 +3089,403 @@ func ext_of(path: Char[]): Char[] {
 }
 ```
 
-Ownership: the caller owns the returned string and must release it with `free`.
+#### `std::path::dirname_into`
 
-#### `std::path::absolute`
+Signature: `std::path::dirname_into(path: Char[], out: Char[], cap: UInt64) -> UInt64!`
 
-Signature: `std::path::absolute(path: Char[]) -> Char[]!`
+Writes the directory portion of `path` into `out` NUL-terminated and returns its length. Trailing separators are stripped before the search, the result never ends in a separator except the lone root `/`, a path with no separator yields `.`, and a path of only separators yields `/`.
 
-Returns the absolute path that corresponds to `path`, resolved relative to the current working directory.
+Errors: error 36 is returned when `cap` is too small.
 
-Parameters: `path` is the path to resolve.
-
-Returns: the absolute path.
-
-Errors: `std::path::ERR_RESOLVE` is returned if the path cannot be resolved.
-
-Example: the following function resolves a relative path:
+Example: the following function extracts the directory from a path:
 
 ```
-func make_absolute(path: Char[]): Char[]! {
-    return try std::path::absolute(path);
+func dir_of(path: Char[], out: Char[]): UInt64! {
+    return try std::path::dirname_into(path, out, 4096);
 }
 ```
 
-Ownership: the caller owns the returned string and must release it with `free`.
+#### `std::path::join_into`
 
-#### `std::path::relative`
+Signature: `std::path::join_into(a: Char[], b: Char[], out: Char[], cap: UInt64) -> UInt64!`
 
-Signature: `std::path::relative(base: Char[], path: Char[]) -> Char[]!`
+Writes `a/b` into `out` NUL-terminated and returns the length. The separator is inserted only when `a` is nonempty and does not already end in one; `b` is used verbatim, so a `b` starting with a separator produces a doubled one.
 
-Returns the path that, when joined with `base`, yields `path`.
+Errors: error 36 is returned when `cap` is too small.
 
-Parameters: `base` is the base path; `path` is the target path.
-
-Returns: the relative path.
-
-Errors: `std::path::ERR_RESOLVE` is returned if the two paths have no common root.
-
-Example: the following function computes a relative path:
+Example: the following function constructs a path to a file in a directory:
 
 ```
-func make_relative(base: Char[], path: Char[]): Char[]! {
-    return try std::path::relative(base, path);
+func file_in(dir: Char[], name: Char[], out: Char[]): UInt64! {
+    return try std::path::join_into(dir, name, out, 4096);
 }
 ```
 
-Ownership: the caller owns the returned string and must release it with `free`.
+#### `std::path::normalize_into`
+
+Signature: `std::path::normalize_into(path: Char[], out: Char[], cap: UInt64) -> UInt64!`
+
+Lexically normalizes `path` into `out`: separator runs collapse to one, `.` segments vanish, and `..` segments pop the previous real segment. An absolute path keeps its leading separator and can never be popped past the root; a relative path that resolves to nothing becomes `.`.
+
+Errors: error 22 is returned when a `..` would climb above the root; error 36 is returned when `cap` is too small.
+
+Example: the following function normalises a user-supplied path:
+
+```
+func canonical(path: Char[], out: Char[]): UInt64! {
+    return try std::path::normalize_into(path, out, 4096);
+}
+```
 
 ## Directory Operations
 
-The `std::dir` module provides functions for creating, removing, and listing directories. A directory that is being iterated is represented by an opaque value of type `Dir`.
+The `std::dir` module provides directory listing built directly on the `getdents64(2)` system call, which fills a caller buffer with `dirent64` records. Each record holds an inode number, a record length, a one-byte entry type, and the NUL-terminated name; the module pins the field offsets as constants and exposes the record walk through `entry_first` and `entry_next`, so callers iterate a listing with plain address arithmetic and no per-entry allocation.
+
+Directory creation and removal live in the `std::dirs` module; recursive walking and tree sizing live in `std::walker` and `std::du`.
 
 ### Types
 
 ```
-comptime Dir = &Directory;
+comptime Dir = Struct {
+    fd: UInt64,
+};
 ```
 
-The `Dir` type is opaque. It is created by `std::dir::open` and released by `std::dir::close`.
+The `Dir` type identifies one open directory by its descriptor. It is created by `std::dir::Dir.open` and released by `std::dir::Dir.close`.
+
+### Constants
+
+The entry-type values returned by `entry_kind`:
+
+| Constant | Meaning |
+| --- | --- |
+| `DT_UNKNOWN` | Type not reported by the filesystem |
+| `DT_FIFO` | Named pipe |
+| `DT_CHR` | Character device |
+| `DT_DIR` | Directory |
+| `DT_BLK` | Block device |
+| `DT_REG` | Regular file |
+| `DT_LNK` | Symbolic link |
+| `DT_SOCK` | Socket |
 
 ### Functions
 
-#### `std::dir::open`
+#### `std::dir::Dir.open`
 
-Signature: `std::dir::open(path: Char[]) -> Dir!`
+Signature: `std::dir::Dir.open(path: Char[]) -> Dir!`
 
-Opens the directory at the given path for iteration.
+Opens the directory at `path` for listing. The `O_DIRECTORY` flag makes the kernel reject the open when the path is not a directory.
 
-Parameters: `path` is the path of the directory.
+Errors: 2 is returned if the directory does not exist; 20 is returned if the path names a file; 13 is returned if the program lacks permission.
 
-Returns: a handle to the directory.
-
-Errors: `std::dir::ERR_NOT_FOUND` is returned if the directory does not exist. `std::dir::ERR_NOT_DIRECTORY` is returned if the path names a file.
-
-Example: the following function opens a directory for listing:
+Example: the following function opens a directory:
 
 ```
 func open_dir(path: Char[]): std::dir::Dir! {
-    return try std::dir::open(path);
+    return try std::dir::Dir.open(path);
 }
 ```
 
-Ownership: the caller owns the handle and must release it with `std::dir::close`.
+#### `std::dir::Dir.read`
 
-#### `std::dir::close`
+Signature: `std::dir::Dir.read(this: Dir, buf: &Void, cap: UInt64) -> UInt64!`
 
-Signature: `std::dir::close(dir: Dir) -> Void!`
+Reads the next batch of entries into `buf` and returns the number of bytes written, which is zero at end of directory. The content of `buf` stays valid until the next read on the same `Dir`.
 
-Closes the directory handle.
+#### `std::dir::Dir.close`
 
-Parameters: `dir` is the handle to close.
+Signature: `std::dir::Dir.close(this: Dir) -> Void!`
 
-Returns: a `Void` value on success.
-
-Errors: `std::dir::ERR_IO` is returned if the directory cannot be closed.
-
-Example: the following function closes a directory handle:
-
-```
-func close_dir(dir: std::dir::Dir): Void! {
-    return try std::dir::close(dir);
-}
-```
-
-#### `std::dir::create`
-
-Signature: `std::dir::create(path: Char[]) -> Void!`
-
-Creates a new directory at the given path. The parent directory must already exist.
-
-Parameters: `path` is the path of the directory to create.
-
-Returns: a `Void` value on success.
-
-Errors: `std::dir::ERR_EXISTS` is returned if the directory already exists. `std::dir::ERR_NOT_FOUND` is returned if the parent does not exist. `std::dir::ERR_ACCESS_DENIED` is returned if the program lacks permission.
-
-Example: the following function creates a directory:
-
-```
-func make_dir(path: Char[]): Void! {
-    return try std::dir::create(path);
-}
-```
-
-#### `std::dir::create_all`
-
-Signature: `std::dir::create_all(path: Char[]) -> Void!`
-
-Creates the directory at the given path and any parent directories that do not already exist.
-
-Parameters: `path` is the path of the directory to create.
-
-Returns: a `Void` value on success.
-
-Errors: `std::dir::ERR_ACCESS_DENIED` is returned if the program lacks permission.
-
-Example: the following function creates a nested directory structure:
-
-```
-func make_tree(path: Char[]): Void! {
-    return try std::dir::create_all(path);
-}
-```
-
-#### `std::dir::remove`
-
-Signature: `std::dir::remove(path: Char[]) -> Void!`
-
-Removes the empty directory at the given path. If the directory is not empty, an error is returned.
-
-Parameters: `path` is the path of the directory to remove.
-
-Returns: a `Void` value on success.
-
-Errors: `std::dir::ERR_NOT_EMPTY` is returned if the directory is not empty. `std::dir::ERR_NOT_FOUND` is returned if the directory does not exist.
-
-Example: the following function removes an empty directory:
-
-```
-func remove_empty(path: Char[]): Void! {
-    return try std::dir::remove(path);
-}
-```
-
-#### `std::dir::remove_all`
-
-Signature: `std::dir::remove_all(path: Char[]) -> Void!`
-
-Removes the directory at the given path and all of its contents, recursively. This function is destructive and should be used with care.
-
-Parameters: `path` is the path of the directory to remove.
-
-Returns: a `Void` value on success.
-
-Errors: `std::dir::ERR_ACCESS_DENIED` is returned if the program lacks permission.
-
-Example: the following function removes a temporary directory tree:
-
-```
-func clean_temp(path: Char[]): Void! {
-    return try std::dir::remove_all(path);
-}
-```
+Closes the underlying file descriptor. The `Dir` value must not be used afterwards.
 
 #### `std::dir::list`
 
-Signature: `std::dir::list(path: Char[]) -> Char[][]!`
+Signature: `std::dir::list(path: Char[], buf: &Void, cap: UInt64) -> UInt64!`
 
-Returns an array containing the names of all entries in the directory at the given path. The names do not include the directory path.
+One-shot listing: opens the directory at `path`, reads its entries into `buf`, closes the directory, and returns the number of valid entry bytes in `buf`. If reading fails, the directory is still closed and the read error — or, when closing also fails, the close error — is reported.
 
-Parameters: `path` is the path of the directory to list.
+Errors: 2 is returned if the directory does not exist; 20 is returned if the path names a file.
 
-Returns: an array of entry names.
-
-Errors: `std::dir::ERR_NOT_FOUND` is returned if the directory does not exist. `std::dir::ERR_NOT_DIRECTORY` is returned if the path names a file.
-
-Example: the following function prints the contents of a directory:
+Example: the following function prints the regular files of a directory:
 
 ```
-func print_dir(path: Char[]): Void! {
-    let entries = try std::dir::list(path);
-    for 0..std::array::length(Char[], entries) - 1 |i| {
-        try std::inout::println(entries[i]);
-    }
-}
-```
-
-Ownership: the caller owns the returned array and its elements and must release them with `free`.
-
-#### `std::dir::iterate`
-
-Signature: `std::dir::iterate(dir: Dir) -> Char[]!`
-
-Returns the name of the next entry in the directory, or an empty string when there are no more entries.
-
-Parameters: `dir` is the directory handle.
-
-Returns: the name of the next entry, or an empty string.
-
-Errors: `std::dir::ERR_IO` is returned if the iteration fails.
-
-Example: the following function iterates over a directory one entry at a time:
-
-```
-func iterate_dir(dir: std::dir::Dir): Void! {
-    for 0.. |i| {
-        let name = try std::dir::iterate(dir);
-        if std::string::length(name) == 0 {
-            break;
+func print_files(path: Char[]): Void! {
+    let ents: Char[4096];
+    let n = try std::dir::list(path, &ents[0] as &Void, 4096);
+    let e = std::dir::entry_first(&ents[0] as &Void, n);
+    while e != 0 {
+        if std::dir::entry_kind(e) == std::dir::DT_REG {
+            try std::inout::println(std::dir::entry_name(e));
         }
-        try std::inout::println(name);
+        e = std::dir::entry_next(e, &ents[0] as &Void, n);
     }
 }
 ```
 
-Ownership: the caller owns the returned string and must release it with `free`.
+#### `std::dir::entry_first`, `std::dir::entry_next`, `std::dir::entry_name`, `std::dir::entry_kind`
 
-#### `std::dir::exists`
+Signatures: `std::dir::entry_first(buf: &Void, count: UInt64) -> &Void`, `std::dir::entry_next(entry: &Void, buf: &Void, count: UInt64) -> &Void`, `std::dir::entry_name(entry: &Void) -> Char[]`, `std::dir::entry_kind(entry: &Void) -> Char`
 
-Signature: `std::dir::exists(path: Char[]) -> Bool`
+The record-walking primitives. `entry_first` returns a pointer to the first record of a buffer filled by `list` or `Dir.read`, or the zero pointer when the byte count is too small to hold a complete record; `entry_next` returns the following record or the zero pointer when no further complete record fits. `entry_name` returns a pointer to the NUL-terminated name, and `entry_kind` returns the type byte, one of the `DT_*` constants. The returned pointers alias the listing buffer and stay valid until it is reused.
 
-Returns `true` if the path names an existing directory.
+## Directory Creation and Removal
 
-Parameters: `path` is the path to test.
+The `std::dirs` module creates and removes directories. Existence tests
+live in `std::fs`; listing lives in `std::dir`.
 
-Returns: `true` if the path names a directory.
+### Functions
 
-Example: the following function checks whether a directory exists before creating it:
+#### `std::dirs::mkdir`
+
+Signature: `std::dirs::mkdir(path: Char[]) -> Void!`
+
+Creates a single directory with mode 0755. Errors: the kernel's error;
+17 (`EEXIST`) when the path already exists.
+
+#### `std::dirs::mkdirs`
+
+Signature: `std::dirs::mkdirs(path: Char[]) -> Void!`
+
+Creates a directory and every missing parent. Succeeds without change
+when the directory already exists, which makes the function safe to
+call unconditionally before writing into a nested path.
+
+#### `std::dirs::rmdir`
+
+Signature: `std::dirs::rmdir(path: Char[]) -> Void!`
+
+Removes an empty directory. Errors: the kernel's error; 2 when the path
+does not exist, 39 when the directory is not empty.
+
+Example:
 
 ```
-func ensure_dir(path: Char[]): Void! {
-    if not std::dir::exists(path) {
-        try std::dir::create(path);
+try std::dirs::mkdirs("var/log/myapp");
+```
+
+## Buffered Readers and Writers
+
+The `std::io` module provides buffered reading and writing over file
+descriptors. Buffering batches small transfers into large ones: a
+program that emits many small writes should write through a `Writer`
+rather than calling `std::inout::print` in a loop, and a program that
+consumes input line by line should read through a `Reader`.
+
+### Types
+
+```
+comptime Reader = Struct {
+    fd: UInt64,
+    buf: &Char,     // heap buffer
+    len: UInt64,    // bytes currently buffered
+    pos: UInt64,    // next byte to consume
+};
+
+comptime Writer = Struct {
+    fd: UInt64,
+    buf: &Char,     // heap buffer
+    len: UInt64,    // bytes pending
+    cap: UInt64,
+};
+```
+
+### Constants
+
+`std::io` reports the kernel's error codes directly;
+`std::io::ERR_LINE_TOO_LONG` (36) is returned by `std::io::read_line`
+when the line does not fit the caller's buffer.
+
+### Functions
+
+#### `std::io::Reader::open`, `std::io::Reader::close`
+
+Signatures: `std::io::Reader::open(path: Char[]) -> Reader!`,
+`std::io::Reader::close(r: &Reader) -> Void!`
+
+Open the file for reading and take ownership of the descriptor, or
+release it. `close` must be scheduled with `defer` immediately after a
+successful `open`.
+
+#### `std::io::Reader::read`
+
+Signature: `std::io::Reader::read(r: &Reader, dst: Char[], count: UInt64) -> UInt64!`
+
+Reads up to `count` bytes from the current position into `dst`, drawing
+on the buffer first, and returns the number stored. A return of zero
+reports end of input.
+
+#### `std::io::Reader::read_line`
+
+Signature: `std::io::Reader::read_line(r: &Reader, dst: Char[], cap: UInt64) -> Bool!`
+
+Reads one line: stores the characters of the next line of input in
+`dst`, without the terminating newline, terminated by a zero byte, and
+returns `true`. Returns `false` when the input is exhausted.
+
+Errors: `std::io::ERR_LINE_TOO_LONG` when the line does not fit in
+`cap` bytes including the terminator.
+
+#### `std::io::Writer::create`, `std::io::Writer::close`
+
+Signatures: `std::io::Writer::create(path: Char[]) -> Writer!`,
+`std::io::Writer::close(w: &Writer) -> Void!`
+
+Create the file (truncating an existing one, mode 0644) and take
+ownership of the descriptor, or flush pending content and release it.
+`close` flushes; `close` must be scheduled with `defer` immediately
+after a successful `create`, and any error it reports — including a
+failed final flush — must be handled.
+
+#### `std::io::Writer::write`, `std::io::Writer::write_string`, `std::io::Writer::write_byte`, `std::io::Writer::flush`
+
+Signatures:
+`std::io::Writer::write(w: &Writer, data: &Void, count: UInt64) -> Void!`,
+`std::io::Writer::write_string(w: &Writer, s: Char[]) -> Void!`,
+`std::io::Writer::write_byte(w: &Writer, b: Char) -> Void!`,
+`std::io::Writer::flush(w: &Writer) -> Void!`
+
+Append bytes to the buffer, flushing to the descriptor whenever the
+buffer fills; `flush` drains the buffer explicitly. Content reaches the
+file in `write` order.
+
+Errors: the kernel's error from a flush performed inside any of the
+write functions or by `flush`.
+
+Example:
+
+```
+func copy_lines(src: Char[], dst: Char[]): Void! {
+    let r = try std::io::Reader::open(src);
+    defer std::io::Reader::close(&r);
+    let w = try std::io::Writer::create(dst);
+    defer std::io::Writer::close(&w);
+
+    let line: Char[1024];
+    while try std::io::Reader::read_line(&r, &line[0], 1024) {
+        try std::io::Writer::write_string(&w, &line[0]);
+        try std::io::Writer::write_byte(&w, '\n');
     }
+}
+```
+
+## Descriptor Polling
+
+The `std::poll` module waits until one of a set of file descriptors —
+sockets, pipes, input devices — becomes ready for reading or writing,
+without dedicating a thread to each. It is the building block beneath
+timeout-capable network code and the way a single-threaded program
+multiplexes several event sources.
+
+### Types
+
+```
+comptime Poll = Struct {
+    fds: &Void,      // heap array of pollfd records
+    count: UInt64,
+    cap: UInt64,
+};
+
+comptime PollEvent = Struct {
+    fd: UInt64,
+    readable: Bool,
+    writable: Bool,
+    hangup: Bool,    // peer closed, or an error condition pending
+};
+```
+
+### Constants
+
+`std::poll::ERR_OUT_OF_MEMORY` (12) is returned when the descriptor
+array cannot grow; `std::poll::ERR_NOT_FOUND` (2) is returned when a
+descriptor to remove was never added.
+
+### Functions
+
+#### `std::poll::make`, `std::poll::destroy`
+
+Signatures: `std::poll::make() -> Poll`,
+`std::poll::destroy(p: &Poll) -> Void`
+
+Allocate or release the descriptor array.
+
+#### `std::poll::add`, `std::poll::remove`
+
+Signatures:
+`std::poll::add(p: &Poll, fd: UInt64, want_read: Bool, want_write: Bool) -> Void!`,
+`std::poll::remove(p: &Poll, fd: UInt64) -> Void!`
+
+Register interest in a descriptor, replacing the previous registration
+when the descriptor is already present, or drop it.
+
+#### `std::poll::wait`
+
+Signature: `std::poll::wait(p: &Poll, out: PollEvent[..], timeout_ns: UInt64) -> UInt64!`
+
+Waits up to `timeout_ns` for at least one registered descriptor to
+become ready, fills `out` with up to `out.len` events, and returns the
+number stored. A return of zero reports a timeout.
+
+Ownership: the caller of `make` owns the set; `destroy` (usually
+scheduled with `defer`) releases the descriptor array.
+
+## File Metadata
+
+The `std::stat` module reads the metadata record of a path: what kind
+of file it is, how large it is, and when it was last modified. Use
+`std::fs::exists` for a plain existence test; use `std::stat` when the
+kind or the size matters.
+
+### Types
+
+```
+comptime Stat = Struct {
+    mode: UInt32,         // type and permission bits
+    size: UInt64,         // bytes; meaningless for devices
+    mtime_sec: Int64,     // last modification, seconds since the epoch
+    mtime_nsec: UInt64,   // nanosecond remainder
+};
+```
+
+### Functions
+
+#### `std::stat::stat`, `std::stat::lstat`
+
+Signatures: `std::stat::stat(path: Char[]) -> Stat!`,
+`std::stat::lstat(path: Char[]) -> Stat!`
+
+Read the metadata of `path`. `stat` follows symbolic links; `lstat`
+describes the link itself.
+
+Errors: the kernel's error; 2 when the path does not exist, 13 when
+permission is lacking, 40 (`ELOOP`) on a symlink loop.
+
+#### `std::stat::is_dir`, `std::stat::is_reg`, `std::stat::is_lnk`, `std::stat::is_fifo`, `std::stat::is_sock`
+
+Signature pattern: `std::stat::is_dir(st: Stat) -> Bool`
+
+Predicates over the type bits of a record: directory, regular file,
+symbolic link, named pipe, socket.
+
+Example:
+
+```
+let st = try std::stat::stat(path);
+if std::stat::is_reg(st) and st.size > 0 {
+    process(path);
 }
 ```
 
 ## System Interface
 
-The `std::sys` module provides a small set of functions that interact with the operating system at a low level.
+The `std::sys` module is the raw system call interface: every kernel interaction of the library goes through it, either through its wrapper functions or through the same staging-cell assembly pattern it demonstrates. The raw syscall wrappers translate a kernel return value of `-errno` into the corresponding positive `errno` value before placing it in the language error result. All public `std::` error payloads are therefore non-negative integer codes. A module may define a semantic error constant that shares a numeric value with a POSIX `errno`; use the originating function's documented constants to interpret that value.
 
 ### Functions
 
 #### `std::sys::getpid`
 
-Signature: `std::sys::getpid() -> Int32!`
+Signature: `std::sys::getpid() -> UInt64!`
 
 Returns the process identifier of the current process.
-
-Parameters: none.
-
-Returns: the process identifier.
-
-Errors: `std::sys::ERR_UNAVAILABLE` is returned if the operating system does not provide a process identifier.
 
 Example: the following function prints the process identifier:
 
@@ -2304,714 +3496,446 @@ func report_pid(): Void! {
 }
 ```
 
-#### `std::sys::sleep`
+#### `std::sys::gettid`
 
-Signature: `std::sys::sleep(seconds: UInt32) -> Void!`
+Signature: `std::sys::gettid() -> UInt64!`
 
-Suspends the current thread for the given number of seconds. This function is a thin wrapper around `std::time::sleep`.
+Returns the kernel thread identifier of the calling thread.
 
-Parameters: `seconds` is the duration of the suspension.
+#### `std::sys::exit` and `std::sys::exit_group`
 
-Returns: a `Void` value on success.
+Signatures: `std::sys::exit(code: Int32) -> Void` and `std::sys::exit_group(code: Int32) -> Void`
 
-Errors: `std::sys::ERR_INTERRUPTED` is returned if the suspension is interrupted.
+Terminate the calling thread, or the whole process and all of its threads, immediately. Neither returns.
 
-Example: the following function pauses the program:
+#### `std::sys::sleep-level primitives`
 
-```
-func pause(): Void! {
-    return try std::sys::sleep(1);
-}
-```
+The module also wraps `read`, `write`, `open`, `close`, `lseek`, `mmap`, `munmap`, `brk`, `getdents64`, `sched_yield`, `wait4`, `nanosleep`, and `clock_gettime`, and exports the flag constants those wrappers take: the `O_*` open flags, the `SEEK_*` whence values, the `PROT_*` and `MAP_*` mapping values, and the `CLOCK_REALTIME` / `CLOCK_MONOTONIC` clock identifiers.
 
-## Environment and Arguments
+## Error Codes
 
-The `std::env` module provides access to the program's command-line arguments and environment variables. The functions in this module return arrays of arrays: the outer array is a dynamic array created with `std::array::create`, and each inner array is a null-terminated string of `Char`. The return types `Char[][]!` and `(Char[], Char[])[]!` are therefore arrays whose elements are themselves arrays, each inner array being a string or a pair of strings.
+Every module of the library reports failures as integer codes, and the
+kernel errors — 2, 12, 13, 22, and the rest — recur in every program.
+The `std::err` module maps a code to a stable symbolic name and a
+human-readable description, for log lines and diagnostic output.
 
 ### Functions
 
-#### `std::env::args`
+#### `std::err::name`
 
-Signature: `std::env::args() -> Char[][]!`
+Signature: `std::err::name(code: UInt64) -> Char[]`
 
-Returns the command-line arguments that were passed to the program. The first element is the path by which the program was invoked.
+Returns the symbolic name of the error: 2 yields `"ENOENT"`, 12 yields
+`"ENOMEM"`, 34 yields `"ERANGE"`. A code that is not in the table yields
+`"UNKNOWN"`. The returned pointer refers to static storage: it is never
+freed and stays valid for the lifetime of the program.
 
-Parameters: none.
+#### `std::err::text`
 
-Returns: an array of argument strings.
+Signature: `std::err::text(code: UInt64) -> Char[]`
 
-Errors: `std::env::ERR_UNAVAILABLE` is returned if the arguments cannot be retrieved.
+Returns the description of the error: 2 yields
+`"No such file or directory"`, 13 yields `"Permission denied"`. A code
+that is not in the table yields `"Unknown error"`. The returned pointer
+refers to static storage.
+
+Example:
+
+```
+let blob = std::file::read_file(path) catch |e| {
+    try std::inout::println(
+        "cannot read {path}: {std::err::name(e)} ({std::err::text(e)})"
+    );
+    return error e;
+};
+```
+
+The table covers the kernel errno values 1 through 133. `std::err` is a
+formatter for operating-system error numbers, not a universal registry
+of every module's semantic errors. Module-specific constants retain
+their own meaning even when their numeric value matches a kernel errno;
+interpret an error using the function and module that produced it.
+
+## Environment and Arguments
+
+The `std::args` and `std::env` modules provide access to the program's command line and environment. Both are snapshot modules: `init` captures the process argument vector or environment at startup into module state, and the accessor functions read that state. The snapshot is never copied — the returned strings point into the process image and stay valid for the program's lifetime.
+
+### Functions
+
+#### `std::args::init`
+
+Signature: `std::args::init() -> UInt64!`
+
+Captures the argument vector. Called once at program start; later calls replace the snapshot.
+
+Returns: the argument count.
+
+#### `std::args::count`
+
+Signature: `std::args::count() -> UInt64`
+
+Returns the number of arguments captured by `init`. The first argument is the path by which the program was invoked.
+
+#### `std::args::get`
+
+Signature: `std::args::get(i: UInt64) -> Char[]`
+
+Returns the `i`-th argument. The index must be smaller than `count`.
 
 Example: the following function prints every argument:
 
 ```
 func print_args(): Void! {
-    let args = try std::env::args();
-    for 0..std::array::length(Char[], args) - 1 |i| {
-        try std::inout::println(args[i]);
+    let n = try std::args::init();
+    let i: UInt64 = 0;
+    while i < n {
+        try std::inout::println(std::args::get(i));
+        i += 1;
     }
 }
 ```
 
-Ownership: the caller owns the returned array and its elements and must release them with `free`.
+#### `std::env::init`
 
-#### `std::env::get_var`
+Signature: `std::env::init() -> UInt64!`
 
-Signature: `std::env::get_var(name: Char[]) -> Char[]!`
+Captures the environment block. Called once at program start; later calls replace the snapshot.
 
-Returns the value of the environment variable with the given name.
+Returns: the number of variables.
 
-Parameters: `name` is the name of the variable.
+#### `std::env::count`
 
-Returns: the value of the variable.
+Signature: `std::env::count() -> UInt64`
 
-Errors: `std::env::ERR_NOT_FOUND` is returned if the variable is not set.
+Returns the number of environment variables captured by `init`.
+
+#### `std::env::get`
+
+Signature: `std::env::get(i: UInt64) -> Char[]`
+
+Returns the `i`-th entry in `NAME=VALUE` form. The index must be smaller than `count`.
+
+#### `std::env::find`
+
+Signature: `std::env::find(name: Char[]) -> Char[]`
+
+Returns the value of the environment variable `name`, or an empty string when the variable is not set. The returned pointer aliases the environment snapshot.
 
 Example: the following function reads the `PATH` variable:
 
 ```
-func read_path(): Char[]! {
-    return try std::env::get_var("PATH");
+func read_path(): Char[] {
+    try std::env::init();
+    return std::env::find("PATH");
 }
 ```
-
-Ownership: the caller owns the returned string and must release it with `free`.
-
-#### `std::env::set_var`
-
-Signature: `std::env::set_var(name: Char[], value: Char[]) -> Void!`
-
-Sets the environment variable with the given name to the given value. If the variable already exists, its value is replaced.
-
-Parameters: `name` is the name of the variable; `value` is the value.
-
-Returns: a `Void` value on success.
-
-Errors: `std::env::ERR_INVALID_NAME` is returned if the name contains an invalid character.
-
-Example: the following function sets a configuration variable:
-
-```
-func configure(): Void! {
-    return try std::env::set_var("APP_MODE", "production");
-}
-```
-
-#### `std::env::unset_var`
-
-Signature: `std::env::unset_var(name: Char[]) -> Void!`
-
-Removes the environment variable with the given name. If the variable does not exist, the function does nothing.
-
-Parameters: `name` is the name of the variable.
-
-Returns: a `Void` value on success.
-
-Errors: `std::env::ERR_INVALID_NAME` is returned if the name contains an invalid character.
-
-Example: the following function removes a temporary variable:
-
-```
-func cleanup(): Void! {
-    return try std::env::unset_var("TEMP_VAR");
-}
-```
-
-#### `std::env::vars`
-
-Signature: `std::env::vars() -> (Char[], Char[])[]!`
-
-Returns an array of pairs, each of which is the name and value of an environment variable.
-
-Parameters: none.
-
-Returns: an array of name-value pairs.
-
-Errors: `std::env::ERR_UNAVAILABLE` is returned if the environment cannot be read.
-
-Example: the following function prints the environment:
-
-```
-func dump_env(): Void! {
-    let vars = try std::env::vars();
-    for 0..std::array::length((Char[], Char[]), vars) - 1 |i| {
-        let (name, value) = vars[i];
-        try std::inout::println("{name}={value}");
-    }
-}
-```
-
-Ownership: the caller owns the returned array and its strings and must release them with `free`.
 
 ## Child Processes
 
-The `std::process` module provides functions for creating and controlling child processes. A child process is represented by an opaque value of type `Child`.
+The `std::process` module provides child process management built on the `fork`/`execve` pair of system calls. `fork()` clones the calling process and returns twice — the child's process id in the parent, zero in the child — and `execve()` replaces the calling process image with a new program, so the classic spawn sequence is: fork, run `execve` in the child, and wait in the parent.
+
+Argument passing uses the kernel convention: the argument vector and environment are arrays of pointers terminated by a zero entry, which `spawn1` builds on the heap for the single-argument case; the low-level `spawn` accepts pre-built vectors for full control. The built environment is empty — without a runtime there is no original environ pointer to inherit — and callers that need a specific environment build the vector themselves. Buffering caveat: `fork` copies the whole address space, including pending buffered-writer content; flush writers before forking when the child must not re-send what the parent already wrote.
 
 ### Types
 
 ```
-comptime Child = &ChildHandle;
+comptime ChildResult = Struct {
+    pid: UInt64,
+    exited: Bool,
+    code: UInt64,
+};
 ```
 
-The `Child` type is opaque. It is created by `std::process::spawn` and its resources are released when the process terminates and the handle is no longer needed.
+The termination report of a reaped child. `exited` selects the meaning of `code`: the exit status for a normal exit, or the signal number for a signal death.
 
 ### Functions
 
+#### `std::process::fork`
+
+Signature: `std::process::fork() -> UInt64!`
+
+Clones the calling process. Returns the child's process id in the parent and zero in the child; both copies keep running from the instruction after the call, and the return value is how they tell which copy they are.
+
+#### `std::process::execve`
+
+Signature: `std::process::execve(path: Char[], argv: &Void, envp: &Void) -> UInt64!`
+
+Replaces the calling process image with the program at `path`, passing `argv` and `envp` as pointer vectors. On success this function never returns; it returns an error only when the image could not be started, in which case the caller is expected to exit the child with the errno as its status.
+
 #### `std::process::spawn`
 
-Signature: `std::process::spawn(command: Char[], args: Char[][]) -> Child!`
+Signature: `std::process::spawn(path: Char[], argv: &Void, envp: &Void) -> UInt64!`
 
-Creates a new child process that runs the given command with the given arguments.
+Forks and runs `execve` in the child with the given raw argument and environment vectors. Returns the child's process id in the parent. In the child, an `execve` failure terminates the child with the errno as its exit status, so the parent's wait observes the same code.
 
-Parameters: `command` is the path or name of the program to run; `args` is the array of arguments.
+#### `std::process::spawn1`
 
-Returns: a handle to the child.
+Signature: `std::process::spawn1(path: Char[], arg0: Char[]) -> UInt64!`
 
-Errors: `std::process::ERR_NOT_FOUND` is returned if the command cannot be found. `std::process::ERR_ACCESS_DENIED` is returned if the program cannot be executed.
+Spawns `path` with one argument and an empty environment, the common case for helper tools. The temporary pointer vectors are freed in the parent before returning; the child keeps its own copy, which `execve` consumes.
 
-Example: the following function runs the `ls` command:
+Errors: raw kernel `errno` values; 11 (`EAGAIN`) when the kernel refuses the fork.
+
+Example: the following function runs `ls -l`:
 
 ```
-func list_files(): std::process::Child! {
-    return try std::process::spawn("ls", {"-l"});
+func list_files(): UInt64! {
+    return try std::process::spawn1("ls", "-l");
 }
 ```
 
 #### `std::process::wait`
 
-Signature: `std::process::wait(child: Child) -> Int32!`
+Signature: `std::process::wait(child: UInt64) -> ChildResult!`
 
-Waits for the child process to terminate and returns its exit status.
+Waits for the child `child` to terminate and returns its termination report. Interruption by a signal resumes the wait automatically.
 
-Parameters: `child` is the handle to the child.
+#### `std::process::wait_any`
 
-Returns: the exit status.
+Signature: `std::process::wait_any() -> ChildResult!`
 
-Errors: `std::process::ERR_IO` is returned if the wait fails.
+Waits for whichever child terminates next and returns its report, with `pid` identifying the reaped child. When no children remain, reports error 10 (`ECHILD`).
+
+#### `std::process::wait_timeout`
+
+Signature: `std::process::wait_timeout(child: UInt64, timeout_ns: UInt64) -> ChildResult!`
+
+Waits up to `timeout_ns` of monotonic time for the child to terminate, polling with the non-blocking `WNOHANG` option. When the deadline passes while the child is still running, reports error 110 (`ETIMEDOUT`); the child keeps running and can be waited on again.
+
+#### `std::process::run`
+
+Signature: `std::process::run(path: Char[], arg0: Char[]) -> UInt64!`
+
+Runs `path` with one argument to completion and returns its exit status. When the child dies on a signal, the signal number is reported as the error code instead.
 
 Example: the following function waits for a child and prints its status:
 
 ```
-func wait_for(child: std::process::Child): Void! {
-    let code = try std::process::wait(child);
-    try std::inout::println("Exit code: {code}");
+func wait_for(child: UInt64): Void! {
+    let r = try std::process::wait(child);
+    try std::inout::println("Exit code: {r.code}");
 }
 ```
 
-#### `std::process::terminate`
+## Pipes
 
-Signature: `std::process::terminate(child: Child) -> Void!`
-
-Sends a termination signal to the child process. On Unix-like systems, this is `SIGTERM`.
-
-Parameters: `child` is the handle to the child.
-
-Returns: a `Void` value on success.
-
-Errors: `std::process::ERR_IO` is returned if the signal cannot be sent.
-
-Example: the following function politely terminates a child:
-
-```
-func stop(child: std::process::Child): Void! {
-    return try std::process::terminate(child);
-}
-```
-
-#### `std::process::kill`
-
-Signature: `std::process::kill(child: Child) -> Void!`
-
-Forcefully terminates the child process. On Unix-like systems, this is `SIGKILL`.
-
-Parameters: `child` is the handle to the child.
-
-Returns: a `Void` value on success.
-
-Errors: `std::process::ERR_IO` is returned if the signal cannot be sent.
-
-Example: the following function forcefully terminates a child:
-
-```
-func force_stop(child: std::process::Child): Void! {
-    return try std::process::kill(child);
-}
-```
-
-#### `std::process::exit_code`
-
-Signature: `std::process::exit_code(child: Child) -> Int32!`
-
-Returns the exit status of a child process that has already terminated.
-
-Parameters: `child` is the handle to the child.
-
-Returns: the exit status.
-
-Errors: `std::process::ERR_STILL_RUNNING` is returned if the child has not yet terminated.
-
-Example: the following function reports the exit status of a child:
-
-```
-func report_status(child: std::process::Child): Void! {
-    let code = try std::process::exit_code(child);
-    try std::inout::println("Status: {code}");
-}
-```
-
-#### `std::process::stdin`
-
-Signature: `std::process::stdin(child: Child) -> File!`
-
-Returns a `File` handle that is connected to the child's standard input. The handle may be used to write data to the child.
-
-Parameters: `child` is the handle to the child.
-
-Returns: a writable file handle.
-
-Errors: `std::process::ERR_NO_PIPE` is returned if the child was not created with a pipe for its standard input.
-
-Example: the following function writes to a child's input:
-
-```
-func feed(child: std::process::Child, data: Char[]): Void! {
-    let input = try std::process::stdin(child);
-    defer std::file::close(input);
-    let n = std::string::length(data);
-    return try std::file::write(input, &data[0], n);
-}
-```
-
-Ownership: the caller owns the returned file handle and must release it with `std::file::close`.
-
-#### `std::process::stdout`
-
-Signature: `std::process::stdout(child: Child) -> File!`
-
-Returns a `File` handle that is connected to the child's standard output. The handle may be used to read data produced by the child.
-
-Parameters: `child` is the handle to the child.
-
-Returns: a readable file handle.
-
-Errors: `std::process::ERR_NO_PIPE` is returned if the child was not created with a pipe for its standard output.
-
-Example: the following function reads from a child's output:
-
-```
-func capture(child: std::process::Child, buf: &Char, n: Int32): Int32! {
-    let output = try std::process::stdout(child);
-    defer std::file::close(output);
-    return try std::file::read(output, buf, n);
-}
-```
-
-Ownership: the caller owns the returned file handle and must release it with `std::file::close`.
-
-#### `std::process::stderr`
-
-Signature: `std::process::stderr(child: Child) -> File!`
-
-Returns a `File` handle that is connected to the child's standard error.
-
-Parameters: `child` is the handle to the child.
-
-Returns: a readable file handle.
-
-Errors: `std::process::ERR_NO_PIPE` is returned if the child was not created with a pipe for its standard error.
-
-Example: the following function reads a child's error output:
-
-```
-func capture_errors(child: std::process::Child, buf: &Char, n: Int32): Int32! {
-    let errors = try std::process::stderr(child);
-    defer std::file::close(errors);
-    return try std::file::read(errors, buf, n);
-}
-```
-
-Ownership: the caller owns the returned file handle and must release it with `std::file::close`.
-
-## Low-Level Networking
-
-The `std::net` module provides functions for creating and using network sockets. A socket is represented by an opaque value of type `Socket`.
+The `std::pipe` module provides descriptor pairs with a kernel buffer between them — bytes written to the write end come out of the read end in order — and the captured-run helper built on them. Pipes are the plumbing that connects a parent to a child's standard streams: fork, point the child's descriptor 1 at the pipe's write end with `dup2`, and read the child's output from the read end.
 
 ### Types
 
 ```
-comptime Socket = &SocketHandle;
+comptime Pipe = Struct {
+    r: UInt64,
+    w: UInt64,
+};
+
+comptime ChildOutput = Struct {
+    status: UInt64,
+    data: &Char,
+    len: UInt64,
+};
 ```
 
-The `Socket` type is opaque. It is created by `std::net::socket` and released by `std::net::close`.
-
-### Constants
-
-The module defines the following constants.
-
-| Constant | Meaning |
-| --- | --- |
-| `AF_INET` | IPv4 address family |
-| `AF_INET6` | IPv6 address family |
-| `SOCK_STREAM` | Stream socket, used for TCP |
-| `SOCK_DGRAM` | Datagram socket, used for UDP |
-
-Error codes include `ERR_CONN_REFUSED`, `ERR_TIMEOUT`, and `ERR_HOST_UNREACHABLE`.
+`Pipe` is a connected descriptor pair: read from `r`, write to `w`. `ChildOutput` is the result of `run_capture`: the child's exit status (128 plus the signal number for signal deaths, the shell convention) and its stdout in a heap buffer the caller releases.
 
 ### Functions
 
-#### `std::net::socket`
+#### `std::pipe::make`
 
-Signature: `std::net::socket(domain: Int32, type: Int32) -> Socket!`
+Signature: `std::pipe::make() -> Pipe!`
 
-Creates a new socket in the given address family and of the given type.
+Creates a pipe and returns its descriptor pair.
 
-Parameters: `domain` is the address family; `type` is the socket type.
+#### `std::pipe::dup2`
 
-Returns: a handle to the socket.
+Signature: `std::pipe::dup2(old: UInt64, new: UInt64) -> Void!`
 
-Errors: `std::net::ERR_SOCKET` is returned if the socket cannot be created.
+Redirects the descriptor `old` onto the descriptor number `new`; after a successful call, `new` refers to the same open file as `old`. Used by `run_capture` and available for custom plumbing.
 
-Example: the following function creates a TCP socket:
+#### `std::pipe::run_capture`
+
+Signature: `std::pipe::run_capture(path: Char[], arg0: Char[]) -> ChildOutput!`
+
+Runs the program at `path` with one argument and captures its standard output. The child redirects stdout to the pipe's write end and closes both original pipe ends before `execve`, so the executed program starts with exactly the redirected stdout; the parent closes its own copy of the write end first — which is what produces end of file once the child exits — then reads the pipe to exhaustion and reaps the child.
+
+Returns: the exit status and the captured bytes.
+
+Errors: raw kernel `errno` values; 27 (`EFBIG`) when the captured output exceeds the 64 MiB cap.
+
+Example: the following function runs a helper and prints its output:
 
 ```
-func make_tcp_socket(): std::net::Socket! {
-    return try std::net::socket(std::net::AF_INET, std::net::SOCK_STREAM);
+func run_helper(): Void! {
+    let out = try std::pipe::run_capture("echo", "hello");
+    defer free out.data;
+    try std::sys::write(1, out.data as &Void, out.len);
 }
 ```
 
-#### `std::net::close`
+## Low-Level Networking
 
-Signature: `std::net::close(sock: Socket) -> Void!`
-
-Closes the socket and releases its resources.
-
-Parameters: `sock` is the socket handle.
-
-Returns: a `Void` value on success.
-
-Errors: `std::net::ERR_IO` is returned if the socket cannot be closed.
-
-Example: the following function closes a socket:
-
-```
-func shutdown(sock: std::net::Socket): Void! {
-    return try std::net::close(sock);
-}
-```
-
-#### `std::net::bind`
-
-Signature: `std::net::bind(sock: Socket, address: Char[], port: UInt16) -> Void!`
-
-Binds the socket to a local address and port.
-
-Parameters: `sock` is the socket handle; `address` is the local address; `port` is the local port.
-
-Returns: a `Void` value on success.
-
-Errors: `std::net::ERR_ADDRESS_IN_USE` is returned if the address and port are already in use. `std::net::ERR_ACCESS_DENIED` is returned if the program lacks permission.
-
-Example: the following function binds a socket to a port:
-
-```
-func bind_local(sock: std::net::Socket, port: UInt16): Void! {
-    return try std::net::bind(sock, "0.0.0.0", port);
-}
-```
-
-#### `std::net::listen`
-
-Signature: `std::net::listen(sock: Socket, backlog: Int32) -> Void!`
-
-Marks the socket as ready to accept incoming connections. The `backlog` parameter specifies the maximum number of pending connections that the operating system should queue.
-
-Parameters: `sock` is the socket handle; `backlog` is the queue depth.
-
-Returns: a `Void` value on success.
-
-Errors: `std::net::ERR_IO` is returned if the socket cannot be put into the listening state.
-
-Example: the following function begins listening:
-
-```
-func start_listening(sock: std::net::Socket): Void! {
-    return try std::net::listen(sock, 16);
-}
-```
-
-#### `std::net::accept`
-
-Signature: `std::net::accept(sock: Socket) -> (Socket, Char[], UInt16)!`
-
-Accepts an incoming connection, returning a new socket for the connection, the client's address, and the client's port.
-
-Parameters: `sock` is the listening socket.
-
-Returns: a tuple containing the new socket, the client's address, and the client's port.
-
-Errors: `std::net::ERR_IO` is returned if the accept operation fails.
-
-Example: the following function accepts a connection and prints the client's address:
-
-```
-func accept_one(sock: std::net::Socket): Void! {
-    let (client, address, port) = try std::net::accept(sock);
-    defer std::net::close(client);
-    try std::inout::println("Connection from {address}:{port}");
-}
-```
-
-#### `std::net::connect`
-
-Signature: `std::net::connect(sock: Socket, address: Char[], port: UInt16) -> Void!`
-
-Connects the socket to a remote address and port.
-
-Parameters: `sock` is the socket handle; `address` is the remote address; `port` is the remote port.
-
-Returns: a `Void` value on success.
-
-Errors: `std::net::ERR_CONN_REFUSED` is returned if the remote refuses the connection. `std::net::ERR_TIMEOUT` is returned if the connection attempt times out.
-
-Example: the following function connects to a server:
-
-```
-func connect_local(sock: std::net::Socket): Void! {
-    return try std::net::connect(sock, "127.0.0.1", 8080);
-}
-```
-
-#### `std::net::send`
-
-Signature: `std::net::send(sock: Socket, buffer: &Char, count: Int32) -> Int32!`
-
-Sends `count` bytes from `buffer` on a connected socket.
-
-Parameters: `sock` is the socket handle; `buffer` is the data to send; `count` is the number of bytes.
-
-Returns: the number of bytes sent.
-
-Errors: `std::net::ERR_IO` is returned if the send operation fails.
-
-Example: the following function sends a message:
-
-```
-func send_message(sock: std::net::Socket, msg: Char[]): Int32! {
-    let n = std::string::length(msg);
-    return try std::net::send(sock, &msg[0], n);
-}
-```
-
-#### `std::net::recv`
-
-Signature: `std::net::recv(sock: Socket, buffer: &Char, count: Int32) -> Int32!`
-
-Receives up to `count` bytes into `buffer` from a connected socket.
-
-Parameters: `sock` is the socket handle; `buffer` is the destination; `count` is the maximum number of bytes.
-
-Returns: the number of bytes received.
-
-Errors: `std::net::ERR_IO` is returned if the receive operation fails.
-
-Example: the following function receives a message:
-
-```
-func receive_message(sock: std::net::Socket, buf: &Char, n: Int32): Int32! {
-    return try std::net::recv(sock, buf, n);
-}
-```
-
-#### `std::net::sendto`
-
-Signature: `std::net::sendto(sock: Socket, buffer: &Char, count: Int32, address: Char[], port: UInt16) -> Int32!`
-
-Sends a datagram to a specific address and port. This function is used with `SOCK_DGRAM` sockets.
-
-Parameters: `sock` is the socket handle; `buffer` is the data; `count` is the number of bytes; `address` is the destination address; `port` is the destination port.
-
-Returns: the number of bytes sent.
-
-Errors: `std::net::ERR_IO` is returned if the send operation fails.
-
-Example: the following function sends a UDP datagram:
-
-```
-func send_datagram(sock: std::net::Socket, msg: Char[]): Int32! {
-    let n = std::string::length(msg);
-    return try std::net::sendto(sock, &msg[0], n, "127.0.0.1", 9090);
-}
-```
-
-#### `std::net::recvfrom`
-
-Signature: `std::net::recvfrom(sock: Socket, buffer: &Char, count: Int32) -> (Int32, Char[], UInt16)!`
-
-Receives a datagram from any sender. The function returns the number of bytes received, the sender's address, and the sender's port.
-
-Parameters: `sock` is the socket handle; `buffer` is the destination; `count` is the maximum number of bytes.
-
-Returns: a tuple containing the number of bytes, the sender's address, and the sender's port.
-
-Errors: `std::net::ERR_IO` is returned if the receive operation fails.
-
-Example: the following function receives a datagram:
-
-```
-func receive_datagram(sock: std::net::Socket, buf: &Char, n: Int32): Void! {
-    let (count, address, port) = try std::net::recvfrom(sock, buf, n);
-    try std::inout::println("Received {count} bytes from {address}:{port}");
-}
-```
-
-#### `std::net::resolve`
-
-Signature: `std::net::resolve(hostname: Char[]) -> (Char[], UInt16)[]!`
-
-Performs a DNS lookup of the given host name and returns the addresses that it resolves to. The port component of each pair is zero unless the host name included a port.
-
-Parameters: `hostname` is the name to resolve.
-
-Returns: an array of address and port pairs.
-
-Errors: `std::net::ERR_NOT_FOUND` is returned if the name cannot be resolved.
-
-Example: the following function resolves a host name:
-
-```
-func lookup(host: Char[]): (Char[], UInt16)[]! {
-    return try std::net::resolve(host);
-}
-```
-
-Ownership: the caller owns the returned array and its strings and must release them with `free`.
-
-## HTTP Client and Server
-
-The `std::http` module provides a client for making HTTP requests and a server for handling incoming HTTP connections. The `Request` and `Response` types describe the messages that are exchanged.
+The `std::net` module provides TCP sockets: a `TcpStream` is one connected endpoint with read and write, and a `TcpListener` accepts incoming connections. Addresses are IPv4 in the packed `UInt32` form produced by `std::net::addr_ipv4`; name resolution and datagram sockets live in the same module, as do the socket timeouts described below. Errors are raw kernel `errno` values: 111 (`ECONNREFUSED`) when the remote refuses a connection, 110 (`ETIMEDOUT`) on timeout, and 113 (`EHOSTUNREACH`) when no route exists.
 
 ### Types
 
 ```
-comptime Request = Struct {
-    method: Char[],
-    path: Char[],
-    headers: Char[][],
-    body: Char[],
+comptime TcpListener = Struct {
+    fd: UInt64,
 };
 
-comptime Response = Struct {
-    status: Int32,
-    headers: Char[][],
-    body: Char[],
+comptime UdpSocket = Struct {
+    fd: UInt64,
 };
 ```
 
-The `Request` type describes an HTTP request. Its fields are the method, the path, the headers, and the body. The `headers` field is an array of `Char[]`, that is, an array whose elements are themselves strings; each element is a header line such as `"Content-Type: text/plain"`. The `Response` type describes an HTTP response, with fields for the status code, the headers, and the body; the `headers` field is likewise an array of `Char[]`.
+### Functions
 
-### Constants
+#### `std::net::addr_ipv4`
 
-The module defines constants for common HTTP status codes, including `HTTP_200_OK`, `HTTP_404_NOT_FOUND`, and `HTTP_500_INTERNAL_ERROR`.
+Signature: `std::net::addr_ipv4(a: UInt8, b: UInt8, c: UInt8, d: UInt8) -> UInt32`
+
+Packs four dotted components into the kernel's IPv4 address form.
+
+Example: the following function builds the loopback address:
+
+```
+func loopback(): UInt32 {
+    return std::net::addr_ipv4(127, 0, 0, 1);
+}
+```
+
+#### `std::net::TcpStream.connect`
+
+Signature: `std::net::TcpStream.connect(ip: UInt32, port: UInt16) -> TcpStream!`
+
+Connects a new socket to the remote address and port.
+
+Errors: 111 is returned if the remote refuses the connection; 110 is returned if the attempt times out.
+
+Example: the following function connects to a local server:
+
+```
+func connect_local(): std::net::TcpStream! {
+    return try std::net::TcpStream.connect(std::net::addr_ipv4(127, 0, 0, 1), 8080);
+}
+```
+
+#### `std::net::TcpStream.read` and `std::net::TcpStream.write`
+
+Signatures: `std::net::TcpStream.read(this: TcpStream, buf: &Void, cap: UInt64) -> UInt64!` and `std::net::TcpStream.write(this: TcpStream, data: &Void, len: UInt64) -> Void!`
+
+`read` receives up to `cap` bytes and returns the count, zero meaning the peer closed the connection. `write` sends every byte, looping past short writes.
+
+#### `std::net::TcpStream.close`
+
+Signature: `std::net::TcpStream.close(this: TcpStream) -> Void!`
+
+Closes the socket.
+
+#### `std::net::TcpListener.bind` and `std::net::TcpListener.listen`
+
+Signatures: `std::net::TcpListener.bind(ip: UInt32, port: UInt16) -> TcpListener!` and `std::net::TcpListener.listen(this: TcpListener, backlog: UInt32) -> Void!`
+
+`bind` creates a socket bound to the local address and port — 98 (`EADDRINUSE`) is reported when the port is taken — and `listen` marks it ready to accept, queuing up to `backlog` pending connections.
+
+#### `std::net::TcpListener.accept`
+
+Signature: `std::net::TcpListener.accept(this: TcpListener) -> TcpStream!`
+
+Accepts the next incoming connection and returns its socket.
+
+Example: the following function serves one connection:
+
+```
+func serve_once(port: UInt16): Void! {
+    let l = try std::net::TcpListener.bind(std::net::addr_ipv4(0, 0, 0, 0), port);
+    try std::net::TcpListener.listen(l, 16);
+    let s = try std::net::TcpListener.accept(l);
+    defer std::net::TcpStream.close(s);
+    try std::net::TcpStream.write(s, "hello" as &Void, 5);
+}
+```
+
+#### `std::net::UdpSocket::bind`, `std::net::UdpSocket::send_to`, `std::net::UdpSocket::recv_from`, `std::net::UdpSocket::close`
+
+Signatures:
+`std::net::UdpSocket::bind(ip: UInt32, port: UInt16) -> UdpSocket!`,
+`std::net::UdpSocket::send_to(s: UdpSocket, data: &Void, len: UInt64, ip: UInt32, port: UInt16) -> Void!`,
+`std::net::UdpSocket::recv_from(s: UdpSocket, buf: &Void, cap: UInt64) -> (UInt64, UInt32, UInt16)!`,
+`std::net::UdpSocket::close(s: UdpSocket) -> Void!`
+
+`bind` creates a datagram socket bound to the local address; 98
+(`EADDRINUSE`) is reported when the port is taken. `send_to` sends one
+datagram, up to 65507 bytes, to the remote address. `recv_from` receives
+one datagram into `buf` and returns the byte count together with the
+sender address and port. A datagram larger than `cap` is truncated to
+`cap` bytes.
+
+#### `std::net::resolve`
+
+Signature: `std::net::resolve(name: Char[]) -> UInt32!`
+
+Resolves a host name to its first IPv4 address. Name resolution is synchronous and blocking; the numeric form `127.0.0.1` needs no lookup and can be built with `std::net::addr_ipv4` directly.
+
+Errors: `std::net::ERR_RESOLUTION_FAILED` (22) when the name cannot be resolved.
+
+#### `std::net::TcpStream::set_recv_timeout`, `std::net::TcpStream::set_send_timeout`
+
+Signatures:
+`std::net::TcpStream::set_recv_timeout(s: TcpStream, ns: UInt64) -> Void!`,
+`std::net::TcpStream::set_send_timeout(s: TcpStream, ns: UInt64) -> Void!`
+
+Set a limit on how long a subsequent `read` or `write` may block. When the limit expires, the operation reports 110 (`ETIMEDOUT`). A `ns` of zero clears the limit. The same two functions exist on `UdpSocket` (`std::net::UdpSocket::set_recv_timeout`, `std::net::UdpSocket::set_send_timeout`) with the same semantics for `recv_from` and `send_to`.
+
+## HTTP Client
+
+The `std::http` module provides a minimal HTTP/1.0 client. `get` performs one GET over a fresh TCP connection: it sends the request line and an empty header section, then reads the response until the server closes the connection, which HTTP/1.0 servers do after the body. Deliberate simplifications, consistent with the module's role as a basic building block: no header parsing beyond locating the end of the header section, no chunked transfer encoding, no redirects, no name resolution — the caller passes a numeric IPv4 address — and a 16 MiB cap on the total response size.
+
+### Types
+
+```
+comptime Response = Struct {
+    status: UInt64,
+    body: Char[],
+    body_len: UInt64,
+    buf: Char[],
+    buf_len: UInt64,
+};
+```
+
+The `status` field is the numeric status code from the status line; the reason phrase is skipped. `buf` and `buf_len` cover the whole raw response and are owned by the caller; `body` and `body_len` alias the region past the header section inside the same allocation and are not separately released.
 
 ### Functions
 
 #### `std::http::get`
 
-Signature: `std::http::get(url: Char[]) -> Response!`
+Signature: `std::http::get(ip: UInt32, port: UInt16, path: Char[]) -> Response!`
 
-Sends an HTTP GET request to the given URL and returns the response.
-
-Parameters: `url` is the URL to request.
+Performs one GET of `path` on the host at the given address. The path is used verbatim in the request line and should start with `/`; an empty path sends `/`.
 
 Returns: the response.
 
-Errors: `std::http::ERR_CONNECTION` is returned if the connection fails. `std::http::ERR_INVALID_URL` is returned if the URL cannot be parsed.
+Errors: 71 (`EPROTO`) is returned when the response does not parse as HTTP; 27 (`EFBIG`) when the response exceeds the size cap; raw socket errors otherwise.
 
-Example: the following function fetches a page:
+Example: the following function fetches a page and prints its status:
 
 ```
-func fetch(url: Char[]): std::http::Response! {
-    return try std::http::get(url);
+func fetch_status(ip: UInt32): Void! {
+    let r = try std::http::get(ip, 80, "/index.html");
+    defer std::http::free_response(r);
+    try std::inout::println("Status: {r.status}");
 }
 ```
 
-#### `std::http::post`
+#### `std::http::free_response`
 
-Signature: `std::http::post(url: Char[], body: Char[]) -> Response!`
+Signature: `std::http::free_response(r: Response) -> Void`
 
-Sends an HTTP POST request to the given URL with the given body.
+Releases the heap buffer owned by `r`. The `Response` value must not be used afterwards.
 
-Parameters: `url` is the URL to request; `body` is the request body.
+## URLs
 
-Returns: the response.
-
-Errors: `std::http::ERR_CONNECTION` is returned if the connection fails. `std::http::ERR_INVALID_URL` is returned if the URL cannot be parsed.
-
-Example: the following function submits data:
-
-```
-func submit(url: Char[], data: Char[]): std::http::Response! {
-    return try std::http::post(url, data);
-}
-```
-
-#### `std::http::request`
-
-Signature: `std::http::request(req: Request) -> Response!`
-
-Sends a custom HTTP request.
-
-Parameters: `req` is the request to send.
-
-Returns: the response.
-
-Errors: `std::http::ERR_CONNECTION` is returned if the connection fails.
-
-Example: the following function sends a custom request:
-
-```
-func custom(): std::http::Response! {
-    let req = std::http::Request {
-        method: "PUT",
-        path: "/resource",
-        headers: {"Content-Type: text/plain"},
-        body: "updated",
-    };
-    return try std::http::request(req);
-}
-```
-
-#### `std::http::serve`
-
-Signature: `std::http::serve(port: UInt16, handler(Request): Response) -> Void!`
-
-Starts an HTTP server on the given port. The handler is a function of type `func(Request): Response`, invoked for each incoming request; its return value is sent as the response. The server runs until an error occurs or the process is terminated.
-
-Parameters: `port` is the port to listen on; `handler` is the function that processes requests, of type `func(Request): Response`.
-
-Returns: a `Void` value if the server exits.
-
-Errors: `std::http::ERR_ADDRESS_IN_USE` is returned if the port is already in use.
-
-Example: the following function starts a simple server:
-
-```
-func hello_handler(req: std::http::Request): std::http::Response {
-    return std::http::Response {
-        status: std::http::HTTP_200_OK,
-        headers: {"Content-Type: text/plain"},
-        body: "Hello, World!",
-    };
-}
-
-func start_server(): Void! {
-    return try std::http::serve(8080, hello_handler);
-}
-```
-
-## URL Parsing and Encoding
-
-The `std::url` module provides functions for parsing URLs, reconstructing them, and encoding and decoding the percent-encoded components that URLs contain.
+The `std::url` module parses URLs into their components and reconstructs them. Percent-encoding of individual components lives in `std::encoding`.
 
 ### Types
 
@@ -3026,7 +3950,7 @@ comptime Url = Struct {
 };
 ```
 
-The `Url` type describes the components of a URL.
+The `Url` type describes the components of a URL. The string fields of a parsed `Url` are slices into one owned heap allocation. The allocation is owned by the `Url` value and is released with `std::url::destroy`; individual fields are borrowed views and must not be freed separately.
 
 ### Functions
 
@@ -3034,85 +3958,51 @@ The `Url` type describes the components of a URL.
 
 Signature: `std::url::parse(url: Char[]) -> Url!`
 
-Parses the given URL into its components.
+Parses the given URL into its components. The scheme is required and must be followed by `://`; a port, when present, must be decimal digits no greater than 65535; the path, query, and fragment are optional and default to empty strings, and a port that is absent defaults to zero.
 
 Parameters: `url` is the URL to parse.
 
 Returns: the parsed URL.
 
-Errors: `std::url::ERR_INVALID_URL` is returned if the URL cannot be parsed.
+Errors: `std::url::ERR_INVALID_URL` (22) is returned if the scheme or the port is malformed.
 
 Example: the following function parses a URL and prints its host:
 
 ```
 func show_host(url: Char[]): Void! {
     let u = try std::url::parse(url);
+    defer std::url::destroy(&u);
     try std::inout::println("Host: {u.host}");
 }
 ```
+
+#### `std::url::destroy`
+
+Signature: `std::url::destroy(url: &Url) -> Void`
+
+Releases the allocation owned by a parsed URL and resets its fields to
+empty values. Call this exactly once for every successful `parse` whose
+ownership is not transferred.
 
 #### `std::url::serialize`
 
 Signature: `std::url::serialize(url: &Url) -> Char[]!`
 
-Reconstructs a URL string from its components.
+Reconstructs a URL string from its components. A component that is empty is omitted, so parsing `http://host/p` and serialising the result yields the same string; a trailing `?` or `#` with no content is not preserved.
 
 Parameters: `url` is the URL to serialise.
 
 Returns: the reconstructed URL.
 
-Errors: `std::url::ERR_ALLOC` is returned if the allocation fails.
+Errors: `std::url::ERR_ALLOC` (12) is returned when the allocation fails.
 
 Example: the following function round-trips a URL:
 
 ```
 func roundtrip(url: Char[]): Char[]! {
     let u = try std::url::parse(url);
+    defer std::url::destroy(&u);
     return try std::url::serialize(&u);
-}
-```
-
-Ownership: the caller owns the returned string and must release it with `free`.
-
-#### `std::url::encode`
-
-Signature: `std::url::encode(data: Char[]) -> Char[]!`
-
-Percent-encodes a string so that it can be safely included in a URL.
-
-Parameters: `data` is the string to encode.
-
-Returns: the encoded string.
-
-Errors: `std::url::ERR_ALLOC` is returned if the allocation fails.
-
-Example: the following function encodes a query parameter:
-
-```
-func encode_param(s: Char[]): Char[]! {
-    return try std::url::encode(s);
-}
-```
-
-Ownership: the caller owns the returned string and must release it with `free`.
-
-#### `std::url::decode`
-
-Signature: `std::url::decode(data: Char[]) -> Char[]!`
-
-Decodes a percent-encoded string.
-
-Parameters: `data` is the string to decode.
-
-Returns: the decoded string.
-
-Errors: `std::url::ERR_INVALID_ENCODING` is returned if the input contains invalid escape sequences.
-
-Example: the following function decodes a query parameter:
-
-```
-func decode_param(s: Char[]): Char[]! {
-    return try std::url::decode(s);
 }
 ```
 
@@ -3120,318 +4010,443 @@ Ownership: the caller owns the returned string and must release it with `free`.
 
 ## JSON
 
-The `std::json` module provides functions for parsing JSON text into a `JsonValue` and for serialising a `JsonValue` back to text.
-
-### Types
-
-```
-comptime JsonValue = Enum {
-    Null,
-    Bool(Bool),
-    Number(Real64),
-    String(Char[]),
-    Array(&JsonValue),
-    Object(&(Char[], JsonValue)),
-};
-```
-
-The `JsonValue` type is an enumeration whose variants correspond to the kinds of value that JSON recognises. A JSON value is either null, a boolean, a number, a string, an array, or an object. An array is represented by a pointer to the first element of a dynamic array created with `std::array::create`; the length of that dynamic array is retrieved with `std::array::length`. An object is represented by a pointer to the first element of a dynamic array of key-value pairs, where each pair is a `Char[]` key and a `JsonValue` value, and whose length is likewise retrieved with `std::array::length`.
+The `std::json` module parses JSON text into a `Value`, and the companion module `std::json_write` serialises a `Value` back to text. A `Value` is one of null, a boolean, a number, a string, an array, or an object; the kind is queried with the `is_*` predicates and the content extracted with the `as_*` accessors, each of which reports error 22 when the value is not of the expected kind. Arrays and objects are opaque to the caller: `arr_len`/`arr_get` and `obj_len`/`obj_get` walk them by index, and `free_value` releases the whole tree.
 
 ### Functions
 
 #### `std::json::parse`
 
-Signature: `std::json::parse(text: Char[]) -> JsonValue!`
+Signature: `std::json::parse(text: Char[]) -> Value!`
 
-Parses the given JSON text into a `JsonValue`.
+Parses the given JSON text into a `Value`. The parser is recursive descent over the UTF-8 bytes and builds the tree on the heap.
 
 Parameters: `text` is the JSON text.
 
 Returns: the parsed value.
 
-Errors: `std::json::ERR_PARSE` is returned if the text is not valid JSON.
+Errors: error 22 is returned if the text is not valid JSON.
 
 Example: the following function parses a JSON object:
 
 ```
-func parse_object(text: Char[]): std::json::JsonValue! {
+func parse_object(text: Char[]): std::json::Value! {
     return try std::json::parse(text);
 }
 ```
 
-#### `std::json::serialize`
+#### `std::json::is_null`, `std::json::is_bool`, `std::json::is_num`, `std::json::is_str`, `std::json::is_arr`, `std::json::is_obj`
 
-Signature: `std::json::serialize(value: &JsonValue) -> Char[]!`
+Signatures: `std::json::is_*(v: &Value) -> Bool`
 
-Serialises a `JsonValue` to compact JSON text.
+The kind predicates.
 
-Parameters: `value` is the value to serialise.
+#### `std::json::as_bool`, `std::json::as_num`, `std::json::as_str`
 
-Returns: the serialised text.
+Signatures: `std::json::as_bool(v: &Value) -> Bool!`, `std::json::as_num(v: &Value) -> Real64!`, `std::json::as_str(v: &Value) -> Char[]!`
 
-Errors: `std::json::ERR_ALLOC` is returned if the allocation fails.
+Extract a value of the expected kind. Error 22 is reported when the kind does not match.
 
-Example: the following function serialises a value:
+#### `std::json::arr_len`, `std::json::arr_get`
 
-```
-func to_compact(value: &std::json::JsonValue): Char[]! {
-    return try std::json::serialize(value);
-}
-```
+Signatures: `std::json::arr_len(v: &Value) -> UInt64`, `std::json::arr_get(v: &Value, i: UInt64) -> Value!`
 
-Ownership: the caller owns the returned string and must release it with `free`.
+The length of an array value and its `i`-th element.
 
-#### `std::json::pretty`
+#### `std::json::obj_len`, `std::json::obj_get`
 
-Signature: `std::json::pretty(value: &JsonValue) -> Char[]!`
+Signatures: `std::json::obj_len(v: &Value) -> UInt64`, `std::json::obj_get(v: &Value, i: UInt64) -> (Char[], Value)!`
 
-Serialises a `JsonValue` to JSON text with indentation, so that the structure is visible to a human reader.
-
-Parameters: `value` is the value to serialise.
-
-Returns: the formatted text.
-
-Errors: `std::json::ERR_ALLOC` is returned if the allocation fails.
-
-Example: the following function pretty-prints a value:
-
-```
-func to_pretty(value: &std::json::JsonValue): Char[]! {
-    return try std::json::pretty(value);
-}
-```
-
-Ownership: the caller owns the returned string and must release it with `free`.
-
-### Helper Functions
-
-The module provides functions that extract a value of a specific kind from a `JsonValue`. Each function returns an error if the value is not of the expected kind.
-
-- `std::json::as_bool(v: &JsonValue) -> Bool!` returns the boolean value.
-- `std::json::as_number(v: &JsonValue) -> Real64!` returns the numeric value.
-- `std::json::as_string(v: &JsonValue) -> Char[]!` returns the string value.
-- `std::json::as_array(v: &JsonValue) -> &JsonValue!` returns the pointer to the first element of the array's dynamic array of values. The length of the array is retrieved with `std::array::length(JsonValue, arr)`.
-- `std::json::as_object(v: &JsonValue) -> &(Char[], JsonValue)!` returns the pointer to the first element of the object's dynamic array of key-value pairs. The length of the array is retrieved with `std::array::length((Char[], JsonValue), obj)`.
+The number of pairs of an object value and its `i`-th `(key, value)` pair.
 
 Example: the following function extracts a string field from an object:
 
 ```
-func get_name(value: &std::json::JsonValue): Char[]! {
-    let obj = try std::json::as_object(value);
-    let count = try std::array::length((Char[], JsonValue), obj);
-    for 0..count - 1 |i| {
-        let (key, val) = obj[i];
+func get_name(v: &std::json::Value): Char[]! {
+    let n = std::json::obj_len(v);
+    let i: UInt64 = 0;
+    while i < n {
+        let (key, val) = try std::json::obj_get(v, i);
         if std::string::compare(key, "name") == 0 {
-            return try std::json::as_string(&val);
+            return try std::json::as_str(&val);
         }
+        i += 1;
     }
-    return error 1;
+    return error 22;
+}
+```
+
+#### `std::json::free_value`
+
+Signature: `std::json::free_value(v: Value) -> Void`
+
+Releases the value and every nested allocation. Every value produced by `parse` must reach exactly one `free_value`.
+
+#### `std::json::str_len`
+
+Signature: `std::json::str_len(v: &Value) -> UInt64`
+
+Returns the length of a string value in bytes, for buffers that must hold its content.
+
+#### `std::json_write::stringify`
+
+Signature: `std::json_write::stringify(v: Value, out: &std::bytes::ByteBuffer) -> Void!`
+
+Serialises a `Value` to compact JSON text, appending the bytes to the caller's byte buffer.
+
+Example: the following function parses and reprints a document:
+
+```
+func reprint(text: Char[]): std::bytes::ByteBuffer! {
+    let v = try std::json::parse(text);
+    defer std::json::free_value(v);
+    let out = std::bytes::make();
+    errdefer std::bytes::destroy(&out);
+    try std::json_write::stringify(v, &out);
+    return out;
 }
 ```
 
 ## Binary Serialisation
 
-The `std::serialize` module provides functions for encoding values into a binary representation and decoding them back. The representation uses the host's native endianness.
+The `std::serialize` module converts values of struct and array types
+into a compact byte representation and back. It is built on the
+compile-time builtins `sizeof` and `offsetof` of the language and works
+for any type that consists of the integer types, the floating-point
+types, `Bool`, fixed arrays of serialisable element type, and structs
+whose fields are all serialisable. Pointers, views, channels, and the
+opaque handles of the library are not serialisable.
 
-Every function in this module takes the type of the value as its first argument. The argument is a compile-time constant — a type name such as `Point` — and the compiler substitutes it into the function body before generating code. Because the argument is known at compile time, the substitution has no runtime cost.
+The encoding is defined exactly, so bytes produced on one architecture
+are readable on another: multi-byte integers are stored little-endian,
+floating-point values as their IEEE-754 bit patterns, `Bool` as one
+byte, fixed arrays as their elements with no count, and structs as their fields in declaration order with no padding bytes.
+Enums are encoded using their declared underlying integer type. A
+`Char[]` string serialises as a `UInt64` byte count followed by the UTF-8
+bytes, without the null terminator. `extern` structs are not part of the
+portable serialization contract because their layout is target-ABI
+dependent; use field-wise serialization for portable records.
+
+### Constants
+
+`std::serialize::ERR_UNSUPPORTED_TYPE` (22) is returned when a type
+cannot be serialised; `std::serialize::ERR_BUFFER_TOO_SMALL` (34) is
+returned by `encode` when the destination does not hold the encoded
+form; `std::serialize::ERR_INVALID_DATA` (22) is returned by `decode`
+when the bytes are not a valid encoding of the requested type.
 
 ### Functions
 
 #### `std::serialize::size`
 
-Signature: `std::serialize::size(comptime T, value: &T) -> Int32!`
+Signature: `std::serialize::size(comptime T, value: &T) -> UInt64!`
 
-Returns the number of bytes that the binary representation of `value` occupies.
+Returns the number of bytes the value occupies in the binary
+representation.
 
-Parameters: `T` is the type of the value, passed as a compile-time argument; `value` is a pointer to the value to measure.
-
-Returns: the size in bytes.
-
-Errors: `std::serialize::ERR_UNSUPPORTED_TYPE` is returned if the type cannot be serialised.
-
-Example: the following function measures the size of a structure:
-
-```
-func measure(point: &Point): Int32! {
-    return try std::serialize::size(Point, point);
-}
-```
+Errors: `std::serialize::ERR_UNSUPPORTED_TYPE`.
 
 #### `std::serialize::encode`
 
-Signature: `std::serialize::encode(comptime T, value: &T, buffer: &Char) -> Int32!`
+Signature: `std::serialize::encode(comptime T, value: &T, buffer: &Char) -> UInt64!`
 
-Serialises `value` into `buffer` and returns the number of bytes written.
+Serialises `value` into `buffer` and returns the number of bytes
+written, which equals `std::serialize::size(T, value)`.
 
-Parameters: `T` is the type of the value, passed as a compile-time argument; `value` is a pointer to the value to serialise; `buffer` is the destination.
-
-Returns: the number of bytes written.
-
-Errors: `std::serialize::ERR_BUFFER_TOO_SMALL` is returned if the buffer is not large enough.
-
-Example: the following function encodes a structure:
-
-```
-func encode_point(p: &Point, buf: &Char): Int32! {
-    return try std::serialize::encode(Point, p, buf);
-}
-```
+Errors: `std::serialize::ERR_UNSUPPORTED_TYPE`,
+`std::serialize::ERR_BUFFER_TOO_SMALL`.
 
 #### `std::serialize::decode`
 
-Signature: `std::serialize::decode(comptime T, buffer: &Char, count: Int32) -> T!`
+Signature: `std::serialize::decode(comptime T, buffer: &Char, count: UInt64) -> T!`
 
-Deserialises a value of type `T` from the first `count` bytes of `buffer`.
+Deserialises a value of type `T` from the first `count` bytes of
+`buffer`, which must hold exactly one encoded value of that type.
 
-Parameters: `T` is the type of the value, passed as a compile-time argument; `buffer` is the source; `count` is the number of bytes to read.
+Errors: `std::serialize::ERR_UNSUPPORTED_TYPE`,
+`std::serialize::ERR_INVALID_DATA`.
 
-Returns: the decoded value.
-
-Errors: `std::serialize::ERR_INVALID_DATA` is returned if the bytes are not a valid encoding of `T`.
-
-Example: the following function decodes a structure:
+Example:
 
 ```
-func decode_point(buf: &Char, n: Int32): Point! {
-    return try std::serialize::decode(Point, buf, n);
+comptime Point = Struct {
+    x: Real64,
+    y: Real64,
+};
+
+let p: Point = Point {1.0, 2.0};
+let buf: Char[sizeof(Point)];
+let n = try std::serialize::encode(Point, &p, &buf[0]);
+let q = try std::serialize::decode(Point, &buf[0], n);
+```
+
+## CSV
+
+The `std::csv` module reads and writes comma-separated values in the
+common RFC 4180 form: a comma between fields, a double quote quoting a
+field that contains a comma, quote, or newline, and a doubled quote for
+a literal quote inside a quoted field. Lines may end in LF or CRLF.
+Streaming is expressed with closures, so parsing a large file needs no
+intermediate storage.
+
+### Constants
+
+`std::csv::ERR_INVALID_DATA` (22) is returned on malformed quoting;
+`std::csv::ERR_OUT_OF_MEMORY` (12) is returned when an allocation fails.
+Errors returned by a caller-supplied closure propagate unchanged.
+
+### Functions
+
+#### `std::csv::parse_row`
+
+Signature: `std::csv::parse_row(row: Char[], f: func(field: Char[]): Void!) -> Void!`
+
+Calls `f` once for every field of a single record. The record is the
+text of one line (without the line ending); quoted fields may not span
+records in this form.
+
+#### `std::csv::each_row`
+
+Signature: `std::csv::each_row(text: Char[], f: func(row: Char[]): Void!) -> Void!`
+
+Calls `f` once for every record of a document. Quoted fields may span
+lines; the record passed to `f` is the raw record text without the line
+ending.
+
+#### `std::csv::write_row`
+
+Signature: `std::csv::write_row(out: &std::str::Str, fields: std::str::Str[..]) -> Void!`
+
+Appends one record to `out`: fields joined by commas, quoted where the
+content requires it, terminated by a newline.
+
+#### `std::csv::count_rows`
+
+Signature: `std::csv::count_rows(text: Char[]) -> UInt64!`
+
+Returns the number of records in the document.
+
+Example:
+
+```
+try std::csv::each_row(text, |row| {
+    return try std::csv::parse_row(row, |field| {
+        return try std::inout::println("  {field}");
+    });
+});
+```
+
+## INI Configuration
+
+The `std::ini` module parses the INI configuration format: sections in
+brackets, `key = value` lines, and `;` or `#` comments. The result is
+read-only; a program that writes configuration writes text, so there is
+no serialiser.
+
+### Types
+
+```
+comptime Ini = Struct {
+    // section and key storage; opaque to the caller
+    store: &Void,
+};
+```
+
+### Constants
+
+`std::ini::ERR_INVALID_DATA` (22) is returned on malformed text;
+`std::ini::ERR_OUT_OF_MEMORY` (12) is returned when an allocation fails.
+
+### Functions
+
+#### `std::ini::parse`, `std::ini::destroy`
+
+Signatures: `std::ini::parse(text: Char[]) -> Ini!`,
+`std::ini::destroy(ini: &Ini) -> Void`
+
+Parse a document or release it. `destroy` must be scheduled with `defer`
+immediately after a successful `parse`.
+
+#### `std::ini::get`, `std::ini::has`
+
+Signatures: `std::ini::get(ini: &Ini, section: Char[], key: Char[]) -> Char[]`,
+`std::ini::has(ini: &Ini, section: Char[], key: Char[]) -> Bool`
+
+Look up a value. Keys written before any section header live in the
+empty section `""`. A missing key yields an empty string from `get` and
+`false` from `has`; the returned pointer aliases the parse storage and
+stays valid until `destroy`.
+
+#### `std::ini::each`
+
+Signature: `std::ini::each(ini: &Ini, f: func(section: Char[], key: Char[], value: Char[]): Void!) -> Void!`
+
+Calls `f` once for every entry, in document order. Errors returned by
+`f` stop the iteration and propagate.
+
+Example:
+
+```
+let ini = try std::ini::parse(text);
+defer std::ini::destroy(&ini);
+let port = std::ini::get(&ini, "server", "port");
+if std::ini::has(&ini, "server", "debug") {
+    pass;
 }
+```
+
+## String Templates
+
+The `std::template` module renders text with `{{name}}` placeholders,
+substituting values from a `std::map::Map` of strings. It suits messages,
+mail bodies, and configuration snippets — any document whose shape is
+fixed and whose values come from a map. A placeholder whose name is not
+in the map renders as the empty string; text outside placeholders is
+copied verbatim, so arbitrary punctuation and newlines pass through.
+
+### Constants
+
+`std::template::ERR_OUT_OF_MEMORY` (12) is returned when an allocation
+fails; `std::template::ERR_INVALID_TEMPLATE` (22) is returned on an
+unclosed `{{`.
+
+### Functions
+
+#### `std::template::render`
+
+Signature: `std::template::render(text: Char[], vars: &std::map::Map) -> Str!`
+
+Renders `text`, substituting every `{{name}}` with the value of `name`
+in `vars`.
+
+Ownership: the caller owns the result and releases it with
+`std::str::destroy`.
+
+Example:
+
+```
+let vars = std::map::make(std::str::Str);
+defer std::map::destroy(&vars);
+let who = try std::str::from("world");
+try std::map::put(std::str::Str, &vars, "who", who);
+let msg = try std::template::render("Hello, {{who}}!", &vars);
+defer std::str::destroy(&msg);
+try std::inout::println("{std::str::as_chars(&msg)}");
 ```
 
 ## Non-Cryptographic Hashing
 
-The `std::hash` module provides fast hash functions that are suitable for hash tables, checksums, and integrity checks. These functions are not suitable for cryptographic purposes.
+The `std::hash` module provides fast hash functions that are suitable for hash tables, checksums, and integrity checks: CRC-32 (RFC 1952, the polynomial `0xEDB88320` reflected form) and Adler-32 (RFC 1950). These functions are not suitable for cryptographic purposes. The CRC table is computed lazily on first use and then reused.
 
 ### Functions
 
 #### `std::hash::crc32`
 
-Signature: `std::hash::crc32(data: Char[]) -> UInt32!`
+Signature: `std::hash::crc32(data: &Void, len: UInt64) -> UInt32`
 
-Computes the CRC-32 checksum of the given string.
+Computes the CRC-32 checksum of the `len` bytes at `data`.
 
-Parameters: `data` is the string to hash.
+Parameters: `data` is the region to hash; `len` is its size in bytes.
 
 Returns: the checksum.
-
-Errors: `std::hash::ERR_ALLOC` is returned if the internal buffer cannot be allocated.
 
 Example: the following function computes a checksum:
 
 ```
-func checksum(data: Char[]): UInt32! {
-    return try std::hash::crc32(data);
+func checksum(data: &Void, len: UInt64): UInt32 {
+    return std::hash::crc32(data, len);
 }
 ```
 
 #### `std::hash::adler32`
 
-Signature: `std::hash::adler32(data: Char[]) -> UInt32!`
+Signature: `std::hash::adler32(data: &Void, len: UInt64) -> UInt32`
 
-Computes the Adler-32 checksum of the given string.
+Computes the Adler-32 checksum of the `len` bytes at `data`. The sums run modulo 65521 byte by byte.
 
-Parameters: `data` is the string to hash.
+Parameters: `data` is the region to hash; `len` is its size in bytes.
 
 Returns: the checksum.
-
-Errors: `std::hash::ERR_ALLOC` is returned if the internal buffer cannot be allocated.
 
 Example: the following function computes an Adler-32 checksum:
 
 ```
-func adler(data: Char[]): UInt32! {
-    return try std::hash::adler32(data);
+func adler(data: &Void, len: UInt64): UInt32 {
+    return std::hash::adler32(data, len);
 }
 ```
 
 ## Cryptographic Primitives
 
-The `std::crypto` module provides cryptographic hash functions, a keyed hash function, and a source of cryptographically secure random bytes.
+The cryptographic primitives live in four focused modules: `std::sha256` and `std::sha512` compute digests, `std::hmac` computes the HMAC-SHA-256 keyed hash, and `std::pbkdf2` derives keys from passwords. Cryptographically secure random bytes come from `std::sysrand`. Integrity against adversaries belongs to these modules; the checksums of `std::hash` do not resist an attacker.
+
+All four digest modules are built only on the language's fixed-width integer arithmetic and allocate nothing except where noted, so only heap allocation can fail.
 
 ### Functions
 
-#### `std::crypto::sha256`
+#### `std::sha256::sha256`
 
-Signature: `std::crypto::sha256(data: Char[]) -> Char[32]!`
+Signature: `std::sha256::sha256(data: &Void, len: UInt64, out: Char[32]) -> Void`
 
-Computes the SHA-256 digest of the given string.
+Computes the SHA-256 digest (FIPS 180-4) of the `len` bytes at `data` and writes the 32-byte digest to `out`.
 
-Parameters: `data` is the string to hash.
-
-Returns: a 32-byte array containing the digest.
-
-Errors: `std::crypto::ERR_ALLOC` is returned if the internal buffer cannot be allocated.
-
-Example: the following function computes a SHA-256 digest:
+Example: the following function hashes a buffer:
 
 ```
-func hash(data: Char[]): Char[32]! {
-    return try std::crypto::sha256(data);
+func hash(data: &Void, len: UInt64): Void {
+    let digest: Char[32];
+    std::sha256::sha256(data, len, &digest[0]);
 }
 ```
 
-#### `std::crypto::sha512`
+#### `std::sha512::sha512`
 
-Signature: `std::crypto::sha512(data: Char[]) -> Char[64]!`
+Signature: `std::sha512::sha512(data: &Void, len: UInt64, out: Char[64]) -> Void`
 
-Computes the SHA-512 digest of the given string.
+Computes the SHA-512 digest (FIPS 180-4) of the `len` bytes at `data` and writes the 64-byte digest to `out`.
 
-Parameters: `data` is the string to hash.
+#### `std::hmac::hmac_sha256`
 
-Returns: a 64-byte array containing the digest.
+Signature: `std::hmac::hmac_sha256(key: &Void, key_len: UInt64, msg: &Void, msg_len: UInt64, out: Char[32]) -> Void!`
 
-Errors: `std::crypto::ERR_ALLOC` is returned if the internal buffer cannot be allocated.
+Computes the HMAC-SHA-256 code of the `msg_len` bytes at `msg` under the `key_len` bytes at `key` and writes the 32-byte code to `out`. The key is normalized to one 64-byte block as the standard requires.
 
-Example: the following function computes a SHA-512 digest:
+Errors: the allocator's error (12) is returned when a scratch buffer cannot be allocated; every buffer is released before the function returns.
+
+#### `std::pbkdf2::pbkdf2_sha256`
+
+Signature: `std::pbkdf2::pbkdf2_sha256(password: &Void, pass_len: UInt64, salt: &Void, salt_len: UInt64, iterations: UInt32, out: Char[], dk_len: UInt64) -> Void!`
+
+Derives `dk_len` bytes into `out` from the password and salt over the given iteration count (RFC 2898). The iteration count must be positive and the requested length must fit the 32-bit block index (up to 137 gigabytes).
+
+Errors: error 34 (`ERANGE`) is returned for invalid parameters; the allocator's error (12) on allocation failure.
+
+Example: the following function derives a key:
 
 ```
-func hash512(data: Char[]): Char[64]! {
-    return try std::crypto::sha512(data);
+func derive(pw: &Void, pw_len: UInt64, salt: &Void, salt_len: UInt64, out: Char[], n: UInt64): Void! {
+    return try std::pbkdf2::pbkdf2_sha256(pw, pw_len, salt, salt_len, 100000, out, n);
 }
 ```
 
-#### `std::crypto::hmac_sha256`
+#### `std::sysrand::fill` and `std::sysrand::u64`
 
-Signature: `std::crypto::hmac_sha256(key: Char[], data: Char[]) -> Char[32]!`
+Signatures: `std::sysrand::fill(buf: &Void, len: UInt64) -> Void!` and `std::sysrand::u64() -> UInt64!`
 
-Computes the HMAC-SHA-256 message authentication code of the given data under the given key.
+Fills `buf` with cryptographically secure random bytes drawn from the kernel random number generator, or draws one secure 64-bit value. May block until entropy is available.
 
-Parameters: `key` is the secret key; `data` is the message.
-
-Returns: a 32-byte array containing the code.
-
-Errors: `std::crypto::ERR_ALLOC` is returned if the internal buffer cannot be allocated.
-
-Example: the following function authenticates a message:
-
-```
-func authenticate(key: Char[], message: Char[]): Char[32]! {
-    return try std::crypto::hmac_sha256(key, message);
-}
-```
-
-#### `std::crypto::secure_random_bytes`
-
-Signature: `std::crypto::secure_random_bytes(buffer: &Char, count: Int32) -> Void!`
-
-Fills the first `count` bytes of `buffer` with cryptographically secure random values. The values are drawn from a source that is suitable for cryptographic use, such as a kernel random number generator.
-
-Parameters: `buffer` is the destination; `count` is the number of bytes to fill.
-
-Returns: a `Void` value on success.
-
-Errors: `std::crypto::ERR_NO_ENTROPY` is returned if the system cannot supply random bytes.
+Errors: error 19 (`ENODEV`) is returned when the kernel has no randomness source to offer.
 
 Example: the following function generates a random key:
 
 ```
-func make_key(key: &Char, n: Int32): Void! {
-    return try std::crypto::secure_random_bytes(key, n);
+func make_key(key: &Void, n: UInt64): Void! {
+    return try std::sysrand::fill(key, n);
 }
 ```
 
 ## Database Connectivity
 
-The `std::db` module provides an abstract interface for connecting to a database and executing statements. The module does not provide a driver for any specific database engine; drivers are provided by external packages that implement the same interface.
+The `std::db` module defines the driver interface for connecting to database engines and executing statements. A database driver is supplied as a package that implements this interface; applications use the same connection, transaction, query, and typed-parameter API with each driver.
 
 ### Types
 
@@ -3582,8 +4597,10 @@ Example: the following function inserts a row:
 
 ```
 func insert_user(tx: std::db::Transaction, name: Char[]): Int32! {
-    let sql = "INSERT INTO users(name) VALUES('{name}')";
-    return try std::db::execute(tx, sql);
+    let stmt = try std::db::prepare(tx, "INSERT INTO users(name) VALUES(?)");
+    defer std::db::finalize(stmt);
+    try std::db::bind(Char[], stmt, 1, name);
+    return try std::db::execute_prepared(stmt);
 }
 ```
 
@@ -3609,23 +4626,35 @@ func prepare_insert(tx: std::db::Transaction): std::db::Statement! {
 
 #### `std::db::bind`
 
-Signature: `std::db::bind(statement: Statement, params: &Char[]) -> Void!`
+Signature: `std::db::bind(comptime T, statement: Statement, index: UInt32, value: T) -> Void!`
 
-Binds parameters to a prepared statement. The parameters are passed as a pointer to a null-terminated `Char[]` that holds the raw bytes of the values to bind; the layout of those bytes is defined by the underlying driver, which is responsible for interpreting them according to the types expected by the statement. This representation was chosen because the language does not have a universal runtime type that could carry arbitrary values, and because passing a raw byte buffer is the convention used by the drivers that implement this interface.
+Binds one typed parameter to a prepared statement. `index` is one-based.
+Supported parameter types are the fixed-width integer types, `Real32`,
+`Real64`, `Bool`, NUL-terminated `Char[]`, and byte buffers represented
+by a pointer and an explicit byte count. The driver receives the type
+and length metadata together with the value; it never infers a parameter
+type from an unbounded byte pointer.
 
-Parameters: `statement` is the prepared statement; `params` is a pointer to the raw bytes of the values to bind.
+Errors: `std::db::ERR_BIND` is returned if the parameter type is not
+supported by the driver or the value cannot be bound.
 
-Returns: a `Void` value on success.
+#### `std::db::execute_prepared`
 
-Errors: `std::db::ERR_BIND` is returned if the parameters cannot be bound.
+Signature: `std::db::execute_prepared(statement: Statement) -> Int32!`
 
-Example: the following function binds a parameter:
+Executes a prepared statement after its parameters have been bound and
+returns the number of affected rows.
 
-```
-func bind_name(stmt: std::db::Statement, name: Char[]): Void! {
-    return try std::db::bind(stmt, &name[0]);
-}
-```
+#### `std::db::finalize`
+
+Signature: `std::db::finalize(statement: Statement) -> Void!`
+
+Releases the resources held by a prepared statement. Every successful
+`prepare` must be paired with exactly one `finalize`.
+
+SQL text passed to `query`, `execute`, or `prepare` is treated as SQL
+source, not as a formatting template. Never interpolate untrusted input
+into SQL. Use `prepare` and typed `bind` for values supplied by users.
 
 ## Application Logging
 
@@ -3788,9 +4817,9 @@ func die(): Void! {
 }
 ```
 
-## Desktop Windows
+## Framebuffer Surfaces
 
-The `std::window` module provides functions for creating and managing desktop windows. A window is represented by an opaque value of type `Win`.
+The `std::window` module provides off-screen pixel surfaces presented to the Linux framebuffer by `std::graphics`. A surface is a rectangular buffer with a title and a visibility flag; surfaces draw into their own buffers at any time, and `present` paints the visible ones centered over the screen. There is no window-manager negotiation and no decoration rendering; input events are not part of this module — they come from `std::input`.
 
 ### Types
 
@@ -3800,25 +4829,17 @@ comptime Win = &WinHandle;
 
 The `Win` type is opaque. It is created by `std::window::create` and released by `std::window::destroy`.
 
-### Enumerations
-
-The module defines enumerations for keyboard keys and mouse buttons. The `Key` enumeration contains values such as `Key_A`, `Key_1`, `Key_Enter`, `Key_Escape`, and `Key_F1`. The `MouseButton` enumeration contains `Left`, `Right`, `Middle`, `Button4`, and `Button5`.
-
-The `Event` structure and the `EventKind` enumeration describe the events that a window may generate. An event has a `window` field of type `Win` and a `kind` field of type `EventKind`. The `EventKind` enumeration includes variants for close requests, resizes, key presses and releases, mouse movements, mouse button presses and releases, mouse wheel movements, and focus changes.
-
 ### Functions
 
 #### `std::window::create`
 
 Signature: `std::window::create(title: Char[], width: Int32, height: Int32) -> Win!`
 
-Creates a new window with the given title and dimensions.
+Creates a window of `width` by `height` pixels with the given title; the buffer starts cleared to black and the window starts hidden.
 
-Parameters: `title` is the window title; `width` and `height` are the dimensions.
+Returns: the opaque handle.
 
-Returns: a handle to the window.
-
-Errors: `std::window::ERR_NO_DISPLAY` is returned if no display is available.
+Errors: `std::window::ERR_NO_DISPLAY` (19) is returned when the allocations fail.
 
 Example: the following function creates a window:
 
@@ -3832,965 +4853,221 @@ func make_window(): std::window::Win! {
 
 Signature: `std::window::destroy(window: Win) -> Void!`
 
-Destroys the window and releases its resources.
+Releases the title copy, the pixel buffer, and the handle.
 
-Parameters: `window` is the window to destroy.
+Errors: `std::window::ERR_INVALID_WINDOW` (22) is returned for a zero or already destroyed handle.
 
-Returns: a `Void` value on success.
+#### `std::window::show` and `std::window::hide`
 
-Errors: `std::window::ERR_INVALID_WINDOW` is returned if the handle is not valid.
+Signatures: `std::window::show(window: Win) -> Void!` and `std::window::hide(window: Win) -> Void!`
 
-Example: the following function destroys a window:
+Make the window visible or invisible to the next `present`.
 
-```
-func close_window(window: std::window::Win): Void! {
-    return try std::window::destroy(window);
-}
-```
+#### `std::window::put_pixel`
 
-#### `std::window::show`
+Signature: `std::window::put_pixel(window: Win, x: UInt64, y: UInt64, r: Char, g: Char, b: Char) -> Void!`
 
-Signature: `std::window::show(window: Win) -> Void!`
+Draws one pixel into the window's own buffer; out-of-range coordinates are ignored, matching the graphics clipping rule.
 
-Makes the window visible.
+#### `std::window::fill`
 
-Parameters: `window` is the window to show.
+Signature: `std::window::fill(window: Win, r: Char, g: Char, b: Char) -> Void!`
 
-Returns: a `Void` value on success.
+Fills the window buffer with one color.
 
-Errors: `std::window::ERR_INVALID_WINDOW` is returned if the handle is not valid.
+#### `std::window::present`
 
-Example: the following function shows a window:
+Signature: `std::window::present(window: Win, ctx: std::graphics::GraphicsContext) -> Void!`
 
-```
-func display(window: std::window::Win): Void! {
-    return try std::window::show(window);
-}
-```
+Blits the window's buffer onto the framebuffer, centered. Hidden windows are skipped.
 
-#### `std::window::hide`
-
-Signature: `std::window::hide(window: Win) -> Void!`
-
-Hides the window.
-
-Parameters: `window` is the window to hide.
-
-Returns: a `Void` value on success.
-
-Errors: `std::window::ERR_INVALID_WINDOW` is returned if the handle is not valid.
-
-Example: the following function hides a window:
+Example: the following function shows a window with a blue background:
 
 ```
-func conceal(window: std::window::Win): Void! {
-    return try std::window::hide(window);
-}
-```
-
-#### `std::window::resize`
-
-Signature: `std::window::resize(window: Win, width: Int32, height: Int32) -> Void!`
-
-Changes the dimensions of the window.
-
-Parameters: `window` is the window; `width` and `height` are the new dimensions.
-
-Returns: a `Void` value on success.
-
-Errors: `std::window::ERR_INVALID_WINDOW` is returned if the handle is not valid.
-
-Example: the following function resizes a window:
-
-```
-func enlarge(window: std::window::Win): Void! {
-    return try std::window::resize(window, 1024, 768);
-}
-```
-
-#### `std::window::set_position`
-
-Signature: `std::window::set_position(window: Win, x: Int32, y: Int32) -> Void!`
-
-Moves the window to the given screen coordinates.
-
-Parameters: `window` is the window; `x` and `y` are the new coordinates.
-
-Returns: a `Void` value on success.
-
-Errors: `std::window::ERR_INVALID_WINDOW` is returned if the handle is not valid.
-
-Example: the following function moves a window to the top left of the screen:
-
-```
-func move_to_origin(window: std::window::Win): Void! {
-    return try std::window::set_position(window, 0, 0);
-}
-```
-
-#### `std::window::set_title`
-
-Signature: `std::window::set_title(window: Win, title: Char[]) -> Void!`
-
-Changes the title of the window.
-
-Parameters: `window` is the window; `title` is the new title.
-
-Returns: a `Void` value on success.
-
-Errors: `std::window::ERR_INVALID_WINDOW` is returned if the handle is not valid.
-
-Example: the following function changes the window title:
-
-```
-func retitle(window: std::window::Win, title: Char[]): Void! {
-    return try std::window::set_title(window, title);
-}
-```
-
-#### `std::window::focus`
-
-Signature: `std::window::focus(window: Win) -> Void!`
-
-Gives the window the keyboard focus.
-
-Parameters: `window` is the window.
-
-Returns: a `Void` value on success.
-
-Errors: `std::window::ERR_INVALID_WINDOW` is returned if the handle is not valid.
-
-Example: the following function focuses a window:
-
-```
-func bring_to_front(window: std::window::Win): Void! {
-    return try std::window::focus(window);
-}
-```
-
-#### `std::window::close`
-
-Signature: `std::window::close(window: Win) -> Void!`
-
-Requests that the window be closed. This operation generates a `Close` event, which the program may handle.
-
-Parameters: `window` is the window.
-
-Returns: a `Void` value on success.
-
-Errors: `std::window::ERR_INVALID_WINDOW` is returned if the handle is not valid.
-
-Example: the following function requests that a window be closed:
-
-```
-func request_close(window: std::window::Win): Void! {
-    return try std::window::close(window);
-}
-```
-
-#### `std::window::poll_events`
-
-Signature: `std::window::poll_events() -> Event!`
-
-Returns the next pending event. This function does not block.
-
-Parameters: none.
-
-Returns: the next event.
-
-Errors: `std::window::ERR_NO_EVENT` is returned if no event is pending. The caller is expected to handle this error and continue polling.
-
-Example: the following function polls for events in a loop:
-
-```
-func event_loop(window: std::window::Win): Void! {
-    let running: Bool = true;
-    while running {
-        let pending: Bool = true;
-        let ev: std::window::Event = std::window::poll_events() catch |e| {
-            if e == std::window::ERR_NO_EVENT {
-                pending = false;
-            }
-            // Placeholder value; discarded whenever `pending` is false.
-            return std::window::Event {
-                window: window,
-                kind: std::window::EventKind.Close,
-            };
-        };
-        if pending {
-            match ev.kind {
-                case std::window::EventKind.Close {
-                    running = false;
-                }
-                else {
-                    pass;
-                }
-            }
-        }
-    }
-}
-```
-
-#### `std::window::wait_events`
-
-Signature: `std::window::wait_events() -> Event!`
-
-Blocks until an event is available and returns it.
-
-Parameters: none.
-
-Returns: the next event.
-
-Errors: `std::window::ERR_NO_WINDOWS` is returned if no windows are open.
-
-Example: the following function waits for an event:
-
-```
-func wait_for_event(): std::window::Event! {
-    return try std::window::wait_events();
+func show_blue(ctx: std::graphics::GraphicsContext): Void! {
+    let w = try std::window::create("Demo", 640, 480);
+    defer std::window::destroy(w);
+    try std::window::fill(w, 0, 0, 255);
+    try std::window::show(w);
+    try std::window::present(w, ctx);
 }
 ```
 
 ## User Input
 
-The `std::input` module provides functions for querying the state of the keyboard and the mouse.
-
-### Functions
-
-#### `std::input::is_key_down`
-
-Signature: `std::input::is_key_down(window: Win, key: Key) -> Bool`
-
-Returns `true` if the given key is currently pressed while the window has focus.
-
-Parameters: `window` is the window; `key` is the key to test.
-
-Returns: `true` if the key is pressed.
-
-Example: the following function checks whether the space bar is held:
-
-```
-func is_jumping(window: std::window::Win): Bool {
-    return std::input::is_key_down(window, std::window::Key_Space);
-}
-```
-
-#### `std::input::is_mouse_button_down`
-
-Signature: `std::input::is_mouse_button_down(window: Win, button: MouseButton) -> Bool`
-
-Returns `true` if the given mouse button is currently pressed.
-
-Parameters: `window` is the window; `button` is the button to test.
-
-Returns: `true` if the button is pressed.
-
-Example: the following function checks whether the left mouse button is held:
-
-```
-func is_firing(window: std::window::Win): Bool {
-    return std::input::is_mouse_button_down(window, std::window::Left);
-}
-```
-
-#### `std::input::get_mouse_position`
-
-Signature: `std::input::get_mouse_position(window: Win) -> (Int32, Int32)`
-
-Returns the current position of the mouse relative to the window.
-
-Parameters: `window` is the window.
-
-Returns: a tuple containing the `x` and `y` coordinates.
-
-Example: the following function retrieves the mouse position:
-
-```
-func mouse_xy(window: std::window::Win): Void! {
-    let (x, y) = std::input::get_mouse_position(window);
-    try std::inout::println("Mouse: ({x}, {y})");
-}
-```
-
-#### `std::input::set_mouse_position`
-
-Signature: `std::input::set_mouse_position(window: Win, x: Int32, y: Int32) -> Void!`
-
-Moves the mouse cursor to the given position relative to the window.
-
-Parameters: `window` is the window; `x` and `y` are the new coordinates.
-
-Returns: a `Void` value on success.
-
-Errors: `std::input::ERR_INVALID_WINDOW` is returned if the handle is not valid.
-
-Example: the following function centres the cursor:
-
-```
-func centre_cursor(window: std::window::Win): Void! {
-    return try std::input::set_mouse_position(window, 400, 300);
-}
-```
-
-#### `std::input::set_cursor_visible`
-
-Signature: `std::input::set_cursor_visible(window: Win, visible: Bool) -> Void!`
-
-Shows or hides the mouse cursor when it is over the window.
-
-Parameters: `window` is the window; `visible` indicates whether the cursor should be visible.
-
-Returns: a `Void` value on success.
-
-Errors: `std::input::ERR_INVALID_WINDOW` is returned if the handle is not valid.
-
-Example: the following function hides the cursor:
-
-```
-func hide_cursor(window: std::window::Win): Void! {
-    return try std::input::set_cursor_visible(window, false);
-}
-```
-
-## Graphics
-
-The `std::graphics` module provides an interface for rendering two- and three-dimensional graphics. The module abstracts over the underlying graphics API, so the same program can be compiled for different backends.
+The `std::input` module reads the Linux event device interface (`/dev/input/eventN`): every keyboard, mouse, and gamepad reports its activity as a stream of fixed-size event records, so one module serves them all. The record is 24 bytes: a 16-byte timestamp this module skips, then a 16-bit event type, a 16-bit code identifying the key or axis, and a 32-bit signed value (pressed versus released, movement delta, wheel steps).
 
 ### Types
 
-The module defines opaque types for the context and for the resources that the context manages.
-
 ```
-comptime GraphicsContext = &ContextHandle;
-comptime Buffer = &BufferHandle;
-comptime Shader = &ShaderHandle;
-comptime Pipeline = &PipelineHandle;
-comptime Texture = &TextureHandle;
-comptime Sampler = &SamplerHandle;
-comptime Mesh = &MeshHandle;
-```
-
-### Enumerations
-
-The module defines enumerations for buffer usage, index type, primitive topology, pixel format, and shader stage.
-
-- `BufferUsage` contains `Static`, `Dynamic`, and `Stream`.
-- `IndexType` contains `UInt16` and `UInt32`.
-- `PrimitiveTopology` contains `Triangles`, `TriangleStrip`, `Lines`, and `Points`.
-- `PixelFormat` contains `RGBA8`, `RGB8`, `Depth24Stencil8`, and others.
-- `ShaderStage` contains `Vertex`, `Fragment`, and `Compute`.
-
-### Vertex Layout Types
-
-```
-comptime VertexAttribute = Struct {
-    location: UInt32,
-    format: PixelFormat,
-    offset: UInt32,
-};
-
-comptime VertexLayout = Struct {
-    attributes: VertexAttribute[],
-    stride: UInt32,
+comptime Event = Struct {
+    type: UInt16,
+    code: UInt16,
+    value: Int32,
 };
 ```
 
-The `VertexAttribute` type describes a single attribute of a vertex, and the `VertexLayout` type describes the arrangement of all attributes.
+### Constants
 
-### State Types
+The most common kernel event codes, mirrored so callers rarely need the kernel headers: `EV_KEY` (1), `EV_REL` (2), `KEY_ESC` (1), `KEY_ENTER` (28), `KEY_SPACE` (57), `KEY_LEFT` (105), `KEY_RIGHT` (106), `KEY_UP` (103), `KEY_DOWN` (108). The full set lives in the kernel's input-event-code header.
+
+### Functions
+
+#### `std::input::open_device`
+
+Signature: `std::input::open_device(path: Char[]) -> UInt64!`
+
+Opens the event device at `path` for reading, non-blocking, and returns its descriptor.
+
+Errors: `std::input::ERR_NO_DEVICE` (19) is returned when the device cannot be opened.
+
+#### `std::input::close_device`
+
+Signature: `std::input::close_device(fd: UInt64) -> Void!`
+
+Closes a descriptor returned by `open_device`.
+
+#### `std::input::poll_event`
+
+Signature: `std::input::poll_event(fd: UInt64, ev: &Event) -> Bool!`
+
+Reads one event without blocking. Returns `true` and fills `ev` when an event was pending; returns `false` when the queue is empty. Read errors other than an empty queue propagate.
+
+Example: the following function drains the pending events:
 
 ```
-comptime RasterizerState = Struct {
-    cull_mode: CullMode,
-    front_face: FrontFace,
-};
-
-comptime DepthState = Struct {
-    depth_test: Bool,
-    depth_write: Bool,
-    depth_func: CompareFunc,
-};
-
-comptime BlendState = Struct {
-    enabled: Bool,
-    src_factor: BlendFactor,
-    dst_factor: BlendFactor,
-};
+func drain(fd: UInt64): Void! {
+    let ev: std::input::Event;
+    while try std::input::poll_event(fd, &ev) {
+        if ev.type == std::input::EV_KEY and ev.value == 1 {
+            try std::inout::println("Key pressed");
+        }
+    }
+}
 ```
 
-The state types describe the configuration of the graphics pipeline.
+#### `std::input::wait_event`
+
+Signature: `std::input::wait_event(fd: UInt64, ev: &Event, timeout_ns: UInt64) -> Bool!`
+
+Waits up to `timeout_ns` for one event, filling `ev` and returning `true` when one arrives; returns `false` on timeout. The deadline is measured on the monotonic clock, checking with a one-millisecond cadence.
+
+## Graphics
+
+The `std::graphics` module renders directly into the Linux console framebuffer (`/dev/fb0`): the kernel exposes the video memory as a mmap-able character device, so drawing is writing pixels into mapped memory. The module opens the device, learns the screen geometry and pixel layout through the `fb_var_screeninfo` and `fb_fix_screeninfo` ioctls, maps the memory, and from then on every drawing call is plain pointer arithmetic. Only 32-bit packed pixels (one byte each of blue, green, red, and an ignored pad byte) are served.
+
+### Types
+
+```
+comptime GraphicsContext = Struct {
+    fb: &Void,
+    width: UInt64,
+    height: UInt64,
+    pitch: UInt64,
+    fd: UInt64,
+    map_len: UInt64,
+};
+```
 
 ### Functions
 
 #### `std::graphics::create_context`
 
-Signature: `std::graphics::create_context(window: Win) -> GraphicsContext!`
+Signature: `std::graphics::create_context() -> GraphicsContext!`
 
-Creates a graphics context for the given window.
+Opens `/dev/fb0`, reads the screen geometry, and maps the video memory.
 
-Parameters: `window` is the window.
+Returns: the mapped context.
 
-Returns: the new context.
-
-Errors: `std::graphics::ERR_NO_DEVICE` is returned if no graphics device is available.
+Errors: `std::graphics::ERR_NO_DEVICE` (19) is returned when no framebuffer exists, the ioctls fail, or the pixel depth is not 32 bits.
 
 Example: the following function creates a context:
 
 ```
-func make_context(window: std::window::Win): std::graphics::GraphicsContext! {
-    return try std::graphics::create_context(window);
+func make_context(): std::graphics::GraphicsContext! {
+    return try std::graphics::create_context();
 }
 ```
 
 #### `std::graphics::destroy_context`
 
-Signature: `std::graphics::destroy_context(ctx: GraphicsContext) -> Void!`
+Signature: `std::graphics::destroy_context(ctx: &GraphicsContext) -> Void!`
 
-Destroys the context and releases its resources.
+Unmaps the video memory and closes the device.
 
-Parameters: `ctx` is the context.
+#### `std::graphics::put_pixel`
 
-Returns: a `Void` value on success.
+Signature: `std::graphics::put_pixel(ctx: GraphicsContext, x: UInt64, y: UInt64, r: Char, g: Char, b: Char) -> Void!`
 
-Errors: `std::graphics::ERR_INVALID_CONTEXT` is returned if the handle is not valid.
+Sets the pixel at `(x, y)` to the given color. Drawing calls silently clip at the screen edges.
 
-Example: the following function destroys a context:
+#### `std::graphics::fill_rect`
 
-```
-func free_context(ctx: std::graphics::GraphicsContext): Void! {
-    return try std::graphics::destroy_context(ctx);
-}
-```
+Signature: `std::graphics::fill_rect(ctx: GraphicsContext, x: UInt64, y: UInt64, w: UInt64, h: UInt64, r: Char, g: Char, b: Char) -> Void!`
 
-#### `std::graphics::create_buffer`
+Fills the rectangle from `(x, y)` with the given size and color, clipped to the screen.
 
-Signature: `std::graphics::create_buffer(ctx: GraphicsContext, size: Int32, usage: BufferUsage) -> Buffer!`
+#### `std::graphics::draw_line`
 
-Creates a GPU buffer of the given size and usage.
+Signature: `std::graphics::draw_line(ctx: GraphicsContext, x0: UInt64, y0: UInt64, x1: UInt64, y1: UInt64, r: Char, g: Char, b: Char) -> Void!`
 
-Parameters: `ctx` is the context; `size` is the size in bytes; `usage` is the intended usage.
+Draws a straight line from `(x0, y0)` to `(x1, y1)` by Bresenham's algorithm.
 
-Returns: the new buffer.
+#### `std::graphics::clear`
 
-Errors: `std::graphics::ERR_ALLOC` is returned if the buffer cannot be created.
+Signature: `std::graphics::clear(ctx: GraphicsContext, r: Char, g: Char, b: Char) -> Void!`
 
-Example: the following function creates a vertex buffer:
+Fills the whole screen with the given color.
+
+Example: the following function draws a red diagonal:
 
 ```
-func make_vbuf(ctx: std::graphics::GraphicsContext, n: Int32): std::graphics::Buffer! {
-    return try std::graphics::create_buffer(ctx, n, std::graphics::Static);
-}
-```
-
-#### `std::graphics::write_buffer`
-
-Signature: `std::graphics::write_buffer(ctx: GraphicsContext, buffer: Buffer, offset: Int32, data: &Char, size: Int32) -> Void!`
-
-Uploads data to the buffer at the given offset.
-
-Parameters: `ctx` is the context; `buffer` is the buffer; `offset` is the offset; `data` is the source; `size` is the number of bytes.
-
-Returns: a `Void` value on success.
-
-Errors: `std::graphics::ERR_INVALID_BUFFER` is returned if the buffer is not valid.
-
-Example: the following function uploads vertex data:
-
-```
-func upload(ctx: std::graphics::GraphicsContext, buf: std::graphics::Buffer, data: &Char, n: Int32): Void! {
-    return try std::graphics::write_buffer(ctx, buf, 0, data, n);
-}
-```
-
-#### `std::graphics::map_buffer`
-
-Signature: `std::graphics::map_buffer(ctx: GraphicsContext, buffer: Buffer) -> &Char!`
-
-Maps the buffer for CPU access and returns a pointer to the mapped memory.
-
-Parameters: `ctx` is the context; `buffer` is the buffer.
-
-Returns: a pointer to the mapped memory.
-
-Errors: `std::graphics::ERR_INVALID_BUFFER` is returned if the buffer is not valid.
-
-Example: the following function maps a buffer:
-
-```
-func map(ctx: std::graphics::GraphicsContext, buf: std::graphics::Buffer): &Char! {
-    return try std::graphics::map_buffer(ctx, buf);
-}
-```
-
-#### `std::graphics::unmap_buffer`
-
-Signature: `std::graphics::unmap_buffer(ctx: GraphicsContext, buffer: Buffer) -> Void!`
-
-Unmaps the buffer after it has been mapped.
-
-Parameters: `ctx` is the context; `buffer` is the buffer.
-
-Returns: a `Void` value on success.
-
-Errors: `std::graphics::ERR_INVALID_BUFFER` is returned if the buffer is not valid.
-
-Example: the following function unmaps a buffer:
-
-```
-func unmap(ctx: std::graphics::GraphicsContext, buf: std::graphics::Buffer): Void! {
-    return try std::graphics::unmap_buffer(ctx, buf);
-}
-```
-
-#### `std::graphics::destroy_buffer`
-
-Signature: `std::graphics::destroy_buffer(ctx: GraphicsContext, buffer: Buffer) -> Void!`
-
-Destroys the buffer and releases its resources.
-
-Parameters: `ctx` is the context; `buffer` is the buffer.
-
-Returns: a `Void` value on success.
-
-Errors: `std::graphics::ERR_INVALID_BUFFER` is returned if the buffer is not valid.
-
-Example: the following function destroys a buffer:
-
-```
-func free_buffer(ctx: std::graphics::GraphicsContext, buf: std::graphics::Buffer): Void! {
-    return try std::graphics::destroy_buffer(ctx, buf);
-}
-```
-
-#### `std::graphics::create_index_buffer`
-
-Signature: `std::graphics::create_index_buffer(ctx: GraphicsContext, size: Int32, usage: BufferUsage, index_type: IndexType) -> Buffer!`
-
-Creates an index buffer with the given index type.
-
-Parameters: `ctx` is the context; `size` is the size in bytes; `usage` is the intended usage; `index_type` is the type of the indices.
-
-Returns: the new buffer.
-
-Errors: `std::graphics::ERR_ALLOC` is returned if the buffer cannot be created.
-
-Example: the following function creates a 16-bit index buffer:
-
-```
-func make_ibuf(ctx: std::graphics::GraphicsContext, n: Int32): std::graphics::Buffer! {
-    return try std::graphics::create_index_buffer(
-        ctx, n, std::graphics::Static, std::graphics::UInt16
-    );
-}
-```
-
-#### `std::graphics::create_shader`
-
-Signature: `std::graphics::create_shader(ctx: GraphicsContext, stage: ShaderStage, source: Char[]) -> Shader!`
-
-Compiles a shader from the given source code.
-
-Parameters: `ctx` is the context; `stage` is the shader stage; `source` is the source code.
-
-Returns: the compiled shader.
-
-Errors: `std::graphics::ERR_COMPILE` is returned if the source cannot be compiled.
-
-Example: the following function compiles a vertex shader:
-
-```
-func make_vertex_shader(ctx: std::graphics::GraphicsContext, src: Char[]): std::graphics::Shader! {
-    return try std::graphics::create_shader(ctx, std::graphics::Vertex, src);
-}
-```
-
-#### `std::graphics::destroy_shader`
-
-Signature: `std::graphics::destroy_shader(ctx: GraphicsContext, shader: Shader) -> Void!`
-
-Destroys the shader.
-
-Parameters: `ctx` is the context; `shader` is the shader.
-
-Returns: a `Void` value on success.
-
-Errors: `std::graphics::ERR_INVALID_SHADER` is returned if the shader is not valid.
-
-Example: the following function destroys a shader:
-
-```
-func free_shader(ctx: std::graphics::GraphicsContext, s: std::graphics::Shader): Void! {
-    return try std::graphics::destroy_shader(ctx, s);
-}
-```
-
-#### `std::graphics::create_pipeline`
-
-Signature: `std::graphics::create_pipeline(ctx: GraphicsContext, vertex_shader: Shader, fragment_shader: Shader, vertex_layout: &VertexLayout, topology: PrimitiveTopology, rasterizer_state: RasterizerState, depth_state: DepthState, blend_state: BlendState) -> Pipeline!`
-
-Creates a render pipeline from the given shaders and state.
-
-Parameters: `ctx` is the context; `vertex_shader` and `fragment_shader` are the shaders; `vertex_layout` describes the vertex attributes; `topology` is the primitive topology; `rasterizer_state`, `depth_state`, and `blend_state` describe the state.
-
-Returns: the new pipeline.
-
-Errors: `std::graphics::ERR_PIPELINE` is returned if the pipeline cannot be created.
-
-Example: the following function creates a pipeline:
-
-```
-func make_pipeline(
-    ctx: std::graphics::GraphicsContext,
-    vs: std::graphics::Shader,
-    fs: std::graphics::Shader,
-    layout: &std::graphics::VertexLayout
-): std::graphics::Pipeline! {
-    let rasterizer = std::graphics::RasterizerState {
-        cull_mode: std::graphics::Back,
-        front_face: std::graphics::CCW,
-    };
-    let depth = std::graphics::DepthState {
-        depth_test: true,
-        depth_write: true,
-        depth_func: std::graphics::Less,
-    };
-    let blend = std::graphics::BlendState { enabled: false };
-    return try std::graphics::create_pipeline(
-        ctx, vs, fs, layout, std::graphics::Triangles, rasterizer, depth, blend
-    );
-}
-```
-
-#### `std::graphics::destroy_pipeline`
-
-Signature: `std::graphics::destroy_pipeline(ctx: GraphicsContext, pipeline: Pipeline) -> Void!`
-
-Destroys the pipeline.
-
-Parameters: `ctx` is the context; `pipeline` is the pipeline.
-
-Returns: a `Void` value on success.
-
-Errors: `std::graphics::ERR_INVALID_PIPELINE` is returned if the pipeline is not valid.
-
-Example: the following function destroys a pipeline:
-
-```
-func free_pipeline(ctx: std::graphics::GraphicsContext, p: std::graphics::Pipeline): Void! {
-    return try std::graphics::destroy_pipeline(ctx, p);
-}
-```
-
-#### `std::graphics::create_texture`
-
-Signature: `std::graphics::create_texture(ctx: GraphicsContext, width: Int32, height: Int32, format: PixelFormat, data: &Char) -> Texture!`
-
-Creates a texture with the given dimensions and format from the given pixel data.
-
-Parameters: `ctx` is the context; `width` and `height` are the dimensions; `format` is the pixel format; `data` is the pixel data.
-
-Returns: the new texture.
-
-Errors: `std::graphics::ERR_ALLOC` is returned if the texture cannot be created.
-
-Example: the following function creates a texture:
-
-```
-func make_texture(
-    ctx: std::graphics::GraphicsContext,
-    w: Int32,
-    h: Int32,
-    data: &Char
-): std::graphics::Texture! {
-    return try std::graphics::create_texture(
-        ctx, w, h, std::graphics::RGBA8, data
-    );
-}
-```
-
-#### `std::graphics::create_texture_from_image`
-
-Signature: `std::graphics::create_texture_from_image(ctx: GraphicsContext, image: &Image) -> Texture!`
-
-Creates a texture from an image.
-
-Parameters: `ctx` is the context; `image` is the image.
-
-Returns: the new texture.
-
-Errors: `std::graphics::ERR_ALLOC` is returned if the texture cannot be created.
-
-Example: the following function creates a texture from an image:
-
-```
-func texture_from(ctx: std::graphics::GraphicsContext, img: &std::image::Image): std::graphics::Texture! {
-    return try std::graphics::create_texture_from_image(ctx, img);
-}
-```
-
-#### `std::graphics::destroy_texture`
-
-Signature: `std::graphics::destroy_texture(ctx: GraphicsContext, texture: Texture) -> Void!`
-
-Destroys the texture.
-
-Parameters: `ctx` is the context; `texture` is the texture.
-
-Returns: a `Void` value on success.
-
-Errors: `std::graphics::ERR_INVALID_TEXTURE` is returned if the texture is not valid.
-
-Example: the following function destroys a texture:
-
-```
-func free_texture(ctx: std::graphics::GraphicsContext, t: std::graphics::Texture): Void! {
-    return try std::graphics::destroy_texture(ctx, t);
-}
-```
-
-#### `std::graphics::create_sampler`
-
-Signature: `std::graphics::create_sampler(ctx: GraphicsContext, min_filter: Filter, mag_filter: Filter, wrap_u: Wrap, wrap_v: Wrap) -> Sampler!`
-
-Creates a sampler with the given filtering and wrapping modes.
-
-Parameters: `ctx` is the context; `min_filter` and `mag_filter` are the filtering modes; `wrap_u` and `wrap_v` are the wrapping modes.
-
-Returns: the new sampler.
-
-Errors: `std::graphics::ERR_ALLOC` is returned if the sampler cannot be created.
-
-Example: the following function creates a sampler:
-
-```
-func make_sampler(ctx: std::graphics::GraphicsContext): std::graphics::Sampler! {
-    return try std::graphics::create_sampler(
-        ctx,
-        std::graphics::Linear,
-        std::graphics::Linear,
-        std::graphics::ClampToEdge,
-        std::graphics::ClampToEdge
-    );
-}
-```
-
-#### `std::graphics::destroy_sampler`
-
-Signature: `std::graphics::destroy_sampler(ctx: GraphicsContext, sampler: Sampler) -> Void!`
-
-Destroys the sampler.
-
-Parameters: `ctx` is the context; `sampler` is the sampler.
-
-Returns: a `Void` value on success.
-
-Errors: `std::graphics::ERR_INVALID_SAMPLER` is returned if the sampler is not valid.
-
-Example: the following function destroys a sampler:
-
-```
-func free_sampler(ctx: std::graphics::GraphicsContext, s: std::graphics::Sampler): Void! {
-    return try std::graphics::destroy_sampler(ctx, s);
-}
-```
-
-#### `std::graphics::set_uniform`
-
-Signature: `std::graphics::set_uniform(ctx: GraphicsContext, pipeline: Pipeline, name: Char[], value: &Char) -> Void!`
-
-Sets the value of a uniform variable in the pipeline. The `value` parameter is a pointer to the raw bytes of the value to upload; the size and layout of the value are determined by the uniform's declared type in the shader, which the caller must ensure matches the bytes supplied. The pointer representation is used because the language does not have a universal runtime type that could carry an arbitrary uniform value, and because graphics APIs traditionally receive uniforms as a pointer plus an implied size derived from the shader's declaration.
-
-Parameters: `ctx` is the context; `pipeline` is the pipeline; `name` is the name of the uniform; `value` is a pointer to the raw bytes of the new value.
-
-Returns: a `Void` value on success.
-
-Errors: `std::graphics::ERR_INVALID_UNIFORM` is returned if the uniform does not exist.
-
-Example: the following function sets a matrix uniform:
-
-```
-func set_mvp(ctx: std::graphics::GraphicsContext, p: std::graphics::Pipeline, m: &std::math::Mat4): Void! {
-    return try std::graphics::set_uniform(ctx, p, "modelViewProj", m as &Char);
-}
-```
-
-#### `std::graphics::set_viewport`
-
-Signature: `std::graphics::set_viewport(ctx: GraphicsContext, x: Int32, y: Int32, width: Int32, height: Int32) -> Void!`
-
-Sets the viewport.
-
-Parameters: `ctx` is the context; `x` and `y` are the position; `width` and `height` are the dimensions.
-
-Returns: a `Void` value on success.
-
-Errors: `std::graphics::ERR_INVALID_CONTEXT` is returned if the context is not valid.
-
-Example: the following function sets the viewport:
-
-```
-func full_viewport(ctx: std::graphics::GraphicsContext): Void! {
-    return try std::graphics::set_viewport(ctx, 0, 0, 800, 600);
-}
-```
-
-#### `std::graphics::clear_color`
-
-Signature: `std::graphics::clear_color(ctx: GraphicsContext, r: Real32, g: Real32, b: Real32, a: Real32) -> Void!`
-
-Clears the colour buffer to the given colour.
-
-Parameters: `ctx` is the context; `r`, `g`, `b`, and `a` are the colour components.
-
-Returns: a `Void` value on success.
-
-Errors: `std::graphics::ERR_INVALID_CONTEXT` is returned if the context is not valid.
-
-Example: the following function clears the screen to a shade of blue:
-
-```
-func clear_blue(ctx: std::graphics::GraphicsContext): Void! {
-    return try std::graphics::clear_color(ctx, 0.2, 0.3, 0.8, 1.0);
-}
-```
-
-#### `std::graphics::clear_depth`
-
-Signature: `std::graphics::clear_depth(ctx: GraphicsContext, depth: Real32) -> Void!`
-
-Clears the depth buffer to the given value.
-
-Parameters: `ctx` is the context; `depth` is the depth value.
-
-Returns: a `Void` value on success.
-
-Errors: `std::graphics::ERR_INVALID_CONTEXT` is returned if the context is not valid.
-
-Example: the following function clears the depth buffer:
-
-```
-func reset_depth(ctx: std::graphics::GraphicsContext): Void! {
-    return try std::graphics::clear_depth(ctx, 1.0);
-}
-```
-
-#### `std::graphics::create_mesh`
-
-Signature: `std::graphics::create_mesh(ctx: GraphicsContext, vertex_buffer: Buffer, index_buffer: Buffer, index_count: Int32) -> Mesh!`
-
-Creates a mesh from the given buffers.
-
-Parameters: `ctx` is the context; `vertex_buffer` and `index_buffer` are the buffers; `index_count` is the number of indices.
-
-Returns: the new mesh.
-
-Errors: `std::graphics::ERR_ALLOC` is returned if the mesh cannot be created.
-
-Example: the following function creates a mesh:
-
-```
-func make_mesh(
-    ctx: std::graphics::GraphicsContext,
-    vb: std::graphics::Buffer,
-    ib: std::graphics::Buffer,
-    n: Int32
-): std::graphics::Mesh! {
-    return try std::graphics::create_mesh(ctx, vb, ib, n);
-}
-```
-
-#### `std::graphics::destroy_mesh`
-
-Signature: `std::graphics::destroy_mesh(ctx: GraphicsContext, mesh: Mesh) -> Void!`
-
-Destroys the mesh.
-
-Parameters: `ctx` is the context; `mesh` is the mesh.
-
-Returns: a `Void` value on success.
-
-Errors: `std::graphics::ERR_INVALID_MESH` is returned if the mesh is not valid.
-
-Example: the following function destroys a mesh:
-
-```
-func free_mesh(ctx: std::graphics::GraphicsContext, m: std::graphics::Mesh): Void! {
-    return try std::graphics::destroy_mesh(ctx, m);
-}
-```
-
-#### `std::graphics::draw`
-
-Signature: `std::graphics::draw(ctx: GraphicsContext, mesh: Mesh, pipeline: Pipeline) -> Void!`
-
-Draws the mesh using the given pipeline.
-
-Parameters: `ctx` is the context; `mesh` is the mesh; `pipeline` is the pipeline.
-
-Returns: a `Void` value on success.
-
-Errors: `std::graphics::ERR_INVALID_MESH` is returned if the mesh is not valid.
-
-Example: the following function draws a mesh:
-
-```
-func render(ctx: std::graphics::GraphicsContext, m: std::graphics::Mesh, p: std::graphics::Pipeline): Void! {
-    return try std::graphics::draw(ctx, m, p);
-}
-```
-
-#### `std::graphics::present`
-
-Signature: `std::graphics::present(ctx: GraphicsContext) -> Void!`
-
-Presents the rendered image on the screen by swapping the buffers.
-
-Parameters: `ctx` is the context.
-
-Returns: a `Void` value on success.
-
-Errors: `std::graphics::ERR_INVALID_CONTEXT` is returned if the context is not valid.
-
-Example: the following function presents the frame:
-
-```
-func flip(ctx: std::graphics::GraphicsContext): Void! {
-    return try std::graphics::present(ctx);
+func draw(ctx: std::graphics::GraphicsContext): Void! {
+    try std::graphics::clear(ctx, 0, 0, 0);
+    try std::graphics::draw_line(ctx, 0, 0, ctx.width - 1, ctx.height - 1, 255, 0, 0);
 }
 ```
 
 ## Images
 
-The `std::image` module provides functions for loading, creating, manipulating, and saving images.
+The `std::image` module creates, loads, and saves pixel images. The file format is BMP: uncompressed 24- and 32-bit on load, 24-bit on save — the uncompressed baseline a syscall-only library can parse exactly. Loaded images are normalized to the module's RGBA8 layout. Pixel data is owned by the `Image` value: every constructor allocates it, `destroy` releases it.
 
 ### Types
 
 ```
 comptime Image = Struct {
-    width: Int32,
-    height: Int32,
-    format: PixelFormat,
-    data: &Char,
+    width: UInt64,
+    height: UInt64,
+    format: UInt32,
+    data: Char[],
 };
 ```
 
-The `Image` type describes an image. The `format` field identifies the pixel format, and the `data` field points to the pixel data.
-
-The module uses the `PixelFormat` enumeration, which contains values such as `RGBA8`, `RGB8`, and `Grayscale8`.
+Formats: `RGBA8` (4 bytes per pixel, the canonical layout), `RGB8` (3 bytes), and `GRAYSCALE8` (1 byte).
 
 ### Functions
+
+#### `std::image::create`
+
+Signature: `std::image::create(width: UInt64, height: UInt64, format: UInt32) -> Image!`
+
+Creates a blank image with every pixel zeroed.
+
+Errors: the allocator's error (12) is returned when the allocation fails.
+
+#### `std::image::create_from_data`
+
+Signature: `std::image::create_from_data(width: UInt64, height: UInt64, format: UInt32, data: Char[]) -> Image!`
+
+Creates an image from existing pixel data, copying `width * height * pixel-size` bytes.
 
 #### `std::image::load`
 
 Signature: `std::image::load(path: Char[]) -> Image!`
 
-Loads an image from the file at the given path. The format is determined by the file's extension.
+Loads a 24- or 32-bit uncompressed BMP from `path` and returns it as an RGBA8 image. The 14-byte file header gives the pixel-data offset; the 40-byte info header gives width, signed height (negative means top-down rows), the bit count, and the compression field, which must be zero. Rows are padded to four bytes and stored blue-green-red; alpha is ignored on 32-bit input and set to 255 for 24-bit.
 
-Parameters: `path` is the path to the image file.
-
-Returns: the loaded image.
-
-Errors: `std::image::ERR_NOT_FOUND` is returned if the file does not exist. `std::image::ERR_UNSUPPORTED_FORMAT` is returned if the format is not recognised.
+Errors: `std::image::ERR_NOT_FOUND` (2) is returned when the file cannot be opened; `std::image::ERR_UNSUPPORTED_FORMAT` (22) for any other format violation.
 
 Example: the following function loads an image:
 
@@ -4802,15 +5079,9 @@ func load_image(path: Char[]): std::image::Image! {
 
 #### `std::image::save`
 
-Signature: `std::image::save(image: &Image, path: Char[]) -> Void!`
+Signature: `std::image::save(img: &Image, path: Char[]) -> Void!`
 
-Saves the image to the file at the given path. The format is determined by the file's extension.
-
-Parameters: `image` is the image to save; `path` is the path.
-
-Returns: a `Void` value on success.
-
-Errors: `std::image::ERR_UNSUPPORTED_FORMAT` is returned if the format is not recognised.
+Saves `img` as a 24-bit BMP at `path`; RGBA8 and RGB8 sources are converted, alpha dropped. Other formats report `ERR_UNSUPPORTED_FORMAT` (22).
 
 Example: the following function saves an image:
 
@@ -4820,139 +5091,30 @@ func save_image(img: &std::image::Image, path: Char[]): Void! {
 }
 ```
 
-#### `std::image::create`
-
-Signature: `std::image::create(width: Int32, height: Int32, format: PixelFormat) -> Image!`
-
-Creates a blank image with uninitialised pixel data.
-
-Parameters: `width` and `height` are the dimensions; `format` is the pixel format.
-
-Returns: the new image.
-
-Errors: `std::image::ERR_ALLOC` is returned if the image cannot be created.
-
-Example: the following function creates a blank image:
-
-```
-func blank(w: Int32, h: Int32): std::image::Image! {
-    return try std::image::create(w, h, std::image::RGBA8);
-}
-```
-
-#### `std::image::create_from_data`
-
-Signature: `std::image::create_from_data(width: Int32, height: Int32, format: PixelFormat, data: &Char) -> Image!`
-
-Creates an image from existing pixel data. The data is copied into the image.
-
-Parameters: `width` and `height` are the dimensions; `format` is the pixel format; `data` is the pixel data.
-
-Returns: the new image.
-
-Errors: `std::image::ERR_ALLOC` is returned if the image cannot be created.
-
-Example: the following function creates an image from a buffer:
-
-```
-func from_buffer(w: Int32, h: Int32, data: &Char): std::image::Image! {
-    return try std::image::create_from_data(w, h, std::image::RGBA8, data);
-}
-```
-
-#### `std::image::get_pixel`
-
-Signature: `std::image::get_pixel(image: &Image, x: Int32, y: Int32) -> (UInt8, UInt8, UInt8, UInt8)!`
-
-Returns the colour of the pixel at the given coordinates as a tuple of red, green, blue, and alpha components. If the image's format does not include an alpha channel, the alpha component is 255.
-
-Parameters: `image` is the image; `x` and `y` are the coordinates.
-
-Returns: the RGBA tuple.
-
-Errors: `std::image::ERR_OUT_OF_BOUNDS` is returned if the coordinates are outside the image.
-
-Example: the following function reads a pixel:
-
-```
-func pixel_at(img: &std::image::Image, x: Int32, y: Int32): Void! {
-    let (r, g, b, a) = try std::image::get_pixel(img, x, y);
-    try std::inout::println("RGBA: ({r}, {g}, {b}, {a})");
-}
-```
-
-#### `std::image::set_pixel`
-
-Signature: `std::image::set_pixel(image: &Image, x: Int32, y: Int32, r: UInt8, g: UInt8, b: UInt8, a: UInt8) -> Void!`
-
-Sets the colour of the pixel at the given coordinates.
-
-Parameters: `image` is the image; `x` and `y` are the coordinates; `r`, `g`, `b`, and `a` are the colour components.
-
-Returns: a `Void` value on success.
-
-Errors: `std::image::ERR_OUT_OF_BOUNDS` is returned if the coordinates are outside the image. `std::image::ERR_UNSUPPORTED_FORMAT` is returned if the image's format does not support the operation.
-
-Example: the following function sets a pixel to red:
-
-```
-func set_red(img: &std::image::Image, x: Int32, y: Int32): Void! {
-    return try std::image::set_pixel(img, x, y, 255, 0, 0, 255);
-}
-```
-
-#### `std::image::resize`
-
-Signature: `std::image::resize(image: &Image, new_width: Int32, new_height: Int32) -> Image!`
-
-Returns a resized copy of the image. The resampling method is chosen by the implementation.
-
-Parameters: `image` is the image to resize; `new_width` and `new_height` are the new dimensions.
-
-Returns: the resized image.
-
-Errors: `std::image::ERR_ALLOC` is returned if the new image cannot be created.
-
-Example: the following function resizes an image:
-
-```
-func shrink(img: &std::image::Image): std::image::Image! {
-    return try std::image::resize(img, 320, 240);
-}
-```
-
 #### `std::image::destroy`
 
-Signature: `std::image::destroy(image: &Image) -> Void!`
+Signature: `std::image::destroy(img: &Image) -> Void`
 
-Releases the pixel data of the image.
-
-Parameters: `image` is the image.
-
-Returns: a `Void` value on success.
-
-Errors: `std::image::ERR_INVALID_IMAGE` is returned if the image is not valid.
-
-Example: the following function destroys an image:
-
-```
-func free_image(img: &std::image::Image): Void! {
-    return try std::image::destroy(img);
-}
-```
+Releases the pixel buffer and resets the value; it must not be used afterwards.
 
 ## Audio
 
-The `std::audio` module provides functions for opening an audio output device and for playing back audio data.
+The `std::audio` module uses the Linux OSS-compatible `/dev/dsp` playback interface. The device accepts a stream of interleaved samples; the module negotiates sample format, rate, and channel count before playback. Stream parameters are negotiated with three ioctls — sample format, sample rate, channel count — and each negotiation is verified, reporting `ERR_UNSUPPORTED_FORMAT` when the hardware refused the requested value.
 
 ### Types
 
 ```
-comptime AudioDevice = &DeviceHandle;
-comptime AudioStream = &StreamHandle;
-```
+comptime AudioDevice = Struct {
+    fd: UInt64,
+};
 
-The types of this module are opaque handles that refer to resources managed by the audio subsystem.
+comptime AudioStream = Struct {
+    fd: UInt64,
+    rate: UInt32,
+    channels: UInt32,
+    format: UInt32,
+};
+```
 
 ### Constants
 
@@ -4967,53 +5129,25 @@ The types of this module are opaque handles that refer to resources managed by t
 
 Signature: `std::audio::open_device() -> AudioDevice!`
 
-Opens the default audio output device.
+Opens the default output device `/dev/dsp`.
 
-Parameters: none.
-
-Returns: a handle to the device.
-
-Errors: `std::audio::ERR_NO_DEVICE` is returned if no audio device is available.
-
-Example: the following function opens the audio device:
-
-```
-func init_audio(): std::audio::AudioDevice! {
-    return try std::audio::open_device();
-}
-```
+Errors: `std::audio::ERR_NO_DEVICE` (19) is returned if no audio device is available.
 
 #### `std::audio::close_device`
 
 Signature: `std::audio::close_device(dev: AudioDevice) -> Void!`
 
-Closes the audio device.
+Closes the device and every stream bound to it.
 
-Parameters: `dev` is the device handle.
-
-Returns: a `Void` value on success.
-
-Errors: `std::audio::ERR_INVALID_DEVICE` is returned if the handle is not valid.
-
-Example: the following function closes the audio device:
-
-```
-func shutdown_audio(dev: std::audio::AudioDevice): Void! {
-    return try std::audio::close_device(dev);
-}
-```
+Errors: `std::audio::ERR_INVALID_DEVICE` (22) is returned for a zero handle.
 
 #### `std::audio::create_stream`
 
-Signature: `std::audio::create_stream(dev: AudioDevice, sample_rate: Int32, channels: Int32, format: Int32) -> AudioStream!`
+Signature: `std::audio::create_stream(dev: AudioDevice, rate: UInt32, channels: UInt32, format: UInt32) -> AudioStream!`
 
-Creates a new audio stream with the given parameters.
+Creates a playback stream with the given sample rate, channel count, and sample format. All three parameters are negotiated with the device and the returned values must equal the requests.
 
-Parameters: `dev` is the device; `sample_rate` is the number of samples per second; `channels` is the number of channels; `format` is the sample format.
-
-Returns: a handle to the stream.
-
-Errors: `std::audio::ERR_UNSUPPORTED_FORMAT` is returned if the format is not supported.
+Errors: `std::audio::ERR_UNSUPPORTED_FORMAT` (22) is returned when any negotiation is refused.
 
 Example: the following function creates a stereo stream:
 
@@ -5023,574 +5157,308 @@ func make_stream(dev: std::audio::AudioDevice): std::audio::AudioStream! {
 }
 ```
 
-#### `std::audio::play`
+#### `std::audio::write`
 
-Signature: `std::audio::play(stream: AudioStream, buffer: &Char, count: Int32) -> Void!`
+Signature: `std::audio::write(stream: AudioStream, data: &Void, bytes: UInt64) -> Void!`
 
-Queues the given audio data for playback.
-
-Parameters: `stream` is the stream; `buffer` is the audio data; `count` is the number of bytes.
-
-Returns: a `Void` value on success.
-
-Errors: `std::audio::ERR_INVALID_STREAM` is returned if the stream is not valid.
+Queues `bytes` of sample data for playback: interleaved samples of the stream's format, two bytes per sample for `FORMAT_S16` and four for `FORMAT_F32`, times the channel count. Short writes are retried until every byte is queued.
 
 Example: the following function plays a buffer:
 
 ```
-func play_buffer(stream: std::audio::AudioStream, buf: &Char, n: Int32): Void! {
-    return try std::audio::play(stream, buf, n);
+func play_buffer(stream: std::audio::AudioStream, buf: &Void, n: UInt64): Void! {
+    return try std::audio::write(stream, buf, n);
 }
 ```
 
-#### `std::audio::pause`
+#### `std::audio::close_stream`
 
-Signature: `std::audio::pause(stream: AudioStream) -> Void!`
+Signature: `std::audio::close_stream(stream: AudioStream) -> Void!`
 
-Pauses playback on the stream.
-
-Parameters: `stream` is the stream.
-
-Returns: a `Void` value on success.
-
-Errors: `std::audio::ERR_INVALID_STREAM` is returned if the stream is not valid.
-
-Example: the following function pauses playback:
-
-```
-func pause_audio(stream: std::audio::AudioStream): Void! {
-    return try std::audio::pause(stream);
-}
-```
-
-#### `std::audio::resume`
-
-Signature: `std::audio::resume(stream: AudioStream) -> Void!`
-
-Resumes playback on the stream.
-
-Parameters: `stream` is the stream.
-
-Returns: a `Void` value on success.
-
-Errors: `std::audio::ERR_INVALID_STREAM` is returned if the stream is not valid.
-
-Example: the following function resumes playback:
-
-```
-func resume_audio(stream: std::audio::AudioStream): Void! {
-    return try std::audio::resume(stream);
-}
-```
-
-#### `std::audio::set_volume`
-
-Signature: `std::audio::set_volume(stream: AudioStream, volume: Real32) -> Void!`
-
-Sets the playback volume.
-
-Parameters: `stream` is the stream; `volume` is the volume, between 0.0 and 1.0.
-
-Returns: a `Void` value on success.
-
-Errors: `std::audio::ERR_INVALID_VOLUME` is returned if the volume is outside the valid range.
-
-Example: the following function halves the volume:
-
-```
-func halve(stream: std::audio::AudioStream): Void! {
-    return try std::audio::set_volume(stream, 0.5);
-}
-```
-
-#### `std::audio::destroy_stream`
-
-Signature: `std::audio::destroy_stream(stream: AudioStream) -> Void!`
-
-Destroys the stream and releases its resources.
-
-Parameters: `stream` is the stream.
-
-Returns: a `Void` value on success.
-
-Errors: `std::audio::ERR_INVALID_STREAM` is returned if the stream is not valid.
-
-Example: the following function destroys a stream:
-
-```
-func free_stream(stream: std::audio::AudioStream): Void! {
-    return try std::audio::destroy_stream(stream);
-}
-```
+Ends the stream's use; the device descriptor stays open for further streams and is released by `close_device`. The OSS model has no separate per-stream resource.
 
 ## Low-Level Native Threads
 
-The `std::thread` module provides direct access to the operating system's native threads. Most programs should use the language-level concurrency primitives — `routine`, `async`, and `chan` — which provide safe, structured concurrency. The functions in this module are provided for programs that must interoperate with native threads created outside the language runtime or that require capabilities not exposed by the higher-level primitives.
+The `std::thread` module provides direct access to Linux clone tasks. A task receives a fresh stack and shares the process address space and selected process resources with its parent; it has its own task identifier and is joined with `wait4`. The clone flags and wait model define a shared-address-space task rather than a POSIX `pthread` object. The module is deliberately low-level; programs that can use the language-level concurrency primitives should prefer them.
 
 ### Types
 
 ```
-comptime ThreadHandle = &ThreadHandleData;
+comptime Thread = Struct {
+    tid: UInt64,
+    stack: &Void,
+};
 ```
 
-The `ThreadHandle` type is opaque. The `ThreadHandleData` type is likewise opaque and is not part of the public interface. A `ThreadHandle` is passed by value and does not require explicit release: the thread is reaped by the operating system when it terminates, and the last handle to a thread is released when it goes out of scope.
+The `Thread` value identifies one spawned clone task by its kernel task id and owns the 1 MiB stack allocated for it; `join` waits for the task to exit and releases the stack. The task must be joined exactly once.
 
 ### Functions
 
 #### `std::thread::spawn`
 
-Signature: `std::thread::spawn(func()) -> ThreadHandle!`
+Signature: `std::thread::spawn(entry: func(): UInt64) -> Thread!`
 
-Creates a new native thread that runs the given function.
+Spawns a thread that runs `entry` on its own stack. The entry function's return value becomes the thread's exit code. Because the child continues on a fresh stack, `spawn` inlines the whole clone sequence and enters the entry through a trampoline; a handshake cell guarantees that concurrent spawns cannot overwrite each other's entry function.
 
-Parameters: `func` is the function to run, of type `func(): Void`.
-
-Returns: a handle to the new thread.
-
-Errors: `std::thread::ERR_SPAWN` is returned if the thread cannot be created.
+Errors: `std::thread::THREAD_ERR_CANNOT_CREATE` (11) is returned when the kernel refuses the clone; the allocator's error (12) when the stack cannot be allocated. The stack is released when the spawn is refused.
 
 Example: the following function creates a native thread:
 
 ```
-func launch_worker(): std::thread::ThreadHandle! {
+func launch_worker(): std::thread::Thread! {
     return try std::thread::spawn(worker);
 }
 ```
 
 #### `std::thread::join`
 
-Signature: `std::thread::join(thread: ThreadHandle) -> Void!`
+Signature: `std::thread::join(t: Thread) -> UInt64!`
 
-Waits for the given thread to finish.
+Waits for `t` to exit, releases its stack, and returns the low byte of its exit status.
 
-Parameters: `thread` is the handle to the thread.
-
-Returns: a `Void` value on success.
-
-Errors: `std::thread::ERR_INVALID_THREAD` is returned if the handle is not valid.
-
-Example: the following function waits for a thread:
-
-```
-func wait_for(thread: std::thread::ThreadHandle): Void! {
-    return try std::thread::join(thread);
-}
-```
+Errors: `std::thread::THREAD_ERR_INVALID_THREAD` (22) is returned for a zero handle; `std::thread::THREAD_ERR_CANNOT_JOIN` (3) when the kernel cannot wait on the id.
 
 #### `std::thread::yield`
 
-Signature: `std::thread::yield() -> Void!`
+Signature: `std::thread::yield() -> Void`
 
-Yields the current thread's remaining time slice to the operating system, allowing other threads to run.
-
-Parameters: none.
-
-Returns: a `Void` value on success.
-
-Errors: `std::thread::ERR_IO` is returned if the yield operation fails.
-
-Example: the following function yields the CPU:
-
-```
-func give_up(): Void! {
-    return try std::thread::yield();
-}
-```
+Yields the CPU to the scheduler.
 
 #### `std::thread::current`
 
-Signature: `std::thread::current() -> ThreadHandle!`
+Signature: `std::thread::current() -> UInt64!`
 
-Returns a handle to the current thread.
+Returns the kernel thread id of the calling thread.
 
-Parameters: none.
+## Atomic Operations
 
-Returns: a handle to the current thread.
+The `std::atomic` module provides atomic loads, stores, read-modify-write
+operations, and fences with explicit memory ordering. It exists for code
+beneath the channel-based concurrency model of the language: implementing
+`std::sync`, sleeping on a futex, and building lock-free structures that
+interoperate with foreign code. Programs that use `routine`, `async`, and
+`chan` do not need it — captures are by value and communication is
+through channels, so shared mutable state does not arise in ordinary
+concurrent code.
 
-Errors: `std::thread::ERR_IO` is returned if the handle cannot be obtained.
-
-Example: the following function obtains the current thread:
+### Types
 
 ```
-func this_thread(): std::thread::ThreadHandle! {
-    return try std::thread::current();
+comptime Order = Enum {
+    Relaxed,     // no ordering constraint
+    Acquire,     // later memory operations stay after this operation
+    Release,     // earlier memory operations stay before this operation
+    AcqRel,      // both Acquire and Release
+    SeqCst,      // sequentially consistent
+};
+```
+
+The orderings follow acquire/release semantics. `Acquire` prevents
+subsequent memory operations from moving before the acquire operation;
+`Release` prevents preceding memory operations from moving after the
+release operation; `AcqRel` combines both constraints. `Relaxed` is
+right for independent counters, while `SeqCst` provides a single total
+order across sequentially consistent atomic operations.
+
+### Functions
+
+All operations are atomic with respect to every other thread. The
+element type `T` is a compile-time parameter over the integer types,
+`Bool`, and pointers.
+
+#### `std::atomic::load`, `std::atomic::store`
+
+Signatures: `std::atomic::load(comptime T, p: &T, order: Order) -> T`,
+`std::atomic::store(comptime T, p: &T, v: T, order: Order) -> Void`
+
+Atomically read or write the value at `p` with the given ordering.
+
+#### `std::atomic::add`, `std::atomic::sub`
+
+Signatures: `std::atomic::add(comptime T, p: &T, v: T, order: Order) -> T`,
+`std::atomic::sub(comptime T, p: &T, v: T, order: Order) -> T`
+
+Atomically add or subtract `v` and return the value the location held
+before the operation. `T` must be an integer type.
+
+#### `std::atomic::cas`
+
+Signature: `std::atomic::cas(comptime T, p: &T, expected: &T,
+desired: T, success_order: Order, failure_order: Order) -> Bool`
+
+Compare-and-swap: when `*p` equals `*expected`, writes `desired` and
+returns `true` using `success_order`; otherwise stores the observed
+value into `*expected` and returns `false` using `failure_order`. The
+failure order may be `Relaxed`, `Acquire`, or `SeqCst`; it may not be
+`Release` or `AcqRel`, and it may not impose a stronger ordering than
+the success order. Use `AcqRel`/`Acquire` when a successful swap
+publishes data and a failed comparison must observe published data.
+
+#### `std::atomic::fence`
+
+Signature: `std::atomic::fence(order: Order) -> Void`
+
+A stand-alone memory fence. A fence is heavier than the ordering
+attached to an operation and is rarely needed; prefer ordered
+loads and stores.
+
+Example:
+
+```
+comptime Counter = Struct {
+    value: UInt64,
+    mu: std::sync::Mutex,
+};
+
+func bump(c: &Counter): Void! {
+    // Lock-free fast path, mutex fallback.
+    let expected: UInt64 = std::atomic::load(
+        UInt64, &c.mu.locked, Order.Relaxed);
+    while expected != 0 {
+        try std::sync::lock(&c.mu);
+        c.value += 1;
+        return try std::sync::unlock(&c.mu);
+    }
+    if std::atomic::cas(UInt64, &c.mu.locked, &expected, 1,
+            Order.Acquire, Order.Relaxed) {
+        c.value += 1;
+        std::atomic::store(UInt64, &c.mu.locked, 0, Order.Release);
+        return;
+    }
+    pass;
 }
 ```
 
 ## Synchronisation Primitives
 
-The `std::sync` module provides mutexes, read-write locks, semaphores, condition variables, and atomic operations. These primitives are intended for use with native threads created by `std::thread::spawn`; programs that use the language-level concurrency primitives communicate through channels instead.
+The `std::sync` module provides the mutex, built directly on the futex system call: `lock` atomically claims the state word and sleeps on the futex when the mutex is held, `unlock` wakes one waiter. The module pairs with `std::thread`; programs that use language-level concurrency communicate through channels instead.
 
 ### Types
 
 ```
-comptime Mutex = &MutexHandle;
-comptime RwLock = &RwLockHandle;
-comptime Semaphore = &SemaphoreHandle;
-comptime CondVar = &CondVarHandle;
-comptime AtomicU32 = &AtomicU32Handle;
+comptime Mutex = Struct {
+    locked: UInt64,
+};
 ```
 
-The types of this module are opaque handles that refer to synchronisation objects.
+The `Mutex` is a plain value; the zero value produced by default initialization is a free mutex, so a `Mutex` field needs no constructor.
 
-### Mutex Functions
+### Functions
 
-#### `std::sync::mutex_create`
+#### `std::sync::make`
 
-Signature: `std::sync::mutex_create() -> Mutex!`
+Signature: `std::sync::make() -> Mutex`
 
-Creates a new mutex.
+Returns a free mutex.
 
-Parameters: none.
+#### `std::sync::lock`
 
-Returns: a handle to the mutex.
+Signature: `std::sync::lock(m: &Mutex) -> Void!`
 
-Errors: `std::sync::ERR_ALLOC` is returned if the mutex cannot be created.
+Acquires the mutex, blocking until it is free. A futex error propagates with its errno.
 
-Example: the following function creates a mutex:
+#### `std::sync::unlock`
 
-```
-func make_mutex(): std::sync::Mutex! {
-    return try std::sync::mutex_create();
-}
-```
+Signature: `std::sync::unlock(m: &Mutex) -> Void!`
 
-#### `std::sync::mutex_lock`
+Releases the mutex and wakes one waiter when waiters exist.
 
-Signature: `std::sync::mutex_lock(mutex: Mutex) -> Void!`
-
-Acquires the mutex, blocking if it is held by another thread.
-
-Parameters: `mutex` is the mutex.
-
-Returns: a `Void` value on success.
-
-Errors: `std::sync::ERR_INVALID_MUTEX` is returned if the handle is not valid.
-
-Example: the following function acquires a mutex:
+Example: the following function guards a counter:
 
 ```
-func enter(m: std::sync::Mutex): Void! {
-    return try std::sync::mutex_lock(m);
-}
-```
+comptime Counter = Struct {
+    mu: std::sync::Mutex,
+    n: UInt64,
+};
 
-#### `std::sync::mutex_try_lock`
-
-Signature: `std::sync::mutex_try_lock(mutex: Mutex) -> Bool`
-
-Attempts to acquire the mutex without blocking. Returns `true` if the mutex was acquired and `false` otherwise.
-
-Parameters: `mutex` is the mutex.
-
-Returns: `true` if the mutex was acquired.
-
-Example: the following function tries to acquire a mutex:
-
-```
-func try_enter(m: std::sync::Mutex): Bool {
-    return std::sync::mutex_try_lock(m);
-}
-```
-
-#### `std::sync::mutex_unlock`
-
-Signature: `std::sync::mutex_unlock(mutex: Mutex) -> Void!`
-
-Releases the mutex.
-
-Parameters: `mutex` is the mutex.
-
-Returns: a `Void` value on success.
-
-Errors: `std::sync::ERR_INVALID_MUTEX` is returned if the handle is not valid.
-
-Example: the following function releases a mutex:
-
-```
-func leave(m: std::sync::Mutex): Void! {
-    return try std::sync::mutex_unlock(m);
-}
-```
-
-#### `std::sync::mutex_destroy`
-
-Signature: `std::sync::mutex_destroy(mutex: Mutex) -> Void!`
-
-Destroys the mutex.
-
-Parameters: `mutex` is the mutex.
-
-Returns: a `Void` value on success.
-
-Errors: `std::sync::ERR_INVALID_MUTEX` is returned if the handle is not valid.
-
-Example: the following function destroys a mutex:
-
-```
-func free_mutex(m: std::sync::Mutex): Void! {
-    return try std::sync::mutex_destroy(m);
-}
-```
-
-### Atomic Operations
-
-The module provides atomic load, store, add, exchange, and compare-and-exchange operations for the integer types `UInt8`, `UInt16`, `UInt32`, `UInt64`, `Int8`, `Int16`, `Int32`, and `Int64`. The functions follow a naming pattern in which the type suffix is appended to the operation name: for the 32-bit unsigned integer, the operations are `atomic_load_u32`, `atomic_store_u32`, `atomic_add_u32`, `atomic_exchange_u32`, and `atomic_compare_exchange_u32`; for the 64-bit unsigned integer, they are `atomic_load_u64`, `atomic_store_u64`, `atomic_add_u64`, `atomic_exchange_u64`, and `atomic_compare_exchange_u64`; and so on for the remaining types, with `i8`, `i16`, `i32`, `i64` used as the suffixes for the signed types. The signatures for the 32-bit unsigned integer are given here; the other types follow the same pattern with the type name and suffix substituted.
-
-- `std::sync::atomic_load_u32(ptr: &UInt32) -> UInt32` loads the value at `ptr` atomically.
-- `std::sync::atomic_store_u32(ptr: &UInt32, value: UInt32) -> Void` stores `value` at `ptr` atomically.
-- `std::sync::atomic_add_u32(ptr: &UInt32, delta: UInt32) -> UInt32` adds `delta` to the value at `ptr` and returns the previous value.
-- `std::sync::atomic_exchange_u32(ptr: &UInt32, value: UInt32) -> UInt32` replaces the value at `ptr` with `value` and returns the previous value.
-- `std::sync::atomic_compare_exchange_u32(ptr: &UInt32, expected: UInt32, desired: UInt32) -> Bool` replaces the value at `ptr` with `desired` if the current value equals `expected`, and returns whether the exchange succeeded.
-
-Example: the following function increments an atomic counter:
-
-```
-func bump(counter: &UInt32): UInt32 {
-    return std::sync::atomic_add_u32(counter, 1);
+func bump(c: &Counter): Void! {
+    try std::sync::lock(&c.mu);
+    c.n += 1;
+    try std::sync::unlock(&c.mu);
 }
 ```
 
 ## Compression
 
-The `std::compression` module provides functions for compressing and decompressing data using the zlib and gzip formats.
+The `std::inflate` module decompresses raw DEFLATE streams (RFC 1951) — the compression format at the heart of gzip, zlib, and zip members. The decoder follows the classic count/symbols canonical-Huffman design: each code is described by how many symbols use each code length, and decoding walks the lengths one bit at a time, narrowing the candidate range until one symbol remains. No per-length lookup tables are built, which keeps the code and its stack footprint small at the cost of a few extra bit reads per symbol. The block-decoding machinery lives in the internal module `std::inflate_block`.
 
 ### Functions
 
-#### `std::compression::deflate`
+#### `std::inflate::inflate`
 
-Signature: `std::compression::deflate(data: Char[], level: Int32) -> Char[]!`
+Signature: `std::inflate::inflate(src: Char[], src_len: UInt64, dst: Char[], dst_cap: UInt64) -> UInt64!`
 
-Compresses the given data using the zlib format. The `level` parameter selects the compression level, from 0 (no compression) to 9 (maximum compression).
+Decompresses the DEFLATE stream at `src[0..src_len]` into `dst[0..dst_cap]` and returns the number of bytes written.
 
-Parameters: `data` is the data to compress; `level` is the compression level.
-
-Returns: the compressed data.
-
-Errors: `std::compression::ERR_COMPRESS` is returned if the compression fails. `std::compression::ERR_INVALID_LEVEL` is returned if the level is outside the valid range.
-
-Example: the following function compresses a buffer:
-
-```
-func compress(data: Char[]): Char[]! {
-    return try std::compression::deflate(data, 6);
-}
-```
-
-Ownership: the caller owns the returned string and must release it with `free`.
-
-#### `std::compression::inflate`
-
-Signature: `std::compression::inflate(data: Char[]) -> Char[]!`
-
-Decompresses data that was compressed with the zlib format.
-
-Parameters: `data` is the compressed data.
-
-Returns: the decompressed data.
-
-Errors: `std::compression::ERR_DECOMPRESS` is returned if the data is not valid zlib data.
+Errors: error 22 covers every malformed stream — bad block type, over-subscribed or invalid Huffman codes, and references past the start of the output; error 27 reports a destination too small for the unpacked content.
 
 Example: the following function decompresses a buffer:
 
 ```
-func decompress(data: Char[]): Char[]! {
-    return try std::compression::inflate(data);
+func decompress(src: Char[], src_len: UInt64, dst: Char[], cap: UInt64): UInt64! {
+    return try std::inflate::inflate(src, src_len, dst, cap);
 }
 ```
-
-Ownership: the caller owns the returned string and must release it with `free`.
-
-#### `std::compression::gzip`
-
-Signature: `std::compression::gzip(data: Char[]) -> Char[]!`
-
-Compresses the given data using the gzip format.
-
-Parameters: `data` is the data to compress.
-
-Returns: the compressed data.
-
-Errors: `std::compression::ERR_COMPRESS` is returned if the compression fails.
-
-Example: the following function gzips a buffer:
-
-```
-func gzip_data(data: Char[]): Char[]! {
-    return try std::compression::gzip(data);
-}
-```
-
-Ownership: the caller owns the returned string and must release it with `free`.
-
-#### `std::compression::gunzip`
-
-Signature: `std::compression::gunzip(data: Char[]) -> Char[]!`
-
-Decompresses data that was compressed with the gzip format.
-
-Parameters: `data` is the compressed data.
-
-Returns: the decompressed data.
-
-Errors: `std::compression::ERR_DECOMPRESS` is returned if the data is not valid gzip data.
-
-Example: the following function gunzips a buffer:
-
-```
-func gunzip_data(data: Char[]): Char[]! {
-    return try std::compression::gunzip(data);
-}
-```
-
-Ownership: the caller owns the returned string and must release it with `free`.
 
 ## Terminal Control
 
-The `std::terminal` module provides functions for controlling the terminal in which the program is running. These functions are available on Unix-like systems and are partially available on Windows.
+The `std::term` module controls the terminal line discipline through the `TCGETS`/`TCSETS` ioctls. Its central operation is raw mode: `enter_raw` saves the current `Termios` structure, clears the `ICANON` and `ECHO` flags, and sets `VMIN` to 1 and `VTIME` to 0, so input arrives character by character and is not echoed; `restore` puts the saved structure back. Callers are expected to schedule the restore with `defer` immediately after entering raw mode.
+
+### Types
+
+```
+comptime Termios = Struct {
+    iflag: UInt32,
+    oflag: UInt32,
+    cflag: UInt32,
+    lflag: UInt32,
+    line: Char,
+    cc: Char[19],
+    ispeed: UInt32,
+    ospeed: UInt32,
+};
+```
+
+The `Termios` structure mirrors the kernel's `struct termios`; the control-character array `cc` is indexed by the kernel's `VMIN` (6) and `VTIME` (5) constants, which the module exports.
 
 ### Functions
 
-#### `std::terminal::set_color`
+#### `std::term::get`
 
-Signature: `std::terminal::set_color(foreground: Int32, background: Int32) -> Void!`
+Signature: `std::term::get(fd: UInt32) -> Termios!`
 
-Sets the foreground and background colours of the terminal. Colour codes 0 through 7 select the standard colours, and codes 8 through 15 select the bright variants.
+Reads the terminal configuration of the descriptor, which is usually 0 for standard input.
 
-Parameters: `foreground` is the foreground colour; `background` is the background colour.
+Errors: the kernel's error is returned; 25 (`ENOTTY`) when the descriptor is not a terminal.
 
-Returns: a `Void` value on success.
+#### `std::term::set`
 
-Errors: `std::terminal::ERR_NOT_A_TERMINAL` is returned if the output is not a terminal.
+Signature: `std::term::set(fd: UInt32, t: Termios) -> Void!`
 
-Example: the following function prints green text on a black background:
+Applies a terminal configuration to the descriptor.
+
+#### `std::term::enter_raw`
+
+Signature: `std::term::enter_raw(fd: UInt32) -> Termios!`
+
+Saves the current configuration, applies raw mode, and returns the saved configuration for the matching `restore`.
+
+Example: the following function reads one key press in raw mode:
 
 ```
-func print_green(): Void! {
-    return try std::terminal::set_color(2, 0);
+func read_key(): Void! {
+    let saved = try std::term::enter_raw(0);
+    defer std::term::restore(0, saved);
+    let c: Char;
+    try std::sys::read(0, &c as &Void, 1);
 }
 ```
 
-#### `std::terminal::reset_color`
+#### `std::term::restore`
 
-Signature: `std::terminal::reset_color() -> Void!`
+Signature: `std::term::restore(fd: UInt32, saved: Termios) -> Void!`
 
-Resets the terminal's colours to their defaults.
-
-Parameters: none.
-
-Returns: a `Void` value on success.
-
-Errors: `std::terminal::ERR_NOT_A_TERMINAL` is returned if the output is not a terminal.
-
-Example: the following function resets the colours:
-
-```
-func normal(): Void! {
-    return try std::terminal::reset_color();
-}
-```
-
-#### `std::terminal::clear_screen`
-
-Signature: `std::terminal::clear_screen() -> Void!`
-
-Clears the entire terminal screen and moves the cursor to the top left corner.
-
-Parameters: none.
-
-Returns: a `Void` value on success.
-
-Errors: `std::terminal::ERR_NOT_A_TERMINAL` is returned if the output is not a terminal.
-
-Example: the following function clears the screen:
-
-```
-func wipe(): Void! {
-    return try std::terminal::clear_screen();
-}
-```
-
-#### `std::terminal::move_cursor`
-
-Signature: `std::terminal::move_cursor(x: Int32, y: Int32) -> Void!`
-
-Moves the cursor to the given position. The position is one-based: the top-left corner is (1, 1).
-
-Parameters: `x` is the column; `y` is the row.
-
-Returns: a `Void` value on success.
-
-Errors: `std::terminal::ERR_NOT_A_TERMINAL` is returned if the output is not a terminal.
-
-Example: the following function moves the cursor to the top left:
-
-```
-func home(): Void! {
-    return try std::terminal::move_cursor(1, 1);
-}
-```
-
-#### `std::terminal::get_size`
-
-Signature: `std::terminal::get_size() -> (Int32, Int32)!`
-
-Returns the size of the terminal in columns and lines.
-
-Parameters: none.
-
-Returns: a tuple containing the number of columns and the number of lines.
-
-Errors: `std::terminal::ERR_NOT_A_TERMINAL` is returned if the output is not a terminal.
-
-Example: the following function reports the terminal size:
-
-```
-func report_size(): Void! {
-    let (cols, rows) = try std::terminal::get_size();
-    try std::inout::println("Terminal: {cols}x{rows}");
-}
-```
-
-#### `std::terminal::enable_raw_mode`
-
-Signature: `std::terminal::enable_raw_mode() -> Void!`
-
-Enables raw input mode, in which input is delivered character by character and is not echoed by the terminal.
-
-Parameters: none.
-
-Returns: a `Void` value on success.
-
-Errors: `std::terminal::ERR_NOT_A_TERMINAL` is returned if the input is not a terminal. `std::terminal::ERR_UNSUPPORTED` is returned if the platform does not support raw mode.
-
-Example: the following function enables raw mode:
-
-```
-func raw(): Void! {
-    return try std::terminal::enable_raw_mode();
-}
-```
-
-#### `std::terminal::disable_raw_mode`
-
-Signature: `std::terminal::disable_raw_mode() -> Void!`
-
-Disables raw input mode and restores the previous mode.
-
-Parameters: none.
-
-Returns: a `Void` value on success.
-
-Errors: `std::terminal::ERR_NOT_A_TERMINAL` is returned if the input is not a terminal.
-
-Example: the following function disables raw mode:
-
-```
-func cooked(): Void! {
-    return try std::terminal::disable_raw_mode();
-}
-```
+Restores a configuration previously returned by `enter_raw`.
 
 ## Postscript
 
